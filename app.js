@@ -575,11 +575,14 @@
   }
 
   function sendPanels(p) {
-    var openSlot = el('span', {});
+    var openSlot = el('span', {}), noteText = '';
+    // ClickUp takes no draft from outside, so one click copies the note and opens the task for pasting.
     function drawOpen() {
+      var label = 'Copy note and open task';
       openSlot.replaceChildren(p.clickupTaskId
-        ? el('a', { class: 'button', href: 'https://app.clickup.com/t/' + encodeURIComponent(p.clickupTaskId), target: '_blank', rel: 'noopener noreferrer', text: 'Open in ClickUp' })
-        : el('button', { type: 'button', disabled: true, title: 'Pick a ClickUp task first', text: 'Open in ClickUp' }));
+        ? el('a', { class: 'button primary', href: 'https://app.clickup.com/t/' + encodeURIComponent(p.clickupTaskId), target: '_blank', rel: 'noopener noreferrer', text: label,
+          onclick: function () { copy(noteText, 'Note copied. Paste it into the comment box.'); } })
+        : el('button', { type: 'button', disabled: true, title: 'Pick a ClickUp task first', text: label }));
     }
     drawOpen();
     var preview = el('div', {}, el('p', { class: 'note', text: 'Writing the draft' }));
@@ -601,11 +604,12 @@
           el('div', { class: 'actions' },
             el('button', { type: 'button', text: 'Copy text', onclick: function () { copy(draft.body, 'Message copied'); } }),
             draft.url ? emailLink(draft) : null));
+        noteText = draft.clickupNote;
         note.replaceChildren(
           el('div', { class: 'preview', text: draft.clickupNote }),
           el('div', { class: 'actions' },
-            openSlot,
-            el('button', { type: 'button', class: 'primary', text: 'Copy ClickUp note', onclick: function () { copy(draft.clickupNote, 'ClickUp note copied'); } })));
+            el('button', { type: 'button', text: 'Copy note', onclick: function () { copy(draft.clickupNote, 'ClickUp note copied'); } }),
+            openSlot));
       }).catch(function (error) { preview.replaceChildren(el('p', { class: 'problem', text: error.message })); });
     }
     fetchDraft(first);
