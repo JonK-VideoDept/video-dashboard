@@ -15,11 +15,12 @@
     GOOGLE_NOT_SET: 'Google sign-in is not switched on in your script yet.',
     NOT_FOUND: 'That item is no longer there. Reload the page.',
     CLIENT_REQUIRED: 'Add a client name first.',
+    BAD_LOGO: 'That picture could not be used as a logo.',
     UNKNOWN_ACTION: 'Your Google script is an older version. It needs the update before this works.'
   };
 
   var mock = /[?&]mock=1/.test(location.search), CONFIG = window.VD_CONFIG;
-  var data = null, filter = { company: '', stage: '', delivered: false }, findings = {};
+  var data = null, filter = { company: '', delivered: false }, findings = {};
   var app = document.getElementById('app'), nav = document.getElementById('nav');
 
   // ---------- Small helpers ----------
@@ -154,7 +155,7 @@
 
   function page(title, sub, body, extra) {
     app.replaceChildren(
-      el('div', { class: 'band' }, typeof title === 'string' ? el('h1', { text: title }) : title,
+      el('div', { class: 'band' + (extra ? ' with-action' : '') }, typeof title === 'string' ? el('h1', { text: title }) : title,
         sub ? el('p', { class: 'sub', text: sub }) : null, extra || null),
       el('img', { class: 'clapper', src: 'https://eadn-wc01-16226300.nxedge.io/wp-content/uploads/2022/10/ColorClapperDivider-2048x145.png.webp', alt: '' }),
       el('main', {}, body));
@@ -245,12 +246,44 @@
 
   function monthDay(date) { return +date.slice(5, 7) + '/' + +date.slice(8); }
 
-  function ageBlock(p) {
+  function ageLine(p) {
     var days = p.lastContact ? Math.max(0, dayCount(p.lastContact, data.today)) : null;
-    return el('div', { class: 'age' + (days > 30 ? ' old' : days > 20 ? ' warm' : '') },
-      el('small', { text: 'Last contact' }),
-      days === null ? el('span', { text: 'Not logged' })
-        : [el('b', { text: String(days) }), el('span', { text: days === 1 ? 'day ago' : 'days ago' })]);
+    return el('span', { class: 'age' + (days > 30 ? ' old' : days > 20 ? ' warm' : ''), text: contactAge(p) });
+  }
+
+  // Phone photos and big artwork are shrunk until they fit in a sheet cell.
+  function shrink(file, done) {
+    var url = URL.createObjectURL(file), image = new Image();
+    image.onload = function () {
+      var data = '';
+      [240, 180, 128, 96].some(function (size) {
+        var scale = Math.min(1, size / Math.max(image.width, image.height));
+        var canvas = el('canvas', {});
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+        data = canvas.toDataURL('image/png');
+        return data.length <= 45000;
+      });
+      URL.revokeObjectURL(url);
+      done(data);
+    };
+    image.onerror = function () { URL.revokeObjectURL(url); say(ERRORS.BAD_LOGO, true); };
+    image.src = url;
+  }
+
+  function logoTile(p) {
+    var image = data.logos && data.logos[String(p.client).trim().toLowerCase()];
+    var picker = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: function () {
+      if (this.files[0]) shrink(this.files[0], function (small) { change('saveLogo', { client: p.client, image: small }, 'Logo saved'); });
+    } });
+    var initials = String(p.client).split(/\s+/).filter(function (w) { return /^[A-Za-z0-9]/.test(w); })
+      .slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('');
+    return el('div', { class: 'logo' },
+      el('button', { type: 'button', 'aria-label': (image ? 'Change' : 'Add') + ' logo for ' + p.client,
+        onclick: function () { picker.click(); } },
+        image ? el('img', { src: image, alt: '' }) : [el('b', { text: initials }), el('span', { text: 'Add logo' })]),
+      picker);
   }
 
   function check(p) {
@@ -317,8 +350,9 @@
       return a.projectId === p.id && a.state === 'open' && a.type === 'email' && a.due <= data.today;
     })[0];
     var draft = alert && data.drafts[alert.id];
-    return el('article', { class: 'job' }, ageBlock(p), body,
+    return el('article', { class: 'job' }, logoTile(p), body,
       el('div', { class: 'side' },
+        ageLine(p),
         p.waiting ? el('span', { class: 'wait', text: 'Waiting on client' }) : null,
         !p.stage ? el('span', { class: 'wait', text: 'No stage set' }) : null,
         !alert ? null : draft && draft.url ? emailLink(draft) : el('a', { class: 'button primary', href: '#p/' + p.id, text: 'Pick account' }),
@@ -329,18 +363,10 @@
 
   function projects() {
     var mine = data.projects.filter(function (p) { return !filter.company || p.company === filter.company; });
-    var active = mine.filter(function (p) { return p.stage !== 'Delivered' && p.stage !== 'Hold'; });
-    var shown = filter.stage ? active.filter(function (p) { return p.stage === filter.stage; }) : active;
-    var held = filter.stage ? [] : mine.filter(function (p) { return p.stage === 'Hold'; });
-    var delivered = filter.stage ? [] : mine.filter(function (p) { return p.stage === 'Delivered'; });
+    var shown = mine.filter(function (p) { return p.stage !== 'Delivered' && p.stage !== 'Hold'; });
+    var held = mine.filter(function (p) { return p.stage === 'Hold'; });
+    var delivered = mine.filter(function (p) { return p.stage === 'Delivered'; });
 
-    var counts = el('div', { class: 'counts' }, SHORT_STAGES.map(function (name, i) {
-      var stage = STAGE_LINE[i];
-      return el('button', {
-        type: 'button', class: 'p' + phaseOf(i), 'aria-pressed': String(filter.stage === stage),
-        onclick: function () { filter.stage = filter.stage === stage ? '' : stage; redraw(); }
-      }, el('b', { text: String(active.filter(function (p) { return p.stage === stage; }).length) }), el('span', { text: name }));
-    }));
     var choose = function (company, label) {
       return el('button', { type: 'button', 'aria-pressed': String(filter.company === company), text: label,
         onclick: function () { filter.company = company; redraw(); } });
@@ -353,8 +379,7 @@
     var when = new Date(data.today + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 
     page(el('h1', { 'aria-label': 'Projects' }, 'Pr', el('span', { class: 'rec', 'aria-hidden': 'true' }), 'jects'), when, [
-      el('div', { class: 'filters' }, choose('', 'All'), choose('VD', 'Video Dept.'), choose('C119', 'Company 119'),
-        filter.stage ? el('button', { type: 'button', class: 'quiet', text: 'Show every stage', onclick: function () { filter.stage = ''; redraw(); } }) : null),
+      el('div', { class: 'filters' }, choose('', 'All'), choose('VD', 'Video Dept.'), choose('C119', 'Company 119')),
       shown.length ? null : el('p', { class: 'empty', text: 'No projects here.' }),
       group('1X projects', section('1X')),
       group('REC projects', section('REC')),
@@ -368,10 +393,7 @@
             el('span', { text: p.statusNote }), el('span', { text: p.deliveredOn ? shortDate(p.deliveredOn) : '' })));
         })) : null
       ] : null
-    ], [
-      el('button', { type: 'button', class: 'check-all', text: 'Check all for updates', onclick: function () { check(); } }),
-      phaseRow(-1), counts
-    ]);
+    ], el('button', { type: 'button', class: 'check-all', text: 'Check all for updates', onclick: function () { check(); } }));
   }
 
   // ---------- Prospects ----------

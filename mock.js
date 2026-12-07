@@ -96,6 +96,11 @@
     add({ client: 'Bluebird Schools', title: 'Bluebird Enrollment Video', company: 'VD', stage: 'File Org', shootOn: ago(4), statusNote: 'Footage backed up.', lastContact: ago(4) });
     add({ client: 'Orchard Homes', title: 'Orchard Homes Tour', kind: 'prospect', company: 'VD', proposalOn: ago(8), lastContact: ago(8), contactName: 'Mia Chen', emails: 'mia@example.com', statusNote: 'Proposal sent.' });
     add({ client: 'Granite Gym', title: 'Granite Gym Ads', kind: 'prospect', stage: 'Hold', lastContact: ago(40), statusNote: 'Revisit in spring.' });
+    var mark = document.createElement('canvas');
+    mark.width = 120; mark.height = 120;
+    var pen = mark.getContext('2d');
+    pen.fillStyle = '#52793F'; pen.beginPath(); pen.moveTo(60, 14); pen.lineTo(108, 102); pen.lineTo(12, 102); pen.fill();
+    call('saveLogo', { client: 'Northfield Machine', image: mark.toDataURL('image/png') });
     var willow = window.readTab_('Projects').filter(function (p) { return p.client === 'Willow Arts Center'; })[0];
     window.writeTab_('Review', [{ row: 8, projectId: willow.id, client: willow.client, reason: 'No company (Video Dept. or Company 119)' }]);
   }
