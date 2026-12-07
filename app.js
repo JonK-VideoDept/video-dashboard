@@ -5,8 +5,6 @@
     'External Review', 'Meta Campaign', 'Delivered'];
   var ALL_STAGES = STAGE_LINE.slice(0, 8).concat('Hold', 'Delivered');
   var COMPANY = { VD: 'Video Dept.', C119: 'Company 119' };
-  var SHORT_STAGES = ['Kickoff', 'Script', 'Schedule', 'Shoot', 'Files', 'Edit', 'Review', 'Campaign'];
-  var PHASES = ['Pre-production', 'Shoot', 'Post-production', 'Market'];
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var ERRORS = {
     NOT_ALLOWED: 'That Google account cannot open this dashboard. Use one of your two work accounts.',
@@ -16,6 +14,8 @@
     NOT_FOUND: 'That item is no longer there. Reload the page.',
     CLIENT_REQUIRED: 'Add a client name first.',
     BAD_LOGO: 'That picture could not be used as a logo.',
+    BAD_PHOTO: 'That picture could not be used as a photo.',
+    BAD_DELIVERABLE: 'Each deliverable needs a name and a count from 1 to 999.',
     CLICKUP_NO_TOKEN: 'ClickUp is not connected yet. Add your ClickUp token to the script settings.',
     CLICKUP_BAD_TOKEN: 'ClickUp refused the token. Paste a fresh one into the script settings.',
     CLICKUP_ERROR: 'ClickUp did not answer. Nothing was changed.',
@@ -96,9 +96,16 @@
     });
   }
 
+  function complete(result) {
+    result.deliverables = result.deliverables || [];
+    result.photos = result.photos || {};
+    result.emails = result.emails || {};
+    return result;
+  }
+
   function load() {
     return api('getAll', {}).then(function (result) {
-      data = result;
+      data = complete(result);
       nav.hidden = false;
       render();
     }).catch(function (error) {
@@ -118,7 +125,9 @@
   // ---------- Sign in ----------
 
   function forget() {
-    localStorage.removeItem('vd.session');
+    Object.keys(localStorage).forEach(function (key) {
+      if (key === 'vd.session' || key.indexOf('vd.photo.') === 0) localStorage.removeItem(key);
+    });
   }
 
   function waiting() { app.replaceChildren(el('p', { class: 'loading', text: 'Signing in' })); }
@@ -160,7 +169,7 @@
 
   function page(title, sub, body, extra) {
     // Reloading brings in new data and any new version. Not offered over a half-filled form.
-    var actions = /^#(p|new)/.test(location.hash) ? null : el('div', { class: 'band-actions' }, extra || null,
+    var actions = /^#(p\/|new)/.test(location.hash) ? null : el('div', { class: 'band-actions' }, extra || null,
       el('button', { type: 'button', text: 'Refresh', onclick: function () { say('Refreshing'); location.reload(); } }));
     app.replaceChildren(
       el('div', { class: 'band' + (actions ? ' with-action' : '') }, typeof title === 'string' ? el('h1', { text: title }) : title,
@@ -243,24 +252,8 @@
 
   // ---------- Projects (home) ----------
 
-  function phaseOf(i) { return i < 3 ? 0 : i === 3 ? 1 : i < 7 ? 2 : 3; }
-
-  // The Shoot and Market phases are one step wide, so they take the short name.
-  function phaseRow(current) {
-    return el('div', { class: 'phases' }, PHASES.map(function (phase, i) {
-      return el('span', { class: 'p' + i + (i === current ? ' on' : ''), text: phase });
-    }));
-  }
-
-  function monthDay(date) { return +date.slice(5, 7) + '/' + +date.slice(8); }
-
-  function ageLine(p) {
-    var days = p.lastContact ? Math.max(0, dayCount(p.lastContact, data.today)) : null;
-    return el('span', { class: 'age' + (days > 30 ? ' old' : days > 20 ? ' warm' : ''), text: contactAge(p) });
-  }
-
   // Phone photos and big artwork are shrunk until they fit in a sheet cell.
-  function shrink(file, done) {
+  function shrink(file, done, fail) {
     var url = URL.createObjectURL(file), image = new Image();
     image.onload = function () {
       var data = '';
@@ -276,7 +269,33 @@
       URL.revokeObjectURL(url);
       done(data);
     };
-    image.onerror = function () { URL.revokeObjectURL(url); say(ERRORS.BAD_LOGO, true); };
+    image.onerror = function () { URL.revokeObjectURL(url); (fail || say)(ERRORS.BAD_LOGO, true); };
+    image.src = url;
+  }
+
+  // Card photos are wider than logos and saved as JPEG, stepped down until they fit in a sheet cell.
+  function shrinkPhoto(file, done, fail) {
+    var url = URL.createObjectURL(file), image = new Image();
+    image.onload = function () {
+      var out = '';
+      [800, 720, 640, 560, 480, 400, 320].some(function (size) {
+        var scale = Math.min(1, size / Math.max(image.width, image.height));
+        var canvas = el('canvas', {});
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        var pen = canvas.getContext('2d');
+        pen.fillStyle = '#fff';
+        pen.fillRect(0, 0, canvas.width, canvas.height);
+        pen.drawImage(image, 0, 0, canvas.width, canvas.height);
+        return [0.82, 0.68].some(function (quality) {
+          out = canvas.toDataURL('image/jpeg', quality);
+          return out.length <= 45000;
+        });
+      });
+      URL.revokeObjectURL(url);
+      done(out);
+    };
+    image.onerror = function () { URL.revokeObjectURL(url); (fail || say)(ERRORS.BAD_PHOTO, true); };
     image.src = url;
   }
 
@@ -325,16 +344,6 @@
     box.showModal();
   }
 
-  function logoTile(p) {
-    var image = data.logos && data.logos[String(p.client).trim().toLowerCase()];
-    var initials = String(p.client).split(/\s+/).filter(function (w) { return /^[A-Za-z0-9]/.test(w); })
-      .slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('');
-    return el('div', { class: 'logo' },
-      el('button', { type: 'button', 'aria-label': (image ? 'Change' : 'Add') + ' logo for ' + p.client,
-        onclick: function () { logoWindow(p, image); } },
-        image ? el('img', { src: image, alt: '' }) : [el('b', { text: initials }), el('span', { text: 'Add logo' })]));
-  }
-
   function check(p) {
     say('Checking your calendar');
     return api('checkUpdates', p ? { projectId: p.id } : {}).then(function (result) {
@@ -362,52 +371,6 @@
       el('button', { type: 'button', class: 'quiet', text: 'Dismiss', onclick: function () { delete findings[p.id]; render(); } }));
   }
 
-  function job(p) {
-    var at = STAGE_LINE.indexOf(p.stage);
-    if (at > 7) at = -1;
-    var body = el('div', { class: 'body' });
-    function editShoot() {
-      if (body.querySelector('.editor')) return;
-      var input = el('input', { type: 'date', value: p.shootOn, 'aria-label': 'Shoot date' });
-      var box = el('div', { class: 'editor' }, el('span', { text: 'Shoot date' }), input,
-        el('button', { type: 'button', class: 'primary', text: 'Save date', onclick: function () {
-          change('saveProject', { id: p.id, shootOn: input.value }, 'Shoot date saved');
-        } }),
-        el('button', { type: 'button', class: 'quiet', text: 'Cancel', onclick: function () { box.remove(); } }));
-      body.appendChild(box);
-      input.focus();
-    }
-    var shootText = p.shootOn ? (p.shootOn < data.today ? 'Shot ' : 'Shoot ') + monthDay(p.shootOn) : 'Set date';
-    var steps = SHORT_STAGES.map(function (name, i) {
-      var cls = i === at ? 'now p' + phaseOf(i) : i < at ? 'past' : '';
-      if (i !== 3) return el('span', { class: cls, text: name });
-      return el('button', { type: 'button', class: cls, text: shootText, 'aria-label': 'Shoot date: ' + (p.shootOn || 'not set') + '. Change it', onclick: editShoot });
-    });
-
-    [
-      el('a', { class: 'name', href: '#p/' + p.id, text: nameOf(p) }),
-      p.company ? el('span', { class: 'tag ' + p.company, text: COMPANY[p.company] }) : null,
-      p.lead ? el('span', { class: 'tag lead', text: p.lead }) : null,
-      el('div', { class: 'line', text: p.statusNote }),
-      phaseRow(at < 0 ? -1 : phaseOf(at)),
-      el('div', { class: 'stages', role: 'group', 'aria-label': 'Stage: ' + (p.stage || 'not set') }, steps),
-      el('button', { type: 'button', class: 'phone-shoot', text: p.shootOn ? 'Shoot date ' + monthDay(p.shootOn) : 'Set shoot date', onclick: editShoot }),
-      foundBox(p)
-    ].forEach(function (node) { if (node) body.appendChild(node); });
-
-    var alert = data.alerts.filter(function (a) {
-      return a.projectId === p.id && a.state === 'open' && a.type === 'email' && a.due <= data.today;
-    })[0];
-    var draft = alert && data.drafts[alert.id];
-    return el('article', { class: 'job' }, logoTile(p), body,
-      el('div', { class: 'side' },
-        ageLine(p),
-        p.waiting ? el('span', { class: 'wait', text: 'Waiting on client' }) : null,
-        !p.stage ? el('span', { class: 'wait', text: 'No stage set' }) : null,
-        !alert ? null : draft && draft.url ? emailLink(draft) : el('a', { class: 'button primary', href: '#p/' + p.id, text: 'Pick account' }),
-        el('button', { type: 'button', text: 'Check for updates', onclick: function () { check(p); } })));
-  }
-
   function redraw() { projects(); footer(); }
 
   function projects() {
@@ -421,14 +384,17 @@
         onclick: function () { filter.company = company; redraw(); } });
     };
     var group = function (title, list) {
-      return list.length ? [el('h2', { text: title }), list.map(job)] : null;
+      return list.length ? [el('h2', { text: title }), list.map(wall.card)] : null;
     };
     var section = function (name) { return shown.filter(function (p) { return (p.section || '') === name; }); };
     var grouped = section('1X').length + section('REC').length;
-    var when = new Date(data.today + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 
-    page(el('h1', { 'aria-label': 'Projects' }, 'Pr', el('span', { class: 'rec', 'aria-hidden': 'true' }), 'jects'), when, [
+    app.replaceChildren(wall.hero(shown, [
+      el('button', { type: 'button', text: 'Check all for updates', onclick: function () { check(); } }),
+      el('button', { type: 'button', text: 'Refresh', onclick: function () { say('Refreshing'); location.reload(); } })
+    ]), el('main', { class: 'wall' },
       el('div', { class: 'filters' }, choose('', 'All'), choose('VD', 'Video Dept.'), choose('C119', 'Company 119')),
+      shown.length ? wall.iconKey() : null,
       shown.length ? null : el('p', { class: 'empty', text: 'No projects here.' }),
       group('1X projects', section('1X')),
       group('REC projects', section('REC')),
@@ -442,7 +408,8 @@
             el('span', { text: p.statusNote }), el('span', { text: p.deliveredOn ? shortDate(p.deliveredOn) : '' })));
         })) : null
       ] : null
-    ], el('button', { type: 'button', text: 'Check all for updates', onclick: function () { check(); } }));
+    ));
+    wall.fetchPhotos();
   }
 
   // ---------- Prospects ----------
@@ -614,7 +581,15 @@
     fetchDraft(first);
 
     var history = data.history.filter(function (h) { return h.projectId === p.id; }).reverse();
+    var still = el('div', { class: 'still small' });
+    function drawPhoto() {
+      wall.showPhoto(still, p.id);
+      still.replaceChildren(wall.photoButton(p, drawPhoto));
+      wall.fetchPhotos();
+    }
+    drawPhoto();
     return el('div', {},
+      el('section', { class: 'panel' }, el('h2', { text: 'Photo and deliverables' }), still, wall.deliverables(p, true)),
       el('section', { class: 'panel' }, el('h2', { text: 'Email the client' }), picker, preview),
       el('section', { class: 'panel' }, el('h2', { text: 'ClickUp' }), clickupPanel(p, drawOpen), note),
       history.length ? el('section', { class: 'panel' }, el('h2', { text: 'History' }),
@@ -660,12 +635,20 @@
     Array.prototype.forEach.call(nav.querySelectorAll('a'), function (a) {
       if (a.dataset.view === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
+    // New project opens as a window over the wall. New prospect keeps the full page.
+    var adding = view === 'new' && parts[1] !== 'prospect';
+    if (adding) {
+      history.replaceState(null, '', '#projects');
+      seen = location.hash;
+      view = 'projects';
+    }
     if (view === 'today') today();
     else if (view === 'prospects') prospects();
     else if (view === 'p') project(parts[1]);
     else if (view === 'new') project('', parts[1]);
     else projects();
     footer();
+    if (adding) sheets.newProject();
   }
 
   function footer() {
@@ -679,15 +662,39 @@
     })));
   }
 
+  // ---------- Poster wall and project window ----------
+
+  // Fresh data without redrawing, so nothing half-typed on the page is lost.
+  function refresh() { return api('getAll', {}).then(function (result) { data = complete(result); }); }
+
+  var kit = {
+    el: el, say: say, api: api, change: change, refresh: refresh, mock: mock, data: function () { return data; },
+    nameOf: nameOf, dayCount: dayCount, shortDate: shortDate, contactAge: contactAge, emailLink: emailLink,
+    check: check, foundBox: foundBox, logoWindow: logoWindow, stages: ALL_STAGES,
+    shrinkLogo: shrink, shrinkPhoto: shrinkPhoto,
+    redraw: function () { render(); },
+    addDeliverable: function (p, after) { sheets.addDeliverable(p, after); },
+    show: function (id) {
+      filter.company = '';
+      render();
+      var card = document.getElementById('card-' + id);
+      if (card) card.scrollIntoView({ block: 'center' });
+    }
+  };
+  var wall = window.VDWall(kit);
+  kit.icon = wall.icon;
+  var sheets = window.VDForm(kit);
+
   var seen = location.hash;
   window.addEventListener('hashchange', function () {
     if (location.hash === seen) return;
     seen = location.hash;
+    sheets.close();
     if (data) { render(); window.scrollTo(0, 0); }
   });
   // Coming back from Gmail or ClickUp: pick up anything that changed.
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && data && !/^#(p|new)/.test(location.hash)) load();
+    if (!document.hidden && data && !/^#(p\/|new)/.test(location.hash)) load();
   });
 
   // Earlier builds kept an app link and a PIN on the device.

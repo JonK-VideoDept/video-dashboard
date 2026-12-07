@@ -80,20 +80,36 @@
       return { getResponseCode: function () { return 200; }, getContentText: function () { return JSON.stringify(info); } };
     } };
     session = window.signIn_({ idToken: 'demo' }).session;
+    // A pretend ClickUp, held in memory. Nothing leaves the preview.
+    props.CLICKUP_TOKEN = 'demo';
+    var demoTasks = { t1: ['Video Creation', 'ready'], t2: ['File Organization', 'ready'], t3: ['Video Shoot', 'woc'] };
+    var asTask = function (id) { return { id: id, name: demoTasks[id][0], status: { status: demoTasks[id][1] }, list: { name: 'Video' } }; };
+    window.UrlFetchApp = { fetch: function (url, options) {
+      var path = url.split('/api/v2')[1], body = {};
+      if (/\/folder\?/.test(path)) body = { folders: [] };
+      else if (/\/list\?/.test(path)) body = { lists: /90060220838/.test(path) ? [{ id: '1', name: 'Northfield Machine - Recruiting' }, { id: '2', name: 'Summit HVAC - Training' }] : [] };
+      else if (/\/team\//.test(path)) body = { tasks: Object.keys(demoTasks).map(asTask), last_page: true };
+      else {
+        var id = path.split('/')[2];
+        if (options.method === 'put') demoTasks[id][1] = JSON.parse(options.payload).status;
+        body = asTask(id);
+      }
+      return { getResponseCode: function () { return 200; }, getContentText: function () { return JSON.stringify(body); } };
+    } };
     var ago = function (n) { return window.addDays(day, -n); };
     var ahead = function (n) { return window.addDays(day, n); };
     var add = function (p) {
       if (p.kind !== 'prospect') p.section = p.client === 'Bluebird Schools' ? 'REC' : '1X';
       return call('saveProject', p);
     };
-    add({ client: 'Maple Ridge Bakery', title: 'Maple Ridge Bakery Brand Story', company: 'VD', stage: 'Shoot Booked', shootOn: ahead(2), contactName: 'Dana Fox', emails: 'dana@example.com', statusNote: 'Script approved. Shoot is on the calendar.', lastContact: ago(1), lead: 'JEK' });
-    add({ client: 'Northfield Machine', title: 'Northfield Recruiting Video', company: 'C119', stage: 'Edit', shootOn: ago(16), contactName: 'Ray Ortiz', emails: 'ray@example.com', statusNote: 'First cut is on the timeline.', lastContact: ago(5), lead: 'EB' });
+    add({ client: 'Maple Ridge Bakery', title: 'Brand Story', company: 'VD', stage: 'Shoot Booked', shootOn: ahead(2), contactName: 'Dana Fox', emails: 'dana@example.com', statusNote: 'Script approved. Shoot is on the calendar.', lastContact: ago(1), lead: 'JEK' });
+    add({ client: 'Northfield Machine', title: 'Recruiting Video', company: 'C119', stage: 'Edit', shootOn: ago(16), contactName: 'Ray Ortiz', emails: 'ray@example.com', statusNote: 'First cut is on the timeline.', lastContact: ago(5), lead: 'EB' });
     add({ client: 'Cedar Valley Fair', title: 'Cedar Valley Fair Spots (3)', company: 'VD', stage: 'External Review', waiting: true, waitingSince: ago(9), lastContact: ago(9), contactName: 'Lee Park', emails: 'lee@example.com', statusNote: 'Sent version two of spot one.' });
     add({ client: 'Harbor Dental', title: 'Harbor Dental Welcome Video', company: 'VD', stage: 'Kickoff', signedOn: ago(1), contactName: 'Priya Shah', emails: 'priya@example.com', statusNote: 'First payment received.' });
-    add({ client: 'Summit HVAC', title: 'Summit Training Series', company: 'C119', stage: 'Script Writing', kickoffOn: ago(3), contactName: 'Chris Bell', emails: 'chris@example.com', statusNote: 'Outline drafted.', lastContact: ago(3), deadline: ahead(30) });
+    add({ client: 'Summit HVAC', title: 'Training Series', company: 'C119', stage: 'Script Writing', kickoffOn: ago(3), contactName: 'Chris Bell', emails: 'chris@example.com', statusNote: 'Outline drafted.', lastContact: ago(3), deadline: ahead(30) });
     add({ client: 'Willow Arts Center', title: 'Willow Gala Recap', stage: 'Scheduling Shoot', statusNote: 'Waiting on a date.', lastContact: ago(12) });
     add({ client: 'Ironwood Supply', title: 'Ironwood Product Demos', company: 'VD', stage: 'Delivered', deliveredOn: ago(31), contactName: 'Sam Lee', emails: 'sam@example.com' });
-    add({ client: 'Bluebird Schools', title: 'Bluebird Enrollment Video', company: 'VD', stage: 'File Org', shootOn: ago(4), statusNote: 'Footage backed up.', lastContact: ago(4) });
+    add({ client: 'Bluebird Schools', title: 'Giving Day Donation Videos', company: 'VD', stage: 'File Org', shootOn: ago(4), statusNote: 'Footage backed up.', lastContact: ago(4) });
     add({ client: 'Orchard Homes', title: 'Orchard Homes Tour', kind: 'prospect', company: 'VD', proposalOn: ago(8), lastContact: ago(8), contactName: 'Mia Chen', emails: 'mia@example.com', statusNote: 'Proposal sent.' });
     add({ client: 'Granite Gym', title: 'Granite Gym Ads', kind: 'prospect', stage: 'Hold', lastContact: ago(40), statusNote: 'Revisit in spring.' });
     var mark = document.createElement('canvas');
@@ -101,11 +117,21 @@
     var pen = mark.getContext('2d');
     pen.fillStyle = '#52793F'; pen.beginPath(); pen.moveTo(60, 14); pen.lineTo(108, 102); pen.lineTo(12, 102); pen.fill();
     call('saveLogo', { client: 'Northfield Machine', image: mark.toDataURL('image/png') });
+    var idOf = function (client) { return window.readTab_('Projects').filter(function (p) { return p.client === client; })[0].id; };
+    var item = function (kind, name, quantity, length, shape) { return { kind: kind, name: name, quantity: quantity, length: length, shape: shape }; };
+    call('addDeliverables', { projectId: idOf('Maple Ridge Bakery'), items: [item('wide', 'Overview video', 1, '3 min', '16:9'), item('tall', 'Vertical cut', 1, '60 sec', '9:16'), item('photo', 'Edited photos', 25, '', '')] });
+    call('addDeliverables', { projectId: idOf('Bluebird Schools'), items: [item('wide', 'Donation video', 1, '3 min', '16:9'), item('tall', 'Vertical donation cut', 1, '60 sec', '9:16'), item('square', 'Square teaser', 1, '15 sec', '1:1')] });
+    var still = document.createElement('canvas');
+    still.width = 480; still.height = 320;
+    var brush = still.getContext('2d'), sky = brush.createLinearGradient(0, 0, 480, 320);
+    sky.addColorStop(0, '#0C4C87'); sky.addColorStop(1, '#FDBF4F');
+    brush.fillStyle = sky; brush.fillRect(0, 0, 480, 320);
+    call('savePhoto', { projectId: idOf('Maple Ridge Bakery'), image: still.toDataURL('image/jpeg', 0.7) });
     var willow = window.readTab_('Projects').filter(function (p) { return p.client === 'Willow Arts Center'; })[0];
     window.writeTab_('Review', [{ row: 8, projectId: willow.id, client: willow.client, reason: 'No company (Video Dept. or Company 119)' }]);
   }
 
-  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api'].reduce(function (chain, name) {
+  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets'].reduce(function (chain, name) {
     return chain.then(function () {
       return fetch('../src/' + name + '.gs').then(function (r) {
         if (!r.ok) throw new Error('Demo mode only works in the local preview.');
