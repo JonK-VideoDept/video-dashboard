@@ -145,6 +145,7 @@ h2 button { color: var(--ink); }
 .clickup .actions { margin-top: 10px; }
 .problem { color: var(--red); font-weight: 600; }
 footer { padding: 0 clamp(16px, 4vw, 48px) 40px; }
+main.wall + footer { padding-left: max(clamp(16px, 4vw, 48px), calc((100% - 1100px) / 2)); }
 
 #toast {
   position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%);
@@ -172,7 +173,7 @@ footer { padding: 0 clamp(16px, 4vw, 48px) 40px; }
 svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .hero {
   color: var(--white); min-height: 260px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px;
-  padding: 26px clamp(16px, 4vw, 48px);
+  padding: 26px max(clamp(16px, 4vw, 48px), calc((100% - 1100px) / 2));
   background: linear-gradient(90deg, rgba(26, 33, 37, .93) 25%, rgba(26, 33, 37, .35)), var(--photo, var(--stock)) center / cover, var(--ink);
 }
 .hero h1 { margin: 6px 0 0; font-size: clamp(32px, 6vw, 68px); line-height: 1.02; font-weight: 900; text-transform: uppercase; overflow-wrap: anywhere; }
@@ -183,7 +184,6 @@ svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
 .key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 16px; font-size: 12px; color: var(--slate); }
 .key span { display: flex; align-items: center; gap: 6px; }
 
-main .key, main .card { max-width: 1100px; }
 .card { display: grid; grid-template-columns: 250px minmax(0, 1fr); background: var(--white); margin-bottom: 18px; box-shadow: 0 10px 24px rgba(26, 33, 37, .14); }
 .still { position: relative; min-height: 230px; background: var(--photo, none) center / cover, var(--ink); }
 .still.small { min-height: 170px; margin-bottom: 12px; }
@@ -264,7 +264,8 @@ button.chip { text-decoration: underline; }
 
 .editor, .found { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; background: var(--paper); font-size: 13px; }
 .editor input { width: auto; padding: 5px 8px; }
-main.wall .filters, main.wall h2 { max-width: 1100px; }
+/* The wall is one centred column. The banner words and Sign out line up with it. */
+main.wall > * { max-width: 1100px; margin-left: auto; margin-right: auto; }
 
 /* Phone. Kept last so it wins over the card and window styles above. */
 @media (max-width: 700px) {
