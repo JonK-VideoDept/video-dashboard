@@ -549,11 +549,10 @@
           el('option', { value: '', text: view.tasks.length ? 'Pick the task' : 'No open tasks there' }),
           view.tasks.map(function (t) { return el('option', { value: t.id, text: t.name + (t.list ? ' (' + t.list + ')' : '') }); }));
         picker.value = task ? task.id : '';
+        p.clickupTaskId = view.taskId;
+        linked();
         var parts = [typeof warning === 'string' ? say_(warning, 'problem') : null, picker], actions = [button('Unlink', function () { link('', ''); }, 'quiet')];
-        if (task && !view.saved) {
-          parts.push(say_('Suggested task. ClickUp says "' + task.status + '".'));
-          actions.push(button('Use this task', function () { link(p.clickupListId, task.id); }, 'primary'));
-        } else if (task && !view.appStatus) {
+        if (task && !view.appStatus) {
           parts.push(say_('ClickUp says "' + task.status + '". Set a stage and save to compare.'));
         } else if (task && task.status.toLowerCase() === view.appStatus.toLowerCase()) {
           parts.push(say_('ClickUp and the app agree: "' + task.status + '".'));
