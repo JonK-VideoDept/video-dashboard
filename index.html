@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1A2125">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Video Dept.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Video Dept. Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <a href="#projects"><img src="https://eadn-wc01-16226300.nxedge.io/wp-content/uploads/2025/07/VideoDept-LogoVersion-Light-Oct25.png.webp" alt="Video Dept." width="220"></a>
+  <nav id="nav" hidden>
+    <a href="#projects" data-view="projects">Projects</a>
+    <a href="#today" data-view="today">Today</a>
+    <a href="#prospects" data-view="prospects">Prospects</a>
+    <a href="#new" class="button" data-view="new">New project</a>
+  </nav>
+</header>
+<div id="app"><p class="loading">Loading</p></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="config.js"></script>
+<script src="mock.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+// Demo mode (?mock=1, local preview only). Runs the real src/ files against a pretend
+// spreadsheet in memory, with invented clients. Does nothing without ?mock=1.
+(function () {
+  if (!/[?&]mock=1/.test(location.search)) return;
+
+  function sheet() {
+    var rows = [];
+    var s = {
+      getLastRow: function () { return rows.length; },
+      clearContents: function () { rows.length = 0; },
+      appendRow: function (line) { rows.push(line.map(String)); },
+      getDataRange: function () { return s.getRange(1, 1, Math.max(rows.length, 1), rows[0] ? rows[0].length : 1); },
+      getRange: function (r, c, nr, nc) {
+        var range = {
+          getDisplayValues: function () {
+            return Array.from({ length: nr }, function (_, i) {
+              return Array.from({ length: nc }, function (_, j) { return String((rows[r - 1 + i] || [])[c - 1 + j] || ''); });
+            });
+          },
+          setNumberFormat: function () { return range; },
+          setValues: function (values) {
+            values.forEach(function (line, i) { rows[r - 1 + i] = line.slice(); });
+            return range;
+          }
+        };
+        return range;
+      }
+    };
+    return s;
+  }
+
+  var tabs = {}, props = {}, cache = {};
+  var now = new Date();
+  var day = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  // One pretend booking, so "Check for updates" has something to find.
+  window.CalendarApp = {
+    getCalendarById: function () { return null; },
+    getDefaultCalendar: function () {
+      return { getEvents: function () {
+        return [{
+          getTitle: function () { return 'Summit HVAC and Jon Klein'; },
+          getStartTime: function () { return { iso: window.addDays(day, 9) }; },
+          getGuestList: function () { return []; },
+          getMyStatus: function () { return 'YES'; }
+        }];
+      } };
+    }
+  };
+  window.SpreadsheetApp = { getActiveSpreadsheet: function () {
+    return { getSheetByName: function (n) { return tabs[n] || null; }, insertSheet: function (n) { return (tabs[n] = sheet()); } };
+  } };
+  window.PropertiesService = { getScriptProperties: function () {
+    return { getProperty: function (k) { return props[k] || null; }, setProperty: function (k, v) { props[k] = v; } };
+  } };
+  window.CacheService = { getScriptCache: function () {
+    return { get: function (k) { return cache[k] || null; }, put: function (k, v) { cache[k] = v; }, remove: function (k) { delete cache[k]; } };
+  } };
+  window.Utilities = {
+    DigestAlgorithm: { SHA_256: 1 },
+    computeDigest: function (_, text) { return Array.from(text).map(function (c) { return c.charCodeAt(0) % 127; }); },
+    getUuid: function () { return Math.random().toString(16).slice(2, 10) + Math.random().toString(16).slice(2, 10); },
+    formatDate: function (date) { return (date && date.iso) || day; }
+  };
+  window.LockService = { getScriptLock: function () { return { waitLock: function () {}, releaseLock: function () {} }; } };
+  window.ContentService = { MimeType: { JSON: 'json' }, createTextOutput: function (text) {
+    return { text: text, setMimeType: function () { return this; } };
+  } };
+
+  function call(action, payload) {
+    var reply = JSON.parse(window.doPost({ postData: { contents: JSON.stringify({ action: action, payload: payload, pin: 'demo-pin' }) } }).text);
+    return reply.ok ? Promise.resolve(reply.data) : Promise.reject(new Error(reply.error));
+  }
+
+  function seed() {
+    window.setup();
+    window.storePin('demo-pin');
+    var ago = function (n) { return window.addDays(day, -n); };
+    var ahead = function (n) { return window.addDays(day, n); };
+    var add = function (p) {
+      if (p.kind !== 'prospect') p.section = p.client === 'Bluebird Schools' ? 'REC' : '1X';
+      return call('saveProject', p);
+    };
+    add({ client: 'Maple Ridge Bakery', title: 'Maple Ridge Bakery Brand Story', company: 'VD', stage: 'Shoot Booked', shootOn: ahead(2), contactName: 'Dana Fox', emails: 'dana@example.com', statusNote: 'Script approved. Shoot is on the calendar.', lastContact: ago(1), lead: 'JEK' });
+    add({ client: 'Northfield Machine', title: 'Northfield Recruiting Video', company: 'C119', stage: 'Edit', shootOn: ago(16), contactName: 'Ray Ortiz', emails: 'ray@example.com', statusNote: 'First cut is on the timeline.', lastContact: ago(5), lead: 'EB' });
+    add({ client: 'Cedar Valley Fair', title: 'Cedar Valley Fair Spots (3)', company: 'VD', stage: 'External Review', waiting: true, waitingSince: ago(9), lastContact: ago(9), contactName: 'Lee Park', emails: 'lee@example.com', statusNote: 'Sent version two of spot one.' });
+    add({ client: 'Harbor Dental', title: 'Harbor Dental Welcome Video', company: 'VD', stage: 'Kickoff', signedOn: ago(1), contactName: 'Priya Shah', emails: 'priya@example.com', statusNote: 'First payment received.' });
+    add({ client: 'Summit HVAC', title: 'Summit Training Series', company: 'C119', stage: 'Script Writing', kickoffOn: ago(3), contactName: 'Chris Bell', emails: 'chris@example.com', statusNote: 'Outline drafted.', lastContact: ago(3), deadline: ahead(30) });
+    add({ client: 'Willow Arts Center', title: 'Willow Gala Recap', stage: 'Scheduling Shoot', statusNote: 'Waiting on a date.', lastContact: ago(12) });
+    add({ client: 'Ironwood Supply', title: 'Ironwood Product Demos', company: 'VD', stage: 'Delivered', deliveredOn: ago(31), contactName: 'Sam Lee', emails: 'sam@example.com' });
+    add({ client: 'Bluebird Schools', title: 'Bluebird Enrollment Video', company: 'VD', stage: 'File Org', shootOn: ago(4), statusNote: 'Footage backed up.', lastContact: ago(4) });
+    add({ client: 'Orchard Homes', title: 'Orchard Homes Tour', kind: 'prospect', company: 'VD', proposalOn: ago(8), lastContact: ago(8), contactName: 'Mia Chen', emails: 'mia@example.com', statusNote: 'Proposal sent.' });
+    add({ client: 'Granite Gym', title: 'Granite Gym Ads', kind: 'prospect', stage: 'Hold', lastContact: ago(40), statusNote: 'Revisit in spring.' });
+    var willow = window.readTab_('Projects').filter(function (p) { return p.client === 'Willow Arts Center'; })[0];
+    window.writeTab_('Review', [{ row: 8, projectId: willow.id, client: willow.client, reason: 'No company (Video Dept. or Company 119)' }]);
+  }
+
+  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api'].reduce(function (chain, name) {
+    return chain.then(function () {
+      return fetch('../src/' + name + '.gs').then(function (r) {
+        if (!r.ok) throw new Error('Demo mode only works in the local preview.');
+        return r.text();
+      }).then(function (code) {
+        var tag = document.createElement('script');
+        tag.textContent = code;
+        document.body.appendChild(tag);
+      });
+    });
+  }, Promise.resolve()).then(seed);
+
+  window.mockCall = function (action, payload) {
+    return ready.then(function () { return call(action, payload); });
+  };
+})();
