@@ -272,18 +272,59 @@
     image.src = url;
   }
 
+  // Google does not let a page show its image results inside itself, so the search opens beside
+  // the dashboard and the picked picture comes back by paste, drop or upload.
+  function logoWindow(p, image) {
+    var box;
+    function close() { box.remove(); }
+    function use(file) {
+      if (!file) return;
+      shrink(file, function (small) { close(); change('saveLogo', { client: p.client, image: small }, 'Logo saved'); });
+    }
+    function pictureIn(list) {
+      return Array.prototype.filter.call(list || [], function (f) { return f.type.indexOf('image/') === 0; })[0];
+    }
+    function pasteButton() {
+      var none = function () { say('No picture is copied yet. Copy one, or upload a file.', true); };
+      if (!navigator.clipboard || !navigator.clipboard.read) return say('Press Ctrl+V to paste here.');
+      navigator.clipboard.read().then(function (items) {
+        var found = items.map(function (item) {
+          return { item: item, type: item.types.filter(function (t) { return t.indexOf('image/') === 0; })[0] };
+        }).filter(function (x) { return x.type; })[0];
+        if (!found) return none();
+        found.item.getType(found.type).then(use, none);
+      }, none);
+    }
+    var picker = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: function () { use(this.files[0]); } });
+    box = el('dialog', {
+      class: 'logo-window', 'aria-label': 'Logo for ' + p.client,
+      onclose: close,
+      onpaste: function (event) { var f = pictureIn(event.clipboardData.files); if (f) { event.preventDefault(); use(f); } },
+      ondragover: function (event) { event.preventDefault(); },
+      ondrop: function (event) { event.preventDefault(); use(pictureIn(event.dataTransfer.files)); }
+    },
+      el('h2', { text: 'Logo for ' + p.client }),
+      el('p', { class: 'note', text: 'Find it on Google, copy the picture, then come back and paste. Or upload a file.' }),
+      el('a', { class: 'button', target: '_blank', rel: 'noopener noreferrer', text: '1. Search Google Images',
+        href: 'https://www.google.com/search?udm=2&q=' + encodeURIComponent(p.client + ' logo') }),
+      el('button', { type: 'button', class: 'primary', text: '2. Paste copied picture', onclick: pasteButton }),
+      el('button', { type: 'button', text: 'Upload a file', onclick: function () { picker.click(); } }),
+      image ? el('button', { type: 'button', class: 'quiet', text: 'Remove logo',
+        onclick: function () { close(); change('saveLogo', { client: p.client, image: '' }, 'Logo removed'); } }) : null,
+      el('button', { type: 'button', class: 'quiet', text: 'Cancel', onclick: close }),
+      picker);
+    document.body.appendChild(box);
+    box.showModal();
+  }
+
   function logoTile(p) {
     var image = data.logos && data.logos[String(p.client).trim().toLowerCase()];
-    var picker = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: function () {
-      if (this.files[0]) shrink(this.files[0], function (small) { change('saveLogo', { client: p.client, image: small }, 'Logo saved'); });
-    } });
     var initials = String(p.client).split(/\s+/).filter(function (w) { return /^[A-Za-z0-9]/.test(w); })
       .slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('');
     return el('div', { class: 'logo' },
       el('button', { type: 'button', 'aria-label': (image ? 'Change' : 'Add') + ' logo for ' + p.client,
-        onclick: function () { picker.click(); } },
-        image ? el('img', { src: image, alt: '' }) : [el('b', { text: initials }), el('span', { text: 'Add logo' })]),
-      picker);
+        onclick: function () { logoWindow(p, image); } },
+        image ? el('img', { src: image, alt: '' }) : [el('b', { text: initials }), el('span', { text: 'Add logo' })]));
   }
 
   function check(p) {

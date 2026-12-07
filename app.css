@@ -126,6 +126,11 @@ main .filters, main h2, .job { max-width: 1280px; }
 .logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .logo b { font-size: 26px; font-weight: 800; letter-spacing: 1px; line-height: 1.2; }
 .logo span { font-size: 9px; font-weight: 500; letter-spacing: 1px; color: var(--slate); }
+.logo-window { width: min(400px, 92vw); border: 0; border-top: 6px solid var(--red); padding: 22px; color: var(--ink); }
+.logo-window::backdrop { background: rgba(26, 33, 37, .7); }
+.logo-window[open] { display: flex; flex-direction: column; gap: 10px; text-align: center; }
+.logo-window h2 { margin: 0; text-align: left; }
+.logo-window .note { margin: 0 0 6px; text-align: left; }
 .age { font-size: 11px; font-weight: 500; color: var(--slate); }
 .age.warm, .age.old { padding: 2px 8px; font-weight: 600; background: var(--gold); color: var(--ink); }
 .age.old { background: var(--red); color: var(--white); }
