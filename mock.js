@@ -29,7 +29,7 @@
     return s;
   }
 
-  var tabs = {}, props = {}, cache = {};
+  var tabs = {}, props = {}, cache = {}, session = '';
   var now = new Date();
   var day = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   // One pretend booking, so "Check for updates" has something to find.
@@ -67,13 +67,19 @@
   } };
 
   function call(action, payload) {
-    var reply = JSON.parse(window.doPost({ postData: { contents: JSON.stringify({ action: action, payload: payload, pin: 'demo-pin' }) } }).text);
+    var reply = JSON.parse(window.doPost({ postData: { contents: JSON.stringify({ action: action, payload: payload, session: session }) } }).text);
     return reply.ok ? Promise.resolve(reply.data) : Promise.reject(new Error(reply.error));
   }
 
   function seed() {
     window.setup();
-    window.storePin('demo-pin');
+    // A pretend Google answer, so the demo signs itself in.
+    window.UrlFetchApp = { fetch: function () {
+      var info = { aud: window.GOOGLE_CLIENT_ID, iss: 'accounts.google.com', email: 'jon@videodept.com',
+        email_verified: 'true', exp: Date.now() / 1000 + 3600 };
+      return { getResponseCode: function () { return 200; }, getContentText: function () { return JSON.stringify(info); } };
+    } };
+    session = window.signIn_({ idToken: 'demo' }).session;
     var ago = function (n) { return window.addDays(day, -n); };
     var ahead = function (n) { return window.addDays(day, n); };
     var add = function (p) {

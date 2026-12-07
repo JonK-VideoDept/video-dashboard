@@ -9,9 +9,6 @@
   var PHASES = ['Pre-production', 'Shoot', 'Post-production', 'Market'];
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var ERRORS = {
-    PIN_WRONG: 'That PIN is not right.',
-    PIN_LOCKED: 'Too many wrong tries. Wait 15 minutes, then try again.',
-    PIN_NOT_SET: 'No PIN is set yet. In the data sheet, choose Video Dashboard, then Set PIN.',
     NOT_ALLOWED: 'That Google account cannot open this dashboard. Use one of your two work accounts.',
     SIGN_IN_FAILED: 'Google could not confirm the sign-in. Try again.',
     SIGN_IN_AGAIN: 'Please sign in again.',
@@ -82,7 +79,7 @@
     return fetch(CONFIG.api, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: action, payload: payload, session: session || undefined, pin: session ? undefined : localStorage.getItem('vd.pin') || '' })
+      body: JSON.stringify({ action: action, payload: payload, session: session || undefined })
     }).then(function (response) { return response.json(); }, function () {
       throw new Error('Could not reach your script. Check the internet connection.');
     }).then(function (reply) {
@@ -99,7 +96,7 @@
       nav.hidden = false;
       render();
     }).catch(function (error) {
-      if (/^(PIN_|SIGN_IN|NOT_ALLOWED)/.test(error.code || '')) { forget(); data = null; }
+      if (/^(SIGN_IN|NOT_ALLOWED)/.test(error.code || '')) { forget(); data = null; }
       if (!data) connect(error.message);
       else say(error.message, true);
     });
@@ -116,7 +113,6 @@
 
   function forget() {
     localStorage.removeItem('vd.session');
-    localStorage.removeItem('vd.pin');
   }
 
   function waiting() { app.replaceChildren(el('p', { class: 'loading', text: 'Signing in' })); }
@@ -140,29 +136,18 @@
     if (window.google && window.google.accounts) return draw();
     document.head.appendChild(el('script', {
       src: 'https://accounts.google.com/gsi/client', onload: draw,
-      onerror: function () { slot.textContent = 'Google sign-in could not load. Use your PIN.'; }
+      onerror: function () { slot.textContent = 'Google sign-in could not load. Check the connection and reload.'; }
     }));
   }
 
   function connect(problem) {
     nav.hidden = true;
-    var google = !!CONFIG.googleClientId;
-    var pin = el('input', { type: 'password', required: true, autocomplete: 'current-password' });
-    var pinForm = el('form', {
-      onsubmit: function (event) {
-        event.preventDefault();
-        forget();
-        localStorage.setItem('vd.pin', pin.value);
-        waiting();
-        load();
-      }
-    }, el('label', {}, 'PIN', pin), el('button', { class: google ? '' : 'primary', type: 'submit', text: 'Open with PIN' }));
     var slot = el('div', { class: 'google' });
     app.replaceChildren(el('main', {}, el('section', { class: 'panel connect' },
       el('h2', { text: 'Sign in' }),
       problem ? el('p', { class: 'problem', text: problem }) : null,
-      google ? [slot, el('details', {}, el('summary', { text: 'Use your PIN instead' }), pinForm)] : pinForm)));
-    if (google) googleButton(slot);
+      slot)));
+    googleButton(slot);
   }
 
   // ---------- Shared pieces ----------
@@ -561,7 +546,9 @@
     if (!document.hidden && data && !/^#(p|new)/.test(location.hash)) load();
   });
 
-  localStorage.removeItem('vd.url'); // earlier builds asked for the link
-  if (mock || localStorage.getItem('vd.session') || localStorage.getItem('vd.pin')) load();
+  // Earlier builds kept an app link and a PIN on the device.
+  localStorage.removeItem('vd.url');
+  localStorage.removeItem('vd.pin');
+  if (mock || localStorage.getItem('vd.session')) load();
   else connect();
 })();
