@@ -16,6 +16,11 @@
     NOT_FOUND: 'That item is no longer there. Reload the page.',
     CLIENT_REQUIRED: 'Add a client name first.',
     BAD_LOGO: 'That picture could not be used as a logo.',
+    CLICKUP_NO_TOKEN: 'ClickUp is not connected yet. Add your ClickUp token to the script settings.',
+    CLICKUP_BAD_TOKEN: 'ClickUp refused the token. Paste a fresh one into the script settings.',
+    CLICKUP_ERROR: 'ClickUp did not answer. Nothing was changed.',
+    CLICKUP_CHANGED: 'Something changed since you looked, so nothing was sent. Check the new status below.',
+    CLICKUP_BAD_LINK: 'That ClickUp link could not be saved.',
     UNKNOWN_ACTION: 'Your Google script is an older version. It needs the update before this works.'
   };
 
@@ -504,7 +509,79 @@
     return node;
   }
 
+  // Reading ClickUp is automatic. Changing a status takes the Approve button.
+  function clickupPanel(p, linked) {
+    var box = el('div', { class: 'clickup' });
+    function say_(text, kind) { return el('p', { class: kind || 'note', text: text }); }
+    function button(text, onclick, kind) { return el('button', { type: 'button', class: kind, text: text, onclick: onclick }); }
+    function fail(error, retry) {
+      box.replaceChildren(say_(error.message, 'problem'), el('div', { class: 'actions' }, button('Try again', retry || show)));
+    }
+    function link(target, taskId) {
+      box.replaceChildren(say_('Saving'));
+      api('linkClickup', { projectId: p.id, target: target, taskId: taskId }).then(function (made) {
+        p.clickupListId = made.clickupListId;
+        p.clickupTaskId = made.clickupTaskId;
+        linked();
+        show();
+      }).catch(function (error) { fail(error); });
+    }
+    function choose() {
+      box.replaceChildren(say_('Looking through ClickUp'));
+      api('clickupMatches', { projectId: p.id }).then(function (found) {
+        var picker = el('select', { 'aria-label': 'ClickUp project' },
+          el('option', { value: '', text: 'Pick the ClickUp project' }),
+          found.targets.map(function (t) { return el('option', { value: t.key, text: t.name }); }));
+        if (found.targets[0] && found.targets[0].match) picker.value = found.targets[0].key;
+        box.replaceChildren(picker, el('div', { class: 'actions' },
+          button('Link this project', function () { if (picker.value) link(picker.value, ''); }, 'primary')));
+      }).catch(function (error) { fail(error, choose); });
+    }
+    function show(warning) {
+      if (!p.clickupListId) {
+        box.replaceChildren(say_('Not linked to ClickUp yet.'), el('div', { class: 'actions' }, button('Link to ClickUp', choose)));
+        return;
+      }
+      box.replaceChildren(say_('Checking ClickUp'));
+      api('clickupView', { projectId: p.id }).then(function (view) {
+        var task = view.tasks.filter(function (t) { return t.id === view.taskId; })[0];
+        var picker = el('select', { 'aria-label': 'ClickUp task', onchange: function () { if (this.value) link(p.clickupListId, this.value); } },
+          el('option', { value: '', text: view.tasks.length ? 'Pick the task' : 'No open tasks there' }),
+          view.tasks.map(function (t) { return el('option', { value: t.id, text: t.name + (t.list ? ' (' + t.list + ')' : '') }); }));
+        picker.value = task ? task.id : '';
+        var parts = [typeof warning === 'string' ? say_(warning, 'problem') : null, picker], actions = [button('Unlink', function () { link('', ''); }, 'quiet')];
+        if (task && !view.saved) {
+          parts.push(say_('Suggested task. ClickUp says "' + task.status + '".'));
+          actions.push(button('Use this task', function () { link(p.clickupListId, task.id); }, 'primary'));
+        } else if (task && !view.appStatus) {
+          parts.push(say_('ClickUp says "' + task.status + '". Set a stage and save to compare.'));
+        } else if (task && task.status.toLowerCase() === view.appStatus.toLowerCase()) {
+          parts.push(say_('ClickUp and the app agree: "' + task.status + '".'));
+        } else if (task) {
+          parts.push(say_('ClickUp says "' + task.status + '". The app says "' + view.appStatus + '".'));
+          actions.push(button('Change ClickUp to "' + view.appStatus + '"', function () {
+            box.replaceChildren(say_('Sending to ClickUp'));
+            api('applyStatus', { projectId: p.id, taskId: task.id, from: task.status, to: view.appStatus }).then(function () {
+              say('ClickUp updated');
+              show();
+            }).catch(function (error) { show(error.message); });
+          }, 'primary'));
+        }
+        box.replaceChildren.apply(box, parts.filter(Boolean).concat(el('div', { class: 'actions' }, actions)));
+      }).catch(function (error) { fail(error); });
+    }
+    show();
+    return box;
+  }
+
   function sendPanels(p) {
+    var openSlot = el('span', {});
+    function drawOpen() {
+      openSlot.replaceChildren(p.clickupTaskId
+        ? el('a', { class: 'button', href: 'https://app.clickup.com/t/' + encodeURIComponent(p.clickupTaskId), target: '_blank', rel: 'noopener noreferrer', text: 'Open in ClickUp' })
+        : el('button', { type: 'button', disabled: true, title: 'Pick a ClickUp task first', text: 'Open in ClickUp' }));
+    }
+    drawOpen();
     var preview = el('div', {}, el('p', { class: 'note', text: 'Writing the draft' }));
     var note = el('div', {}, el('p', { class: 'note', text: 'Writing the note' }));
     var picker = el('select', { 'aria-label': 'Which email', onchange: function () { fetchDraft(this.value); } },
@@ -527,9 +604,7 @@
         note.replaceChildren(
           el('div', { class: 'preview', text: draft.clickupNote }),
           el('div', { class: 'actions' },
-            p.clickupTaskId
-              ? el('a', { class: 'button', href: 'https://app.clickup.com/t/' + encodeURIComponent(p.clickupTaskId), target: '_blank', rel: 'noopener noreferrer', text: 'Open in ClickUp' })
-              : el('button', { type: 'button', disabled: true, title: 'This project is not linked to ClickUp yet', text: 'Open in ClickUp' }),
+            openSlot,
             el('button', { type: 'button', class: 'primary', text: 'Copy ClickUp note', onclick: function () { copy(draft.clickupNote, 'ClickUp note copied'); } })));
       }).catch(function (error) { preview.replaceChildren(el('p', { class: 'problem', text: error.message })); });
     }
@@ -538,7 +613,7 @@
     var history = data.history.filter(function (h) { return h.projectId === p.id; }).reverse();
     return el('div', {},
       el('section', { class: 'panel' }, el('h2', { text: 'Email the client' }), picker, preview),
-      el('section', { class: 'panel' }, el('h2', { text: 'ClickUp' }), note),
+      el('section', { class: 'panel' }, el('h2', { text: 'ClickUp' }), clickupPanel(p, drawOpen), note),
       history.length ? el('section', { class: 'panel' }, el('h2', { text: 'History' }),
         el('ul', { class: 'history' }, history.map(function (h) {
           return el('li', {}, el('time', { text: h.date }), el('span', { text: h.what }));
