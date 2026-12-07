@@ -154,9 +154,12 @@
   // ---------- Shared pieces ----------
 
   function page(title, sub, body, extra) {
+    // Reloading brings in new data and any new version. Not offered over a half-filled form.
+    var actions = /^#(p|new)/.test(location.hash) ? null : el('div', { class: 'band-actions' }, extra || null,
+      el('button', { type: 'button', text: 'Refresh', onclick: function () { say('Refreshing'); location.reload(); } }));
     app.replaceChildren(
-      el('div', { class: 'band' + (extra ? ' with-action' : '') }, typeof title === 'string' ? el('h1', { text: title }) : title,
-        sub ? el('p', { class: 'sub', text: sub }) : null, extra || null),
+      el('div', { class: 'band' + (actions ? ' with-action' : '') }, typeof title === 'string' ? el('h1', { text: title }) : title,
+        sub ? el('p', { class: 'sub', text: sub }) : null, actions),
       el('img', { class: 'clapper', src: 'https://eadn-wc01-16226300.nxedge.io/wp-content/uploads/2022/10/ColorClapperDivider-2048x145.png.webp', alt: '' }),
       el('main', {}, body));
   }
@@ -434,7 +437,7 @@
             el('span', { text: p.statusNote }), el('span', { text: p.deliveredOn ? shortDate(p.deliveredOn) : '' })));
         })) : null
       ] : null
-    ], el('button', { type: 'button', class: 'check-all', text: 'Check all for updates', onclick: function () { check(); } }));
+    ], el('button', { type: 'button', text: 'Check all for updates', onclick: function () { check(); } }));
   }
 
   // ---------- Prospects ----------

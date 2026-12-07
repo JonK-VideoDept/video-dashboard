@@ -107,8 +107,9 @@ select.small { width: auto; padding: 6px 8px; font-size: 12px; }
 .filters button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
 
 /* The home screen: one card per job, led by the client's logo. */
-.check-all { grid-column: 2; grid-row: 1 / span 2; color: var(--paper); border-color: var(--paper); }
-.check-all:hover { background: var(--paper); color: var(--ink); }
+.band-actions { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-wrap: wrap; gap: 8px; }
+.band-actions button { color: var(--paper); border-color: var(--paper); }
+.band-actions button:hover { background: var(--paper); color: var(--ink); }
 .phases, .stages { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
 .p0 { --c: var(--gold); }
 .p1 { --c: var(--blue); }
@@ -195,7 +196,7 @@ footer { padding: 0 clamp(16px, 4vw, 48px) 40px; }
 }
 @media (max-width: 700px) {
   .band.with-action { display: block; }
-  .check-all { margin-top: 16px; }
+  .band-actions { margin-top: 16px; }
   .job { grid-template-columns: 76px minmax(0, 1fr); }
   .logo { grid-row: span 2; padding: 14px 0 0 12px; }
   .logo button { width: 56px; height: 56px; padding: 3px; }
