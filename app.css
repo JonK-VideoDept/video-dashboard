@@ -9,8 +9,8 @@
   --slate: #56636B;
   --line: #D8D8D8;
   /* The website's speckled textures. Gray carries the cards, dark carries the page. */
-  --gray: var(--paper) url("https://videodept.com/wp-content/uploads/2022/10/WhiteSpeckledBackdrop-scaled.jpg");
-  /* Washes of the page color over the speckled photo, so text stays easy to read. */
+  --gray: linear-gradient(rgba(238, 238, 238, .25), rgba(238, 238, 238, .25)), var(--paper) url("https://videodept.com/wp-content/uploads/2022/10/WhiteSpeckledBackdrop-scaled.jpg");
+  /* Washes of the same color over the speckled photos, so text stays easy to read. */
   --wash-dark: linear-gradient(rgba(26, 33, 37, .9), rgba(26, 33, 37, .9));
 }
 * { box-sizing: border-box; }
