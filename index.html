@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=6">
+<link rel="stylesheet" href="app.css?v=7">
 </head>
 <body>
 <header class="top">
@@ -26,6 +26,14 @@
 </header>
 <div id="app"><p class="loading">Loading</p></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<!-- Draws client logos in charcoal and white. Gamma keeps pale colors visible; the last step lifts black to #1A2125. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="charcoal" color-interpolation-filters="sRGB">
+    <feColorMatrix type="saturate" values="0"/>
+    <feComponentTransfer><feFuncR type="gamma" exponent="2"/><feFuncG type="gamma" exponent="2"/><feFuncB type="gamma" exponent="2"/></feComponentTransfer>
+    <feComponentTransfer><feFuncR type="linear" slope="0.898" intercept="0.102"/><feFuncG type="linear" slope="0.871" intercept="0.129"/><feFuncB type="linear" slope="0.855" intercept="0.145"/></feComponentTransfer>
+  </filter>
+</svg>
 <script src="config.js?v=4"></script>
 <script src="mock.js?v=4"></script>
 <script src="wall.js?v=4"></script>

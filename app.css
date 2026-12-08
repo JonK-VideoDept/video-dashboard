@@ -318,6 +318,9 @@ button.ph:hover .dot { border-color: var(--ink); color: var(--ink); }
 .timeline .now .dot { box-shadow: 0 0 0 3px rgba(207, 35, 43, .28); }
 .timeline .dot .i { width: 13px; height: 13px; }
 
+/* Client logos in charcoal and white (the filter is in index.html). */
+.card .mark img { filter: url(#charcoal); }
+
 /* Phone. Kept last so it wins over the card and window styles above. */
 @media (max-width: 700px) {
   .phases .name { display: none; }
