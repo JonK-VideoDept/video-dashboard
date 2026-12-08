@@ -32,6 +32,8 @@ window.VDWall = function (kit) {
     broadcast: 'M3 8h18v12H3zM8 3l4 5 4-5',
     delivered: 'M4 12l5 5L20 6',
     grip: 'M5 8h14M5 12h14M5 16h14',
+    rows: 'M4 6h2M9 6h11M4 12h2M9 12h11M4 18h2M9 18h11',
+    tiles: 'M4 4h16v7H4zM4 14h16v7H4z',
     wide: 'M2 6h20v12H2zM10 9.5l5 2.5-5 2.5z',
     tall: 'M7 2h10v20H7zM10.5 9.5l4 2.5-4 2.5z',
     square: 'M4 4h16v16H4zM10 9l5 3-5 3z',
@@ -404,6 +406,34 @@ window.VDWall = function (kit) {
     node.addEventListener('contextmenu', function (event) { if (finger) event.preventDefault(); });
   }
 
+  // List or large cards, as in a file window. The list is the usual view; the choice stays on this device.
+  function viewChoice(storage) {
+    var now = 'list';
+    try { if (storage.getItem('vd.view') === 'cards') now = 'cards'; } catch (e) { /* no store */ }
+    return {
+      get: function () { return now; },
+      set: function (view) {
+        now = view === 'cards' ? 'cards' : 'list';
+        try { storage.setItem('vd.view', now); } catch (e) { /* no store */ }
+      }
+    };
+  }
+
+  function viewSwitch(now, pick) {
+    var one = function (view, text, drawing) {
+      return el('button', { type: 'button', 'aria-pressed': String(now === view), onclick: function () { if (now !== view) pick(view); } },
+        icon(drawing), text);
+    };
+    return el('div', { class: 'views', role: 'group', 'aria-label': 'View' }, one('list', 'List', 'rows'), one('cards', 'Large', 'tiles'));
+  }
+
+  // A row in the list opens on a tap. A large card has its own buttons, so it does not.
+  function tapToOpen(node, compact, open) {
+    node.addEventListener('click', function (event) {
+      if (compact() && !event.target.closest('a, button, input, select, textarea, label, summary, .editor')) open();
+    });
+  }
+
   function card(p) {
     var body = el('div', { class: 'info' });
     function editShoot() {
@@ -445,7 +475,9 @@ window.VDWall = function (kit) {
     showPhoto(still, p.id);
     still.append(badge(p.company), photoButton(p, kit.redraw), mark(p));
     var whole = el('article', { class: 'card', id: 'card-' + p.id }, still, body);
-    holdToOpen(whole, function () { location.hash = '#p/' + p.id; });
+    var open = function () { location.hash = '#p/' + p.id; };
+    holdToOpen(whole, open);
+    tapToOpen(whole, function () { return !!whole.closest('.wall.list') && !whole.querySelector('.found'); }, open);
     var grip = el('button', { type: 'button', class: 'grip', title: 'Drag to change priority',
       'aria-label': 'Move ' + name + '. Drag, or use the up and down arrow keys.' }, icon('grip'));
     body.appendChild(grip);
@@ -485,6 +517,6 @@ window.VDWall = function (kit) {
   }
 
   return { card: card, hero: hero, iconKey: iconKey, icon: icon, label: label, deliverables: deliverables,
-    holdToOpen: holdToOpen, leadChip: leadChip, leadPicker: leadPicker, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
+    holdToOpen: holdToOpen, tapToOpen: tapToOpen, viewChoice: viewChoice, viewSwitch: viewSwitch, leadChip: leadChip, leadPicker: leadPicker, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
     projectPhases: projectPhases, confirmMove: confirmMove, shoots: shoots };
 };

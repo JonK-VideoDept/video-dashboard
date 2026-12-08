@@ -392,11 +392,18 @@ button.ph:hover .dot { border-color: var(--ink); color: var(--ink); }
 .info .grip:hover { color: var(--red); }
 .info .grip svg { width: 24px; height: 24px; }
 .group.sorting { -webkit-user-select: none; user-select: none; cursor: grabbing; }
-.group.sorting .card { grid-template-columns: 76px minmax(0, 1fr); margin-bottom: 8px; }
-.group.sorting .still { min-height: 0; }
-.group.sorting .still > *, .group.sorting .info > :not(:first-child):not(.grip) { display: none; }
-.group.sorting .info { justify-content: center; padding-top: 10px; padding-bottom: 10px; }
-.group.sorting .info h3 { font-size: 16px; }
+/* A short row per project: the list view, and every card of a group while one is dragged.
+   A card with updates to look at stays large in the list. */
+:is(.group.sorting .card, .wall.list .card:not(:has(.found))) { grid-template-columns: 76px minmax(0, 1fr); margin-bottom: 8px; }
+:is(.group.sorting .card, .wall.list .card:not(:has(.found))) .still { min-height: 0; }
+:is(.group.sorting .card, .wall.list .card:not(:has(.found))) :is(.still > *, .info > :not(:first-child):not(.grip)) { display: none; }
+:is(.group.sorting .card, .wall.list .card:not(:has(.found))) .info { justify-content: center; padding-top: 10px; padding-bottom: 10px; }
+:is(.group.sorting .card, .wall.list .card:not(:has(.found))) .info h3 { font-size: 16px; }
+.wall.list .card:not(:has(.found)) { cursor: pointer; }
+.views { display: flex; margin-left: auto; }
+.views button { display: flex; align-items: center; gap: 7px; }
+.views button + button { border-left: 0; }
+.views svg.i { width: 16px; height: 16px; }
 .group.sorting .card.dragging { outline-color: var(--red); box-shadow: 0 14px 34px rgba(207, 35, 43, .55); }
 
 /* Phone. Kept last so it wins over the card and window styles above. */

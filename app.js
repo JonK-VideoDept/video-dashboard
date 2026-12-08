@@ -492,9 +492,10 @@
 
     app.replaceChildren(wall.hero(shown, [
       el('button', { type: 'button', text: 'Check all for updates', onclick: function () { check(); } })
-    ]), el('main', { class: 'wall' },
-      el('div', { class: 'filters' }, choose('', 'All'), choose('VD', 'Video Dept.'), choose('C119', 'Company 119')),
-      shown.length ? wall.iconKey() : null,
+    ]), el('main', { class: view.get() === 'list' ? 'wall list' : 'wall' },
+      el('div', { class: 'filters' }, choose('', 'All'), choose('VD', 'Video Dept.'), choose('C119', 'Company 119'),
+        wall.viewSwitch(view.get(), function (next) { view.set(next); redraw(); })),
+      shown.length && view.get() === 'cards' ? wall.iconKey() : null,
       shown.length ? null : el('p', { class: 'empty', text: 'No projects here.' }),
       group('1X projects', section('1X')),
       group('REC projects', section('REC')),
@@ -858,6 +859,7 @@
     }
   };
   var wall = window.VDWall(kit);
+  var view = wall.viewChoice(mock ? sessionStorage : localStorage);
   kit.icon = wall.icon;
   kit.sortable = window.VDSort(saveOrder);
   kit.leadPicker = wall.leadPicker;

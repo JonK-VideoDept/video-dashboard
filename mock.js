@@ -32,20 +32,6 @@
   var tabs = {}, props = {}, cache = {}, session = '';
   var now = new Date();
   var day = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  // One pretend booking, so "Check for updates" has something to find.
-  window.CalendarApp = {
-    getCalendarById: function () { return null; },
-    getDefaultCalendar: function () {
-      return { getEvents: function () {
-        return [{
-          getTitle: function () { return 'Summit HVAC and Jon Klein'; },
-          getStartTime: function () { return { iso: window.addDays(day, 9) }; },
-          getGuestList: function () { return []; },
-          getMyStatus: function () { return 'YES'; }
-        }];
-      } };
-    }
-  };
   window.SpreadsheetApp = { getActiveSpreadsheet: function () {
     return { getSheetByName: function (n) { return tabs[n] || null; }, insertSheet: function (n) { return (tabs[n] = sheet()); } };
   } };
@@ -78,10 +64,21 @@
     return {
       getTitle: function () { return 'Maple Ridge Bakery Video Shoot'; }, getLocation: function () { return '12 Orchard Lane'; },
       isAllDayEvent: function () { return false; }, getStartTime: at('9:00 AM'), getEndTime: at('3:00 PM'),
-      getGuestList: function () { return [guest('dana.fox@example.com'), guest('lee.ortiz@example.com')]; }
+      getGuestList: function () { return [guest('dana.fox@example.com'), guest('lee.ortiz@example.com')]; },
+      getMyStatus: function () { return 'YES'; }
     };
   };
-  window.CalendarApp = { getDefaultCalendar: function () { return { getEvents: function () { return [pretendBooking()]; } }; } };
+  // A second one with no guests, so "Check for updates" has something to find.
+  var pretendCall = {
+    getTitle: function () { return 'Summit HVAC and Jon Klein'; }, getLocation: function () { return ''; },
+    isAllDayEvent: function () { return false; }, getStartTime: function () { return { iso: window.addDays(day, 9) }; },
+    getEndTime: function () { return { iso: window.addDays(day, 9) }; },
+    getGuestList: function () { return []; }, getMyStatus: function () { return 'YES'; }
+  };
+  window.CalendarApp = {
+    getCalendarById: function () { return null; },
+    getDefaultCalendar: function () { return { getEvents: function () { return [pretendBooking(), pretendCall]; } }; }
+  };
 
   function seed() {
     window.setup();
