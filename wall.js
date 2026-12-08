@@ -37,7 +37,8 @@ window.VDWall = function (kit) {
     wide: 'M2 6h20v12H2zM10 9.5l5 2.5-5 2.5z',
     tall: 'M7 2h10v20H7zM10.5 9.5l4 2.5-4 2.5z',
     square: 'M4 4h16v16H4zM10 9l5 3-5 3z',
-    photo: 'M3 7h4l2-3h6l2 3h4v13H3zM12 9a4 4 0 1 0 0 8a4 4 0 1 0 0-8'
+    photo: 'M3 7h4l2-3h6l2 3h4v13H3zM12 9a4 4 0 1 0 0 8a4 4 0 1 0 0-8',
+    library: 'M3 8h14v12H3zM7 8V4h14v12h-4M8.5 11.5l4.5 2.5-4.5 2.5z'
   };
 
   function icon(name) {

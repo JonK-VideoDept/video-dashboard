@@ -1,7 +1,8 @@
 // The new project window, also used to add deliverables to a project already on the board.
 window.VDForm = function (kit) {
   var el = kit.el, api = kit.api, say = kit.say, data = kit.data, icon = kit.icon;
-  var QUICK = [['wide', 'Widescreen video', '16:9'], ['tall', 'Vertical video', '9:16'], ['square', 'Square video', '1:1'], ['photo', 'Photos', '']];
+  var QUICK = [['wide', 'Widescreen video', '16:9'], ['tall', 'Vertical video', '9:16'], ['square', 'Square video', '1:1'], ['photo', 'Photos', ''],
+    ['library', 'Clip library', '']];
   var KIND_OF = { '16:9': 'wide', '9:16': 'tall', '4:5': 'tall', '1:1': 'square' };
 
   function close() {
@@ -13,16 +14,18 @@ window.VDForm = function (kit) {
     var rows = el('div', {});
     function add(q) {
       var isPhoto = q[0] === 'photo';
+      // Photos and clip libraries have no one length or shape.
+      var plain = isPhoto || q[0] === 'library';
       var row = el('div', { class: 'drow' });
       var kind = q[0], mark = el('span', { class: 'kind' }, icon(kind));
       var name = el('input', { value: q[1], required: true, maxlength: 120 });
       var count = el('input', { type: 'number', min: 1, max: 999, step: 1, required: true, value: isPhoto ? 10 : 1 });
-      var length = isPhoto ? null : el('input', { list: 'lengths', placeholder: '60 sec', maxlength: 40 });
-      var shape = isPhoto ? null : el('select', { onchange: function () { kind = KIND_OF[this.value]; mark.replaceChildren(icon(kind)); } },
+      var length = plain ? null : el('input', { list: 'lengths', placeholder: '60 sec', maxlength: 40 });
+      var shape = plain ? null : el('select', { onchange: function () { kind = KIND_OF[this.value]; mark.replaceChildren(icon(kind)); } },
         Object.keys(KIND_OF).map(function (s) { return el('option', { value: s, text: s }); }));
       if (shape) shape.value = q[2];
       row.append(mark, el('label', { class: 'n' }, 'Name', name), el('label', {}, 'How many', count));
-      if (!isPhoto) row.append(el('label', {}, 'Length', length), el('label', {}, 'Shape', shape));
+      if (!plain) row.append(el('label', {}, 'Length', length), el('label', {}, 'Shape', shape));
       row.append(el('button', { type: 'button', class: 'quiet x', 'aria-label': 'Remove this deliverable', text: '×', onclick: function () { row.remove(); } }));
       row.read = function () {
         return { kind: kind, name: name.value.trim(), quantity: Number(count.value), length: length ? length.value.trim() : '', shape: shape ? shape.value : '' };
