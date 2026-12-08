@@ -326,18 +326,42 @@ window.VDWall = function (kit) {
   };
 
   // The initials sit under the picture, so they show if a website ever moves it.
-  function leadChip(lead) {
-    if (!lead) return null;
-    var initials = String(lead).trim().toUpperCase(), person = PEOPLE[initials];
-    if (!person) return chip('client', lead);
-    var picture = el('i', {});
+  function headshot(initials, attrs) {
+    var person = PEOPLE[initials], picture = el('i', {});
     // Percentages that put the face in the middle of the circle once zoomed.
     var at = function (point) { return ((.5 - point * person.zoom) / (1 - person.zoom) * 100).toFixed(1) + '%'; };
     picture.style.setProperty('background-image', 'url("' + person.photo + '")');
     picture.style.setProperty('background-size', person.zoom * 100 + '%');
     picture.style.setProperty('background-position', at(person.across) + ' ' + at(person.down));
-    return el('span', { class: 'face', role: 'img', title: person.name, 'aria-label': 'Main contact: ' + person.name },
-      initials, picture);
+    return el('span', attrs, initials, picture);
+  }
+
+  function leadChip(lead) {
+    if (!lead) return null;
+    var initials = String(lead).trim().toUpperCase(), person = PEOPLE[initials];
+    if (!person) return chip('client', lead);
+    return headshot(initials, { class: 'face', role: 'img', title: person.name, 'aria-label': 'Main contact: ' + person.name });
+  }
+
+  // Choosing the lead: a headshot and a name for each person. It reads like any other form box.
+  var pickers = 0;
+  function leadPicker(lead) {
+    var typed = String(lead || '').trim(), initials = typed.toUpperCase();
+    var chosen = PEOPLE[initials] ? initials : typed;
+    var choices = [''].concat(Object.keys(PEOPLE));
+    if (choices.indexOf(chosen) < 0) choices.push(chosen); // someone without a headshot is not lost
+    var name = 'lead-' + (pickers += 1), radios = [];
+    var node = el('fieldset', { class: 'leads' }, el('legend', { text: 'Client lead' }), choices.map(function (value) {
+      var radio = el('input', { type: 'radio', name: name, value: value, checked: value === chosen });
+      radios.push(radio);
+      return el('label', {}, radio,
+        PEOPLE[value] ? headshot(value, { class: 'face', 'aria-hidden': 'true' }) : null,
+        el('span', { text: PEOPLE[value] ? PEOPLE[value].name : value || 'No one' }));
+    }));
+    return { node: node, get value() {
+      var on = radios.filter(function (radio) { return radio.checked; })[0];
+      return on ? on.value : '';
+    } };
   }
 
   function chips(p, editShoot) {
@@ -454,6 +478,6 @@ window.VDWall = function (kit) {
   }
 
   return { card: card, hero: hero, iconKey: iconKey, icon: icon, label: label, deliverables: deliverables,
-    holdToOpen: holdToOpen, leadChip: leadChip, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
+    holdToOpen: holdToOpen, leadChip: leadChip, leadPicker: leadPicker, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
     projectPhases: projectPhases, confirmMove: confirmMove, shoots: shoots };
 };

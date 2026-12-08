@@ -201,12 +201,14 @@ window.VDForm = function (kit) {
     var logo = drop('Client logo', 'Reused for this client', 'client', kit.shrinkLogo);
     var rows = deliverableRows();
 
+    var lead = inputs.lead = kit.leadPicker('');
     var client = field('client', 'Client name', { required: true, list: 'clients', autocomplete: 'off', maxlength: 120 });
     var fields = [
       client,
       field('title', 'Project name', { required: true, autocomplete: 'off', maxlength: 160 }),
       el('div', { class: 'who-pick wide-field', role: 'radiogroup', 'aria-label': 'Whose client' },
         el('label', {}, company[0], 'Video Dept.'), el('label', {}, company[1], 'Company 119')),
+      lead.node,
       cover.node, logo.node,
       field('website', 'Client website', { wide: true, autocomplete: 'off', placeholder: 'Lets you pick a photo from their site' }),
       field('stage', 'Stage', null, kit.stages.map(function (s) { return [s, s]; })),
@@ -216,7 +218,6 @@ window.VDForm = function (kit) {
       field('emails', 'Contact email', { wide: true, autocomplete: 'off', placeholder: 'Fills the Email Client button' }),
       field('statusNote', 'Where it stands', { area: true, wide: true, placeholder: 'One line shown on the card' }),
       el('details', { class: 'wide-field' }, el('summary', { text: 'More details' }), el('div', { class: 'more' },
-        field('lead', 'Account lead', {}),
         field('section', 'Group', null, [['1X', '1X'], ['REC', 'REC'], ['', 'Not set']]),
         field('signedOn', 'Signed or first payment', { type: 'date' }),
         field('kickoffOn', 'Kickoff', { type: 'date' }),

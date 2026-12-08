@@ -243,9 +243,7 @@
   // ---------- Shared pieces ----------
 
   function page(title, sub, body, extra) {
-    // Reloading brings in new data and any new version. Not offered over a half-filled form.
-    var actions = /^#(p\/|new)/.test(location.hash) ? null : el('div', { class: 'band-actions' }, extra || null,
-      el('button', { type: 'button', text: 'Refresh', onclick: function () { say('Refreshing'); location.reload(); } }));
+    var actions = extra ? el('div', { class: 'band-actions' }, extra) : null;
     app.replaceChildren(
       el('div', { class: 'band' + (actions ? ' with-action' : '') }, typeof title === 'string' ? el('h1', { text: title }) : title,
         sub ? el('p', { class: 'sub', text: sub }) : null, actions),
@@ -465,8 +463,7 @@
     var grouped = section('1X').length + section('REC').length;
 
     app.replaceChildren(wall.hero(shown, [
-      el('button', { type: 'button', text: 'Check all for updates', onclick: function () { check(); } }),
-      el('button', { type: 'button', text: 'Refresh', onclick: function () { say('Refreshing'); location.reload(); } })
+      el('button', { type: 'button', text: 'Check all for updates', onclick: function () { check(); } })
     ]), el('main', { class: 'wall' },
       el('div', { class: 'filters' }, choose('', 'All'), choose('VD', 'Video Dept.'), choose('C119', 'Company 119')),
       shown.length ? wall.iconKey() : null,
@@ -543,8 +540,8 @@
         field('kind', 'Type', 'select', [['project', 'Project'], ['prospect', 'Prospect']]),
         field('company', 'Whose client', 'select', [['', 'Not set'], ['VD', 'Video Dept.'], ['C119', 'Company 119']]),
         field('stage', 'Stage', 'select', [['', 'Not set']].concat(ALL_STAGES.map(function (s) { return [s, s]; }))),
-        field('lead', 'Account lead'),
         field('section', 'Group', 'select', [['', 'Not set'], ['1X', '1X'], ['REC', 'REC']]),
+        (inputs.lead = wall.leadPicker(p.lead)).node,
         field('waiting', 'Waiting on the client', 'checkbox', null, true),
         field('statusNote', 'Where it stands', 'area', null, true),
         field('contactName', 'Contact name'), field('emails', 'Contact email'),
@@ -693,7 +690,7 @@
     // The same bar as the cards. Here a click only fills in the form, so unsaved typing is not lost.
     function drawTrack() {
       var stage = details.inputs.stage.value;
-      var set = function (value) { details.inputs.stage.value = value; drawTrack(); say('Press Save changes to keep the new stage'); };
+      var set = function (value) { details.inputs.stage.value = value; typed = true; drawTrack(); say('Press Save changes to keep the new stage'); };
       progress.replaceChildren(wall.projectPhases({ id: p.id, stage: stage }, false, set),
         el('div', { class: 'stage' },
           el('b', { text: stage === 'Hold' ? 'On hold' : stage || 'No stage set' }),
@@ -722,6 +719,7 @@
   // ---------- Routing ----------
 
   function render() {
+    typed = false;
     var parts = location.hash.replace('#', '').split('/'), view = parts[0] || 'projects';
     if (view === 'board') view = 'projects';
     Array.prototype.forEach.call(nav.querySelectorAll('a'), function (a) {
@@ -784,7 +782,17 @@
   };
   var wall = window.VDWall(kit);
   kit.icon = wall.icon;
+  kit.leadPicker = wall.leadPicker;
   var sheets = window.VDForm(kit);
+
+  // The icon at the top right brings in new data and any new version of the page.
+  var typed = false; // something in a form that has not been saved
+  app.addEventListener('input', function (event) { if (event.target.closest('form')) typed = true; });
+  document.getElementById('refresh').addEventListener('click', function () {
+    if (typed && !window.confirm('Refresh and lose what you have not saved?')) return;
+    say('Refreshing');
+    location.reload();
+  });
 
   var seen = location.hash;
   window.addEventListener('hashchange', function () {
