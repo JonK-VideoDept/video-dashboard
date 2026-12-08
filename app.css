@@ -60,6 +60,8 @@ nav a.button:hover { background: var(--paper); color: var(--ink); }
   background: var(--wash-dark) fixed, var(--ink) url("https://videodept.com/wp-content/uploads/2022/10/DarkSpeckledBackdrop2-scaled.jpg") center top fixed;
   padding: 30px clamp(16px, 4vw, 48px) 28px;
 }
+.band .back { grid-column: 1 / -1; justify-self: start; display: inline-block; margin: 0 0 18px; color: var(--paper); border-color: var(--paper); }
+.band .back:hover { background: var(--paper); color: var(--ink); }
 .band h1 { margin: 0; font-size: clamp(32px, 6vw, 68px); line-height: 1.08; font-weight: 800; text-transform: uppercase; overflow-wrap: anywhere; }
 .band .sub { margin: 10px 0 0; color: var(--paper); text-transform: uppercase; letter-spacing: 3px; font-size: 13px; font-weight: 500; }
 .band.with-action { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 24px; }
@@ -374,6 +376,20 @@ button.ph:hover .dot { border-color: var(--ink); color: var(--ink); }
 .card.holding { outline-color: var(--red); transition: outline-color .35s .15s; }
 /* On touch screens, holding must not select the words or call up the phone's menu. */
 @media (pointer: coarse) { .card { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } .card input { -webkit-user-select: auto; user-select: auto; } }
+
+/* Priority: drag a card by its grip. */
+.info { position: relative; }
+.info > div:first-child { padding-right: 38px; }
+.info .grip { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; background: transparent; color: var(--slate); cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+.info .grip:hover { color: var(--red); }
+.info .grip svg { width: 24px; height: 24px; }
+.group.sorting { -webkit-user-select: none; user-select: none; cursor: grabbing; }
+.group.sorting .card { grid-template-columns: 76px minmax(0, 1fr); margin-bottom: 8px; }
+.group.sorting .still { min-height: 0; }
+.group.sorting .still > *, .group.sorting .info > :not(:first-child):not(.grip) { display: none; }
+.group.sorting .info { justify-content: center; padding-top: 10px; padding-bottom: 10px; }
+.group.sorting .info h3 { font-size: 16px; }
+.group.sorting .card.dragging { outline-color: var(--red); box-shadow: 0 14px 34px rgba(207, 35, 43, .55); }
 
 /* Phone. Kept last so it wins over the card and window styles above. */
 /* New project: which kind of start. */

@@ -162,7 +162,7 @@ window.VDKickoff = function (kit) {
     kit.page(kit.nameOf(p), p.client === kit.nameOf(p) ? 'Kickoff' : p.client + ', kickoff', el('div', { class: 'kickoff' },
       status, questions,
       el('div', { class: 'kick-done' }, make, link, el('a', { class: 'button', href: '#p/' + id, text: 'Back to project' })),
-      shared));
+      shared), null, el('a', { class: 'button back', href: '#p/' + id, text: '‹ Back to project' }));
 
     function fill(saved) {
       var pending = saver.pending();

@@ -31,6 +31,7 @@ window.VDWall = function (kit) {
     team: 'M9 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6M3 20c0-8 12-8 12 0M16 5.5a3 3 0 0 1 0 5.5M18 14.5c2 1 3 2.8 3 5.5',
     broadcast: 'M3 8h18v12H3zM8 3l4 5 4-5',
     delivered: 'M4 12l5 5L20 6',
+    grip: 'M5 8h14M5 12h14M5 16h14',
     wide: 'M2 6h20v12H2zM10 9.5l5 2.5-5 2.5z',
     tall: 'M7 2h10v20H7zM10.5 9.5l4 2.5-4 2.5z',
     square: 'M4 4h16v16H4zM10 9l5 3-5 3z',
@@ -443,6 +444,10 @@ window.VDWall = function (kit) {
     still.append(badge(p.company), photoButton(p, kit.redraw), mark(p));
     var whole = el('article', { class: 'card', id: 'card-' + p.id }, still, body);
     holdToOpen(whole, function () { location.hash = '#p/' + p.id; });
+    var grip = el('button', { type: 'button', class: 'grip', title: 'Drag to change priority',
+      'aria-label': 'Move ' + name + '. Drag, or use the up and down arrow keys.' }, icon('grip'));
+    body.appendChild(grip);
+    kit.sortable(grip, whole);
     return whole;
   }
 

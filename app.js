@@ -15,6 +15,7 @@
     GOOGLE_NOT_SET: 'Google sign-in is not switched on in your script yet.',
     NOT_FOUND: 'That item is no longer there. Reload the page.',
     CLIENT_REQUIRED: 'Add a client name first.',
+    BAD_ORDER: 'The list changed. Refresh and move it again.',
     BAD_LOGO: 'That picture could not be used as a logo.',
     BAD_PHOTO: 'That picture could not be used as a photo.',
     BAD_WEBSITE: 'Type their website address, such as example.com.',
@@ -172,7 +173,7 @@
       if (!data) return;
       // Redrawing would wipe a date being typed, so that waits for the next redraw.
       kickoffs.flushAll();
-      var typing = app.querySelector('.editor') || app.querySelector('input:focus, textarea:focus, select:focus');
+      var typing = app.querySelector('.editor, .sorting') || app.querySelector('input:focus, textarea:focus, select:focus');
       if (app.querySelector('.loader') || (changed && !typing)) render();
     }).catch(function (error) {
       note.remove();
@@ -247,10 +248,19 @@
 
   // ---------- Shared pieces ----------
 
-  function page(title, sub, body, extra) {
+  // The list a project was opened from, and how far down it was scrolled.
+  var from = null;
+  var LISTS = { '': 'projects', '#projects': 'projects', '#board': 'projects', '#today': 'today', '#prospects': 'prospects' };
+
+  function backTo(kind) {
+    var hash = from ? from.hash : kind === 'prospect' ? '#prospects' : '#projects';
+    return el('a', { class: 'button back', href: hash, text: '‹ Back to ' + LISTS[hash] });
+  }
+
+  function page(title, sub, body, extra, back) {
     var actions = extra ? el('div', { class: 'band-actions' }, extra) : null;
     app.replaceChildren(
-      el('div', { class: 'band' + (actions ? ' with-action' : '') }, typeof title === 'string' ? el('h1', { text: title }) : title,
+      el('div', { class: 'band' + (actions ? ' with-action' : '') }, back || null, typeof title === 'string' ? el('h1', { text: title }) : title,
         sub ? el('p', { class: 'sub', text: sub }) : null, actions),
       el('img', { class: 'clapper', src: 'https://eadn-wc01-16226300.nxedge.io/wp-content/uploads/2022/10/ColorClapperDivider-2048x145.png.webp', alt: '' }),
       el('main', {}, body));
@@ -450,6 +460,18 @@
 
   function redraw() { projects(); footer(); }
 
+  var ordering = Promise.resolve();
+  function saveOrder(ids) {
+    // The list held here is put in the new order, so a redraw shows it before the sheet answers.
+    var byId = {}, next = 0;
+    data.projects.forEach(function (p) { byId[p.id] = p; });
+    data.projects = data.projects.map(function (p) { return ids.indexOf(p.id) < 0 ? p : byId[ids[next++]]; });
+    applied = ++sent; // a list asked for before this has the old order
+    ordering = ordering.then(function () { return api('reorder', { ids: ids }); })
+      .then(function () { say('Priority saved'); return fetchAll(ask); })
+      .catch(function (error) { say(error.message, true); return load(); });
+  }
+
   function projects() {
     var mine = data.projects.filter(function (p) { return !filter.company || p.company === filter.company; });
     var shown = mine.filter(function (p) { return p.stage !== 'Delivered' && p.stage !== 'Hold'; });
@@ -462,7 +484,8 @@
         onclick: function () { filter.company = company; redraw(); } });
     };
     var group = function (title, list) {
-      return list.length ? [el('h2', { text: title }), list.map(wall.card)] : null;
+      // Cards are dragged within their own group.
+      return list.length ? el('div', { class: 'group' }, el('h2', { text: title }), list.map(wall.card)) : null;
     };
     var section = function (name) { return shown.filter(function (p) { return (p.section || '') === name; }); };
     var grouped = section('1X').length + section('REC').length;
@@ -718,7 +741,7 @@
         details.inputs.deliveredOn.value = now.deliveredOn;
         drawTrack();
       }, details.inputs.website))
-    ]);
+    ], null, backTo(p.kind));
   }
 
   // ---------- Routing ----------
@@ -790,6 +813,7 @@
   };
   var wall = window.VDWall(kit);
   kit.icon = wall.icon;
+  kit.sortable = window.VDSort(saveOrder);
   kit.leadPicker = wall.leadPicker;
   var sheets = window.VDForm(kit);
   kit.find = find;
@@ -810,9 +834,15 @@
   var seen = location.hash;
   window.addEventListener('hashchange', function () {
     if (location.hash === seen) return;
+    var left = seen;
+    if (left in LISTS) from = { hash: left || '#projects', y: window.scrollY };
     seen = location.hash;
     sheets.close();
-    if (data) { render(); window.scrollTo(0, 0); }
+    if (!data) return;
+    render();
+    // Going back to the list lands where it was left.
+    var returning = from && (seen || '#projects') === from.hash && /^#[pk]\//.test(left);
+    window.scrollTo(0, returning ? from.y : 0);
   });
   // Coming back from Gmail or ClickUp: pick up anything that changed.
   document.addEventListener('visibilitychange', function () {
