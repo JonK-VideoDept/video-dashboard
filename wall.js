@@ -6,7 +6,7 @@ window.VDWall = function (kit) {
   var PHASES = [['Kickoff', 'Kickoff', 'kickoff'], ['Script Writing', 'Script', 'script'], ['Scheduling Shoot', 'Schedule', 'schedule'],
     ['Shoot Booked', 'Shoot', 'camera'], ['File Org', 'Files', 'files'], ['Edit', 'Edit', 'edit'],
     ['Internal Review', 'Internal', 'team'], ['External Review', 'External', 'review'],
-    ['Meta Campaign', 'Meta', 'meta'], ['Delivered', 'Delivered', 'delivered']];
+    ['Broadcast', 'Broadcast', 'broadcast'], ['Delivered', 'Delivered', 'delivered']];
   var SHARED = 5;
   var BAR_COLORS = ['gold', 'gold', 'gold', 'blue', 'green', 'green', 'green', 'green', 'red', 'red'];
   var STOCK = 'https://videodept.com/wp-content/uploads/2025/08/VideoDept-BTS-1.jpg';
@@ -29,7 +29,7 @@ window.VDWall = function (kit) {
     edit: 'M6 4a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5M6 15a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5M8 8l12 9M8 16l12-9',
     review: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
     team: 'M9 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6M3 20c0-8 12-8 12 0M16 5.5a3 3 0 0 1 0 5.5M18 14.5c2 1 3 2.8 3 5.5',
-    meta: 'M3 10v4h4l10 5V5L7 10zM20 9a4 4 0 0 1 0 6',
+    broadcast: 'M3 8h18v12H3zM8 3l4 5 4-5',
     delivered: 'M4 12l5 5L20 6',
     wide: 'M2 6h20v12H2zM10 9.5l5 2.5-5 2.5z',
     tall: 'M7 2h10v20H7zM10.5 9.5l4 2.5-4 2.5z',
@@ -227,7 +227,7 @@ window.VDWall = function (kit) {
       } });
       return el('div', { class: 'opts' },
         tick('Different schedule', d.own, function (on) { save(d, { own: on }); }),
-        tick('Runs as a Meta ad', d.ad, function (on) { save(d, { ad: on }); }),
+        tick('Will be broadcast', d.ad, function (on) { save(d, { ad: on }); }),
         d.own ? el('label', {}, 'Shoot date', date) : null,
         removable ? el('button', { type: 'button', class: 'quiet', text: 'Remove', onclick: function () {
           if (!window.confirm('Remove "' + label(d) + '"?')) return;
@@ -240,7 +240,7 @@ window.VDWall = function (kit) {
 
     function row(d) {
       var phases = (d.own ? PHASES : PHASES.slice(SHARED)).filter(function (x) {
-        return x[0] !== 'Meta Campaign' || d.ad || d.at === 'Meta Campaign';
+        return x[0] !== 'Broadcast' || d.ad || d.at === 'Broadcast';
       });
       return el('li', { class: d.own ? 'own' : '' },
         el('div', { class: 'what' }, icon(d.kind), el('span', { text: label(d) }),

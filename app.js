@@ -2,7 +2,7 @@
 // All text is put on screen with textContent, never as HTML.
 (function () {
   var STAGE_LINE = ['Kickoff', 'Script Writing', 'Scheduling Shoot', 'Shoot Booked', 'File Org', 'Edit',
-    'Internal Review', 'External Review', 'Meta Campaign', 'Delivered'];
+    'Internal Review', 'External Review', 'Broadcast', 'Delivered'];
   var ALL_STAGES = STAGE_LINE.slice(0, -1).concat('Hold', 'Delivered');
   var COMPANY = { VD: 'Video Dept.', C119: 'Company 119' };
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
