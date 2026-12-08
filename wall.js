@@ -282,7 +282,10 @@ window.VDWall = function (kit) {
         // A new shoot date changes reminders and the banner, so everything is read again.
         save(d, { shootOn: this.value }, function () { kit.refresh().then(kit.redraw); });
       } });
+      var link = el('input', { value: d.link || '', maxlength: 1000, inputmode: 'url', placeholder: 'https://', 'aria-label': 'Link for ' + label(d),
+        onchange: function () { save(d, { link: this.value }); } });
       return el('div', { class: 'opts' },
+        el('label', { class: 'link' }, 'Link', link),
         tick('Different schedule', d.own, function (on) { save(d, { own: on }); }),
         tick('Will be broadcast', d.ad, function (on) { save(d, { ad: on }); }),
         d.own ? el('label', {}, 'Shoot date', date) : null,
@@ -302,6 +305,7 @@ window.VDWall = function (kit) {
       return el('li', { class: d.own ? 'own' : '' },
         el('div', { class: 'what' }, icon(d.kind), el('span', { text: label(d) }),
           d.own && d.shootOn ? el('em', { text: 'Shoot ' + kit.shortDate(d.shootOn) }) : null,
+          openLink(d),
           el('button', { type: 'button', class: 'more', 'aria-expanded': String(!!opened[d.id]), 'aria-label': 'Options for ' + label(d),
             text: 'Options', onclick: function () { opened[d.id] = !opened[d.id]; draw(); } })),
         phaseRow(phases, d.at, function (stage) { move(d, stage); }, label(d), d.revising),
@@ -460,6 +464,11 @@ window.VDWall = function (kit) {
     return out;
   }
 
+  function openLink(d) {
+    if (!d || !/^https?:\/\//i.test(d.link || '')) return null;
+    return el('a', { class: 'open-link', href: d.link, target: '_blank', rel: 'noopener', 'aria-label': 'Open link for ' + label(d), text: 'Open link' });
+  }
+
   function workRow(item) {
     var p = item.p, d = item.d, name = kit.nameOf(p);
     var revising = d ? d.revising : p.revising;
@@ -472,7 +481,8 @@ window.VDWall = function (kit) {
         el('span', { class: 'what' }, d ? icon(d.kind) : null, el('strong', { text: d ? label(d) : name })),
         el('span', { class: 'whose', text: d ? [p.client, name !== p.client ? name : ''].filter(Boolean).join(', ') : (p.client !== name ? p.client + ', ' : '') + 'no deliverables yet' }),
         el('span', { class: 'at' }, el('b', { class: revising ? 'rev' : '', text: stage + (revising ? ': ' + revisionText(d || p, item.stage) : '') }),
-          when ? el('em', { text: when }) : null)));
+          when ? el('em', { text: when }) : null)),
+      openLink(d));
   }
 
   function workList(projects) {

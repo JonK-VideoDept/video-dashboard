@@ -25,6 +25,7 @@
     PHOTO_TOO_BIG: 'That picture is too large. Pick another.',
     BAD_STAGE: 'That phase is not available for this one.',
     BAD_DELIVERABLE: 'Each deliverable needs a name and a count from 1 to 999.',
+    BAD_LINK: 'That is not a web address. Paste the full link, such as https://example.com/folder',
     CLICKUP_NO_TOKEN: 'ClickUp is not connected yet. Add your ClickUp token to the script settings.',
     CLICKUP_BAD_TOKEN: 'ClickUp refused the token. Paste a fresh one into the script settings.',
     CLICKUP_ERROR: 'ClickUp did not answer. Nothing was changed.',

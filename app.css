@@ -259,6 +259,10 @@ button.chip { text-decoration: underline; }
 .deliver .own .phases { flex-basis: 100%; }
 .deliver .opts { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding-top: 6px; font-size: 13px; }
 .deliver .opts label { display: flex; align-items: center; gap: 7px; cursor: pointer; white-space: nowrap; }
+.deliver .opts label.link { flex: 1 1 100%; cursor: text; }
+.deliver .opts label.link input { flex: 1; min-width: 0; padding: 3px 6px; border: 2px solid var(--ink); background: var(--white); }
+.open-link { font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; color: var(--blue); }
+.open-link:hover { color: var(--red); }
 .deliver .opts input[type="checkbox"] { width: 17px; height: 17px; margin: 0; accent-color: var(--green); }
 .deliver .opts input[type="date"] { padding: 3px 6px; border: 2px solid var(--ink); background: var(--white); }
 .deliver .empty { padding: 9px 10px; font-size: 13px; }
@@ -307,6 +311,7 @@ dialog:has(.picks.picking) .loader.busy { display: none; }
 .drow { display: grid; grid-template-columns: 20px minmax(0, 1fr) 70px 96px 82px 32px; gap: 6px; align-items: end; margin-top: 8px; }
 .drow .kind { align-self: center; margin-top: 16px; }
 .drow .x { font-size: 20px; letter-spacing: 0; padding: 6px 0; }
+.drow .n ~ label.link { grid-column: 2 / -2; grid-row: 2; }
 .foot { display: flex; justify-content: flex-end; gap: 8px; }
 
 /* Stage colours by phase: pre-production, shoot, post-production, market. */
@@ -430,7 +435,10 @@ button.revise:hover, button.revise.on { background: var(--red); color: var(--whi
 .work { margin-bottom: 6px; background: var(--paper); border-left: 6px solid #B8B8B8; }
 .work.vd { border-left-color: var(--red); }
 .work.c119 { border-left-color: var(--blue); }
-.work a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 10px 14px; color: var(--ink); text-decoration: none; }
+.work { display: flex; align-items: center; }
+.work > a:first-child { flex: 1; min-width: 0; }
+.work > .open-link { padding: 10px 14px; border-left: 1px solid rgba(26, 33, 37, .18); }
+.work a:not(.open-link) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 10px 14px; color: var(--ink); text-decoration: none; }
 .work a:hover strong { color: var(--red); }
 .work .what { display: flex; align-items: center; gap: 8px; font-size: 15px; overflow-wrap: anywhere; }
 .work .what svg.i { width: 16px; height: 16px; flex: none; }
@@ -439,7 +447,7 @@ button.revise:hover, button.revise.on { background: var(--red); color: var(--whi
 .work .at b { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
 .work .at b.rev { margin: 0; }
 .work .at em { font-style: normal; font-size: 12px; color: var(--slate); }
-@media (max-width: 560px) { .work a { grid-template-columns: minmax(0, 1fr); } .work .at { grid-column: 1; grid-row: auto; align-items: flex-start; text-align: left; margin-top: 4px; } }
+@media (max-width: 560px) { .work a:not(.open-link) { grid-template-columns: minmax(0, 1fr); } .work .at { grid-column: 1; grid-row: auto; align-items: flex-start; text-align: left; margin-top: 4px; } }
 .group.sorting .card.dragging { outline-color: var(--red); box-shadow: 0 14px 34px rgba(207, 35, 43, .55); }
 
 /* Phone. Kept last so it wins over the card and window styles above. */
@@ -490,4 +498,5 @@ button.revise:hover, button.revise.on { background: var(--red); color: var(--whi
   .drow .n + label { grid-column: 2; }
   .drow .n + label + label { grid-column: 3; }
   .drow .n + label + label + label { grid-column: 2 / 4; }
+  .drow .n ~ label.link { grid-column: 2 / 4; grid-row: auto; }
 }

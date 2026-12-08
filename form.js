@@ -26,9 +26,11 @@ window.VDForm = function (kit) {
       if (shape) shape.value = q[2];
       row.append(mark, el('label', { class: 'n' }, 'Name', name), el('label', {}, 'How many', count));
       if (!plain) row.append(el('label', {}, 'Length', length), el('label', {}, 'Shape', shape));
+      var link = el('input', { maxlength: 1000, inputmode: 'url', placeholder: 'https://' });
+      row.append(el('label', { class: 'link' }, 'Link (optional)', link));
       row.append(el('button', { type: 'button', class: 'quiet x', 'aria-label': 'Remove this deliverable', text: '×', onclick: function () { row.remove(); } }));
       row.read = function () {
-        return { kind: kind, name: name.value.trim(), quantity: Number(count.value), length: length ? length.value.trim() : '', shape: shape ? shape.value : '' };
+        return { kind: kind, name: name.value.trim(), quantity: Number(count.value), length: length ? length.value.trim() : '', shape: shape ? shape.value : '', link: link.value.trim() };
       };
       rows.appendChild(row);
     }
