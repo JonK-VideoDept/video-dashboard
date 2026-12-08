@@ -15,6 +15,7 @@
     CLIENT_REQUIRED: 'Add a client name first.',
     BAD_LOGO: 'That picture could not be used as a logo.',
     BAD_PHOTO: 'That picture could not be used as a photo.',
+    BAD_STAGE: 'That phase is not available for this one.',
     BAD_DELIVERABLE: 'Each deliverable needs a name and a count from 1 to 999.',
     CLICKUP_NO_TOKEN: 'ClickUp is not connected yet. Add your ClickUp token to the script settings.',
     CLICKUP_BAD_TOKEN: 'ClickUp refused the token. Paste a fresh one into the script settings.',
@@ -178,12 +179,6 @@
       el('main', {}, body));
   }
 
-  function miniTrack(p) {
-    var at = STAGE_LINE.indexOf(p.stage);
-    return el('div', { class: 'track mini', role: 'img', 'aria-label': 'Stage: ' + (p.stage || 'not set') },
-      STAGE_LINE.map(function (_, i) { return el('i', { class: i === at ? 'now' : i < at ? 'past' : '' }); }));
-  }
-
   function emailLink(draft) {
     return el('a', {
       class: 'button primary', href: draft.url, target: '_blank', rel: 'noopener noreferrer', text: 'Email Client',
@@ -213,7 +208,7 @@
         el('b', { text: shortDate(alert.due).split(' ')[1] }),
         late > 0 ? el('span', { text: late + (late === 1 ? ' day late' : ' days late') }) : late === 0 ? el('span', { text: 'Today' }) : null),
       el('div', { class: 'what' }, el('strong', { text: alert.label }),
-        el('a', { href: '#p/' + p.id, text: nameOf(p) }), miniTrack(p)),
+        el('a', { href: '#p/' + p.id, text: nameOf(p) }), wall.projectPhases(p, true)),
       el('div', { class: 'actions' },
         alert.type !== 'email' ? el('a', { class: 'button', href: '#p/' + p.id, text: 'Open project' })
           : draft && draft.url ? emailLink(draft)
@@ -228,9 +223,8 @@
       .sort(function (a, b) { return a.due < b.due ? -1 : 1; });
     var due = open.filter(function (a) { return a.due <= data.today; });
     var soon = open.filter(function (a) { return a.due > data.today && dayCount(data.today, a.due) <= 14; });
-    var shoots = data.projects.filter(function (p) {
-      return p.shootOn >= data.today && dayCount(data.today, p.shootOn) <= 21 && p.stage !== 'Delivered';
-    }).sort(function (a, b) { return a.shootOn < b.shootOn ? -1 : 1; });
+    var shoots = wall.shoots(data.projects.filter(function (p) { return p.stage !== 'Delivered'; }))
+      .filter(function (x) { return dayCount(data.today, x.date) <= 21; });
     var waiting = data.projects.filter(function (p) { return p.waiting && p.stage !== 'Delivered'; }).length;
     var review = data.review.filter(function (r) { return find(r.projectId); });
 
@@ -240,9 +234,9 @@
         el('h2', { text: 'Due now' }),
         due.length ? el('ul', { class: 'sheet' }, due.map(alertRow)) : el('p', { class: 'empty', text: 'Nothing is due.' }),
         soon.length ? [el('h2', { text: 'Next two weeks' }), el('ul', { class: 'sheet' }, soon.map(alertRow))] : null,
-        shoots.length ? [el('h2', { text: 'Upcoming shoots' }), el('ul', { class: 'rows' }, shoots.map(function (p) {
-          return el('li', {}, el('a', { href: '#p/' + p.id }, el('strong', { text: nameOf(p) }),
-            el('span', { text: p.statusNote }), el('span', { text: shortDate(p.shootOn) })));
+        shoots.length ? [el('h2', { text: 'Upcoming shoots' }), el('ul', { class: 'rows' }, shoots.map(function (x) {
+          return el('li', {}, el('a', { href: '#p/' + x.p.id }, el('strong', { text: x.name }),
+            el('span', { text: x.p.statusNote }), el('span', { text: shortDate(x.date) })));
         }))] : null,
         review.length ? [el('h2', { text: 'Needs your review (' + review.length + ')' }), el('ul', { class: 'rows' }, review.map(function (r) {
           return el('li', {}, el('a', { href: '#p/' + r.projectId }, el('strong', { text: r.client }),
@@ -449,6 +443,7 @@
         Object.keys(inputs).forEach(function (key) {
           out[key] = inputs[key].type === 'checkbox' ? inputs[key].checked : inputs[key].value;
         });
+        if (!isNew && out.stage !== p.stage && !wall.confirmMove(p, out.stage)) return;
         change('saveProject', out, isNew ? 'Added' : 'Saved', isNew ? function (made) { location.hash = '#p/' + made.id; } : null);
       }
     },
@@ -540,7 +535,7 @@
     return box;
   }
 
-  function sendPanels(p) {
+  function sendPanels(p, onMoved) {
     var openSlot = el('span', {}), noteText = '';
     // ClickUp takes no draft from outside, so one click copies the note and opens the task for pasting.
     function drawOpen() {
@@ -589,7 +584,7 @@
     }
     drawPhoto();
     return el('div', {},
-      el('section', { class: 'panel' }, el('h2', { text: 'Photo and deliverables' }), still, wall.deliverables(p, true)),
+      el('section', { class: 'panel' }, el('h2', { text: 'Photo and deliverables' }), still, wall.deliverables(p, true, onMoved)),
       el('section', { class: 'panel' }, el('h2', { text: 'Email the client' }), picker, preview),
       el('section', { class: 'panel' }, el('h2', { text: 'ClickUp' }), clickupPanel(p, drawOpen), note),
       history.length ? el('section', { class: 'panel' }, el('h2', { text: 'History' }),
@@ -608,7 +603,8 @@
       var stage = details.inputs.stage.value, at = STAGE_LINE.indexOf(stage);
       var set = function (value) { details.inputs.stage.value = value; drawTrack(); say('Press Save changes to keep the new stage'); };
       track.replaceChildren.apply(track, STAGE_LINE.map(function (name, i) {
-        return el('button', { type: 'button', class: i === at ? 'now' : i < at ? 'past' : '', 'aria-pressed': String(i === at), text: name, onclick: function () { set(name); } });
+        return el('button', { type: 'button', class: i === at ? 'now' : i < at ? 'past' : '', 'aria-pressed': String(i === at), onclick: function () { set(name); } },
+          el('span', { class: 'dot' }, wall.icon(wall.phaseIcon(name))), name);
       }).concat(el('button', { type: 'button', class: stage === 'Hold' ? 'now' : '', 'aria-pressed': String(stage === 'Hold'), text: 'Hold', onclick: function () { set('Hold'); } })));
     }
     var track = el('div', { class: 'track' });
@@ -620,7 +616,12 @@
     var sub = isNew ? '' : (COMPANY[p.company] || 'No company set') + ', ' + (p.stage || 'no stage') + (p.waiting ? ', waiting on client' : '');
     page(isNew ? (p.kind === 'prospect' ? 'New prospect' : 'New project') : nameOf(p), sub, [
       el('div', { class: 'timeline' }, track), link,
-      el('div', { class: 'project' }, details, isNew ? el('div', {}) : sendPanels(p))
+      el('div', { class: 'project' }, details, isNew ? el('div', {}) : sendPanels(p, function (now) {
+        // The form must hold the new stage, or Save changes would put the old one back.
+        details.inputs.stage.value = now.stage;
+        details.inputs.deliveredOn.value = now.deliveredOn;
+        drawTrack();
+      }))
     ]);
     // On a phone the timeline scrolls: start it at the current stage.
     var current = track.querySelector('.now');

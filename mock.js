@@ -121,6 +121,15 @@
     var item = function (kind, name, quantity, length, shape) { return { kind: kind, name: name, quantity: quantity, length: length, shape: shape }; };
     call('addDeliverables', { projectId: idOf('Maple Ridge Bakery'), items: [item('wide', 'Overview video', 1, '3 min', '16:9'), item('tall', 'Vertical cut', 1, '60 sec', '9:16'), item('photo', 'Edited photos', 25, '', '')] });
     call('addDeliverables', { projectId: idOf('Bluebird Schools'), items: [item('wide', 'Donation video', 1, '3 min', '16:9'), item('tall', 'Vertical donation cut', 1, '60 sec', '9:16'), item('square', 'Square teaser', 1, '15 sec', '1:1')] });
+    var rows = function (client) { return window.deliverableRows_().filter(function (d) { return d.projectId === idOf(client); }); };
+    call('addDeliverables', { projectId: idOf('Northfield Machine'), items: [item('wide', 'Recruiting video', 1, '2 min', '16:9'), item('tall', 'Social cuts', 3, '30 sec', '9:16'), item('photo', 'Edited photos', 20, '', '')] });
+    var north = rows('Northfield Machine');
+    call('setDeliverable', { id: north[0].id, stage: 'External Review' });
+    call('setDeliverable', { id: north[1].id, ad: true });
+    call('setDeliverable', { id: north[2].id, stage: 'Delivered' });
+    var square = rows('Bluebird Schools')[2];
+    call('setDeliverable', { id: square.id, own: true });
+    call('setDeliverable', { id: square.id, stage: 'Shoot Booked', shootOn: ahead(5) });
     var still = document.createElement('canvas');
     still.width = 480; still.height = 320;
     var brush = still.getContext('2d'), sky = brush.createLinearGradient(0, 0, 480, 320);

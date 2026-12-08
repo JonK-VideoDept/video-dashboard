@@ -2,7 +2,12 @@
 // app.js passes in its helpers. All text is put on screen with textContent, never as HTML.
 window.VDWall = function (kit) {
   var el = kit.el, say = kit.say, api = kit.api, data = kit.data;
-  var STAGE_NAMES = ['Kickoff', 'Script Writing', 'Scheduling Shoot', 'Shoot Booked', 'File Org', 'Edit', 'External Review', 'Meta Campaign'];
+  // Stage, the word under its icon, the icon. The first SHARED happen once for the whole project.
+  var PHASES = [['Kickoff', 'Kickoff', 'kickoff'], ['Script Writing', 'Script', 'script'], ['Scheduling Shoot', 'Schedule', 'schedule'],
+    ['Shoot Booked', 'Shoot', 'camera'], ['File Org', 'Files', 'files'], ['Edit', 'Edit', 'edit'], ['External Review', 'Review', 'review'],
+    ['Meta Campaign', 'Meta', 'meta'], ['Delivered', 'Delivered', 'delivered']];
+  var SHARED = 5;
+  var BAR_COLORS = ['gold', 'gold', 'gold', 'blue', 'green', 'green', 'green', 'red', 'red'];
   var STOCK = 'https://videodept.com/wp-content/uploads/2025/08/VideoDept-BTS-1.jpg';
   var ICONS = {
     client: 'M4 21V5l8-2v18M12 8h8v13H4M7 8h2M7 12h2M7 16h2M15 12h2M15 16h2',
@@ -10,6 +15,14 @@ window.VDWall = function (kit) {
     mail: 'M3 6h18v12H3zM3 7l9 7 9-7',
     wait: 'M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9',
     due: 'M5 21V4h12l-2 4 2 4H5',
+    kickoff: 'M4 4h16v12H10l-6 5z',
+    script: 'M6 3h9l4 4v14H6zM9 10h7M9 14h7M9 18h4',
+    schedule: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',
+    files: 'M3 5h6l2 3h10v12H3z',
+    edit: 'M6 4a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5M6 15a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5M8 8l12 9M8 16l12-9',
+    review: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
+    meta: 'M3 10v4h4l10 5V5L7 10zM20 9a4 4 0 0 1 0 6',
+    delivered: 'M4 12l5 5L20 6',
     wide: 'M2 6h20v12H2zM10 9.5l5 2.5-5 2.5z',
     tall: 'M7 2h10v20H7zM10.5 9.5l4 2.5-4 2.5z',
     square: 'M4 4h16v16H4zM10 9l5 3-5 3z',
@@ -89,6 +102,64 @@ window.VDWall = function (kit) {
       picker);
   }
 
+  // ---------- Phase icons ----------
+
+  // One icon per phase: lit where it is, filled behind it, dim ahead. Without pick they only show.
+  function phaseRow(list, at, pick, subject) {
+    var position = function (stage) { return PHASES.map(function (x) { return x[0]; }).indexOf(stage); };
+    var here = position(at);
+    return el('div', { class: 'phases', role: pick ? 'group' : 'img', 'aria-label': subject + ': ' + (at || 'not started') },
+      list.map(function (phase) {
+        var i = position(phase[0]);
+        var state = i === here ? 'now' : here >= 0 && i < here ? 'done' : '';
+        var inside = [el('span', { class: 'dot' }, icon(phase[2])), el('span', { class: 'name', text: phase[1] })];
+        if (!pick) return el('span', { class: 'ph ' + state, title: phase[0] }, inside);
+        return el('button', { type: 'button', class: 'ph ' + state, title: phase[0], 'aria-pressed': String(i === here),
+          'aria-label': subject + ': ' + phase[0], onclick: function () { if (i !== here) pick(phase[0]); } }, inside);
+      }));
+  }
+
+  function phaseIcon(stage) {
+    var found = PHASES.filter(function (x) { return x[0] === stage; })[0];
+    return found ? found[2] : 'wait';
+  }
+
+  function mine(p) { return data().deliverables.filter(function (d) { return d.projectId === p.id; }); }
+
+  // The project's own progress: angled color bars, a small icon under each, the current one lit.
+  // Delivered gets a bar only when there are no deliverables to mark it from.
+  function projectPhases(p, readonly) {
+    var list = mine(p).length ? PHASES.slice(0, -1) : PHASES;
+    var here = PHASES.map(function (x) { return x[0]; }).indexOf(p.stage);
+    return el('div', { class: 'bars', role: readonly ? 'img' : 'group', 'aria-label': 'Project: ' + (p.stage || 'not started') },
+      list.map(function (phase, i) {
+        var state = 'seg ' + BAR_COLORS[i] + (i <= here ? ' on' : '') + (i === here ? ' now' : '');
+        var inside = [el('i', { class: 'bar' }), el('span', { class: 'dot' }, icon(phase[2])), el('span', { class: 'name', text: phase[1] })];
+        if (readonly) return el('span', { class: state, title: phase[0] }, inside);
+        return el('button', { type: 'button', class: state, title: phase[0], 'aria-pressed': String(i === here),
+          'aria-label': 'Project: ' + phase[0], onclick: function () { if (i !== here) moveProject(p, phase[0]); } }, inside);
+      }));
+  }
+
+  // True unless Jon backs out. Asks only when something set by hand would be undone or leave the wall.
+  function confirmMove(p, stage) {
+    var set = mine(p).filter(function (d) { return !d.own && d.stage && d.stage !== 'Delivered'; });
+    if (stage !== 'Hold' && p.stage !== 'Hold' && set.length) {
+      return window.confirm('Move the whole project to ' + stage + '? Deliverables not yet delivered move with it.');
+    }
+    return stage !== 'Delivered' || window.confirm('Mark the whole project Delivered?');
+  }
+
+  function moveProject(p, stage) {
+    if (confirmMove(p, stage)) kit.change('saveProject', { id: p.id, stage: stage }, 'Moved to ' + stage);
+  }
+
+  function stageBlock(p) {
+    return el('div', { class: 'progress' }, projectPhases(p),
+      el('div', { class: 'stage' }, el('b', { text: p.stage === 'Hold' ? 'On hold' : p.stage || 'No stage set' }),
+        el('span', { text: p.statusNote })));
+  }
+
   // ---------- Deliverables ----------
 
   function label(d) {
@@ -96,33 +167,100 @@ window.VDWall = function (kit) {
     return [d.name + (d.quantity > 1 ? ' (x' + d.quantity + ')' : ''), d.length, d.shape].filter(Boolean).join(', ');
   }
 
-  // A tick saves on its own, so the page does not reload under Jon's finger.
-  function deliverables(p, removable) {
+  var opened = {}, sent = {};
+
+  // A tap saves on its own, so the page does not reload under Jon's finger.
+  // onMoved runs when the project itself may have changed.
+  function deliverables(p, removable, onMoved) {
     var box = el('div', { class: 'deliver' });
-    function draw() {
-      var list = data().deliverables.filter(function (d) { return d.projectId === p.id; });
-      var done = list.filter(function (d) { return d.done; }).length;
-      var head = el('div', { class: 'dhead' },
-        el('span', { text: 'Deliverables' + (list.length ? ' ' + done + ' of ' + list.length : '') }),
-        el('button', { type: 'button', text: 'Add deliverable', onclick: function () { kit.addDeliverable(p, draw); } }));
-      var rows = list.map(function (d) {
-        var tick = el('input', { type: 'checkbox', checked: d.done, onchange: function () {
-          var now = this.checked;
-          d.done = now;
-          draw();
-          api('setDeliverable', { id: d.id, done: now }).catch(function (error) { d.done = !now; draw(); say(error.message, true); });
-        } });
-        return el('li', {}, el('label', {}, tick, icon(d.kind), el('span', { text: label(d) })),
-          removable ? el('button', { type: 'button', class: 'quiet', 'aria-label': 'Remove ' + label(d), text: 'Remove', onclick: function () {
-            if (!window.confirm('Remove "' + label(d) + '"?')) return;
-            api('removeDeliverable', { id: d.id }).then(function () { return kit.refresh(); }).then(draw)
-              .catch(function (error) { say(error.message, true); });
-          } }) : null);
+
+    function live() {
+      return data().projects.concat(data().prospects).filter(function (x) { return x.id === p.id; })[0] || p;
+    }
+
+    function save(d, changes, after) {
+      var turn = sent[p.id] = (sent[p.id] || 0) + 1;
+      return api('setDeliverable', Object.assign({ id: d.id }, changes)).then(function (result) {
+        if (turn !== sent[p.id]) return;
+        var project = Object.assign(live(), result.project);
+        data().deliverables = data().deliverables.filter(function (x) { return x.projectId !== p.id; }).concat(result.deliverables);
+        draw();
+        if (after) after(project);
+        else if (onMoved) onMoved(project);
+      }).catch(function (error) {
+        say(error.message, true);
+        return kit.refresh().then(draw);
       });
-      box.replaceChildren(head, rows.length ? el('ul', {}, rows) : el('p', { class: 'empty', text: 'No deliverables yet.' }));
+    }
+
+    function move(d, stage) {
+      var rest = mine(p).filter(function (x) { return x.id !== d.id; });
+      if (stage === 'Delivered' && live().stage !== 'Hold' && rest.every(function (x) { return x.at === 'Delivered'; })
+        && !window.confirm('That is the last one. Mark the whole project Delivered?')) return;
+      d.at = d.stage = stage;
+      draw();
+      save(d, { stage: stage });
+    }
+
+    function options(d) {
+      var tick = function (text, on, change) {
+        return el('label', {}, el('input', { type: 'checkbox', checked: on, onchange: function () { change(this.checked); } }), text);
+      };
+      var date = el('input', { type: 'date', value: d.shootOn, 'aria-label': 'Shoot date for ' + label(d), onchange: function () {
+        // A new shoot date changes reminders and the banner, so everything is read again.
+        save(d, { shootOn: this.value }, function () { kit.refresh().then(kit.redraw); });
+      } });
+      return el('div', { class: 'opts' },
+        tick('Different schedule', d.own, function (on) { save(d, { own: on }); }),
+        tick('Runs as a Meta ad', d.ad, function (on) { save(d, { ad: on }); }),
+        d.own ? el('label', {}, 'Shoot date', date) : null,
+        removable ? el('button', { type: 'button', class: 'quiet', text: 'Remove', onclick: function () {
+          if (!window.confirm('Remove "' + label(d) + '"?')) return;
+          api('removeDeliverable', { id: d.id }).then(function () { return kit.refresh(); }).then(function () {
+            draw();
+            if (onMoved) onMoved(live());
+          }).catch(function (error) { say(error.message, true); });
+        } }) : null);
+    }
+
+    function row(d) {
+      var phases = (d.own ? PHASES : PHASES.slice(SHARED)).filter(function (x) {
+        return x[0] !== 'Meta Campaign' || d.ad || d.at === 'Meta Campaign';
+      });
+      return el('li', { class: d.own ? 'own' : '' },
+        el('div', { class: 'what' }, icon(d.kind), el('span', { text: label(d) }),
+          d.own && d.shootOn ? el('em', { text: 'Shoot ' + kit.shortDate(d.shootOn) }) : null,
+          el('button', { type: 'button', class: 'more', 'aria-expanded': String(!!opened[d.id]), 'aria-label': 'Options for ' + label(d),
+            text: 'Options', onclick: function () { opened[d.id] = !opened[d.id]; draw(); } })),
+        phaseRow(phases, d.at, function (stage) { move(d, stage); }, label(d)),
+        opened[d.id] ? options(d) : null);
+    }
+
+    function draw() {
+      var list = mine(p);
+      var done = list.filter(function (d) { return d.at === 'Delivered'; }).length;
+      var head = el('div', { class: 'dhead' },
+        el('span', { text: 'Deliverables' + (list.length ? ' ' + done + ' of ' + list.length + ' delivered' : '') }),
+        el('button', { type: 'button', text: 'Add deliverable', onclick: function () {
+          kit.addDeliverable(p, function () { draw(); if (onMoved) onMoved(live()); });
+        } }));
+      box.replaceChildren(head, list.length ? el('ul', {}, list.map(row)) : el('p', { class: 'empty', text: 'No deliverables yet.' }));
     }
     draw();
     return box;
+  }
+
+  // Every shoot ahead of these projects, including a deliverable's own.
+  function shoots(list) {
+    var out = [];
+    list.forEach(function (p) {
+      if (p.shootOn) out.push({ p: p, date: p.shootOn, name: kit.nameOf(p) });
+      mine(p).forEach(function (d) {
+        if (d.own && d.shootOn && d.at !== 'Delivered') out.push({ p: p, date: d.shootOn, name: kit.nameOf(p) + ': ' + d.name });
+      });
+    });
+    var today = data().today;
+    return out.filter(function (x) { return x.date >= today; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
   }
 
   // ---------- One card ----------
@@ -158,15 +296,6 @@ window.VDWall = function (kit) {
       p.lead ? chip('client', p.lead) : null);
   }
 
-  function stripes(p) {
-    var at = STAGE_NAMES.indexOf(p.stage);
-    return el('div', {},
-      el('div', { class: 'stripes', role: 'img', 'aria-label': 'Stage: ' + (p.stage || 'not set') },
-        STAGE_NAMES.map(function (_, i) { return el('i', { class: i <= at ? 'on p' + (i < 3 ? 0 : i === 3 ? 1 : i < 7 ? 2 : 3) : '' }); })),
-      el('div', { class: 'stage' }, el('b', { text: p.stage === 'Hold' ? 'On hold' : p.stage || 'No stage set' }),
-        el('span', { text: p.statusNote })));
-  }
-
   function card(p) {
     var body = el('div', { class: 'info' });
     function editShoot() {
@@ -186,10 +315,15 @@ window.VDWall = function (kit) {
       el('div', {},
         p.client && p.client !== name ? el('p', { class: 'client' }, icon('client'), p.client) : null,
         el('h3', {}, el('a', { href: '#p/' + p.id, text: name }))),
-      stripes(p),
+      stageBlock(p),
       chips(p, editShoot),
       kit.foundBox(p),
-      deliverables(p),
+      deliverables(p, false, function (now) {
+        var shown = document.getElementById('card-' + now.id);
+        // Delivered or held projects move to another part of the wall.
+        if (now.stage === 'Delivered' || now.stage === 'Hold') kit.redraw();
+        else if (shown) shown.querySelector('.progress').replaceWith(stageBlock(now));
+      }),
       el('div', { class: 'actions' },
         el('button', { type: 'button', text: 'Check for updates', onclick: function () { kit.check(p); } }),
         el('a', { class: 'button', href: '#p/' + p.id, text: 'Open project' }),
@@ -206,14 +340,14 @@ window.VDWall = function (kit) {
 
   function hero(list, actions) {
     var today = data().today;
-    var next = list.filter(function (p) { return p.shootOn >= today; }).sort(function (a, b) { return a.shootOn < b.shootOn ? -1 : 1; })[0];
+    var first = shoots(list)[0], next = first && first.p;
     var long = function (date, options) { return new Date(date + 'T12:00:00').toLocaleDateString('en-US', options); };
     var words;
     if (next) {
-      var days = kit.dayCount(today, next.shootOn);
+      var days = kit.dayCount(today, first.date);
       words = [
-        el('p', { class: 'when', text: 'Up next. Shoot ' + (days === 0 ? 'today' : days === 1 ? 'tomorrow' : 'in ' + days + ' days') + ', ' + long(next.shootOn, { weekday: 'short', month: 'short', day: 'numeric' }) }),
-        el('h1', {}, el('a', { href: '#p/' + next.id, text: kit.nameOf(next) })),
+        el('p', { class: 'when', text: 'Up next. Shoot ' + (days === 0 ? 'today' : days === 1 ? 'tomorrow' : 'in ' + days + ' days') + ', ' + long(first.date, { weekday: 'short', month: 'short', day: 'numeric' }) }),
+        el('h1', {}, el('a', { href: '#p/' + next.id, text: first.name })),
         next.client !== kit.nameOf(next) ? el('p', { class: 'who', text: next.client }) : null
       ];
     } else {
@@ -234,5 +368,6 @@ window.VDWall = function (kit) {
   }
 
   return { card: card, hero: hero, iconKey: iconKey, icon: icon, label: label, deliverables: deliverables,
-    photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos };
+    photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
+    projectPhases: projectPhases, phaseIcon: phaseIcon, confirmMove: confirmMove, shoots: shoots };
 };
