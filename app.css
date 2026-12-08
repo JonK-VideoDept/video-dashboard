@@ -366,6 +366,15 @@ button.ph:hover .dot { border-color: var(--ink); color: var(--ink); }
 .panel.progress { padding: 18px 16px 14px; }
 .panel.progress .stage { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; }
 .panel.progress .stage button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+/* Revisions: the review phase stays lit, striped red. */
+.bars .seg.revising .bar { background: repeating-linear-gradient(135deg, var(--red) 0 5px, #7E1318 5px 10px); }
+.phases .ph.revising .dot { background: repeating-linear-gradient(135deg, var(--red) 0 4px, #7E1318 4px 8px); border-color: var(--red); color: var(--white); }
+button.revise { padding: 5px 10px; font-size: 10px; border-color: var(--red); color: var(--red); }
+button.revise:hover, button.revise.on { background: var(--red); color: var(--white); }
+.rev { display: inline-block; margin-top: 3px; padding: 1px 8px; background: var(--red); color: var(--white); font-size: 10px; font-weight: 500; letter-spacing: 1px; text-transform: uppercase; }
+.rev[hidden] { display: none; }
+.revising-line { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 6px; font-size: 12px; }
+.revising-line em { color: var(--red); font-style: normal; font-weight: 500; }
 
 /* Client logos in charcoal and white (the filter is in index.html). */
 .card .mark img { filter: url(#charcoal); }

@@ -140,13 +140,13 @@ window.VDWall = function (kit) {
   // ---------- Phase icons ----------
 
   // One icon per phase: lit where it is, filled behind it, dim ahead. Without pick they only show.
-  function phaseRow(list, at, pick, subject) {
+  function phaseRow(list, at, pick, subject, revising) {
     var position = function (stage) { return PHASES.map(function (x) { return x[0]; }).indexOf(stage); };
     var here = position(at);
     return el('div', { class: 'phases', role: pick ? 'group' : 'img', 'aria-label': subject + ': ' + (at || 'not started') },
       list.map(function (phase) {
         var i = position(phase[0]);
-        var state = i === here ? 'now' : here >= 0 && i < here ? 'done' : '';
+        var state = i === here ? 'now' + (revising ? ' revising' : '') : here >= 0 && i < here ? 'done' : '';
         var inside = [el('span', { class: 'dot' }, icon(phase[2])), el('span', { class: 'name', text: phase[1] })];
         if (!pick) return el('span', { class: 'ph ' + state, title: phase[0] }, inside);
         return el('button', { type: 'button', class: 'ph ' + state, title: phase[0], 'aria-pressed': String(i === here),
@@ -163,7 +163,7 @@ window.VDWall = function (kit) {
     var here = PHASES.map(function (x) { return x[0]; }).indexOf(p.stage);
     return el('div', { class: 'bars', role: readonly ? 'img' : 'group', 'aria-label': 'Project: ' + (p.stage || 'not started') },
       list.map(function (phase, i) {
-        var state = 'seg ' + BAR_COLORS[i] + (i <= here ? ' on' : '') + (i === here ? ' now' : '');
+        var state = 'seg ' + BAR_COLORS[i] + (i <= here ? ' on' : '') + (i === here ? ' now' + (p.revising && inReview(p.stage) ? ' revising' : '') : '');
         var inside = [el('i', { class: 'bar' }), el('span', { class: 'dot' }, icon(phase[2])), el('span', { class: 'name', text: phase[1] })];
         if (readonly) return el('span', { class: state, title: phase[0] }, inside);
         return el('button', { type: 'button', class: state, title: phase[0], 'aria-pressed': String(i === here),
@@ -187,9 +187,41 @@ window.VDWall = function (kit) {
     if (confirmMove(p, stage)) kit.change('saveProject', { id: p.id, stage: stage }, 'Moved to ' + stage);
   }
 
+  // ---------- Revisions ----------
+
+  function inReview(stage) { return stage === 'Internal Review' || stage === 'External Review'; }
+
+  // "revisions, round 2", for a project or a deliverable at that phase.
+  function revisionText(item, stage) {
+    var round = Number(stage === 'Internal Review' ? item.internalRounds : item.externalRounds);
+    return 'revisions' + (inReview(stage) && round ? ', round ' + round : '');
+  }
+
+  // Shown in review: one tap to say notes came back, one to say the new cut went out.
+  function revisionButton(item, stage, send) {
+    if (!inReview(stage)) return null;
+    return el('button', { type: 'button', class: 'revise' + (item.revising ? ' on' : ''),
+      text: item.revising ? 'New cut sent' : 'Revisions needed', onclick: function () { send(!item.revising); } });
+  }
+
+  // The mark by the project's name, which the list view shows too.
+  function revisionTag(p) {
+    var tag = el('span', { class: 'rev', text: p.revising ? revisionText(p, p.stage) : '' });
+    tag.hidden = !p.revising;
+    return tag;
+  }
+
+  function stageName(p) {
+    if (p.stage === 'Hold') return 'On hold';
+    return (p.stage || 'No stage set') + (p.revising ? ': ' + revisionText(p, p.stage) : '');
+  }
+
   function stageBlock(p) {
     return el('div', { class: 'progress' }, projectPhases(p),
-      el('div', { class: 'stage' }, el('b', { text: p.stage === 'Hold' ? 'On hold' : p.stage || 'No stage set' }),
+      el('div', { class: 'stage' }, el('b', { text: stageName(p) }),
+        revisionButton(p, p.stage, function (on) {
+          kit.change('setRevisions', { projectId: p.id, on: on }, on ? 'Marked for revisions' : 'New cut sent');
+        }),
         el('span', { text: p.statusNote })));
   }
 
@@ -211,9 +243,9 @@ window.VDWall = function (kit) {
       return data().projects.concat(data().prospects).filter(function (x) { return x.id === p.id; })[0] || p;
     }
 
-    function save(d, changes, after) {
+    function save(d, changes, after, action, payload) {
       var turn = sent[p.id] = (sent[p.id] || 0) + 1;
-      return api('setDeliverable', Object.assign({ id: d.id }, changes)).then(function (result) {
+      return api(action || 'setDeliverable', payload || Object.assign({ id: d.id }, changes)).then(function (result) {
         if (turn !== sent[p.id]) return;
         var project = Object.assign(live(), result.project);
         data().deliverables = data().deliverables.filter(function (x) { return x.projectId !== p.id; }).concat(result.deliverables);
@@ -233,6 +265,12 @@ window.VDWall = function (kit) {
       d.at = d.stage = stage;
       draw();
       save(d, { stage: stage });
+    }
+
+    // The wall is redrawn so the card's mark and waiting chip follow.
+    function revise(d, on) {
+      save(d, null, function (project) { if (removable) { if (onMoved) onMoved(project); } else kit.redraw(); },
+        'setRevisions', { deliverableId: d.id, on: on });
     }
 
     function options(d) {
@@ -265,7 +303,10 @@ window.VDWall = function (kit) {
           d.own && d.shootOn ? el('em', { text: 'Shoot ' + kit.shortDate(d.shootOn) }) : null,
           el('button', { type: 'button', class: 'more', 'aria-expanded': String(!!opened[d.id]), 'aria-label': 'Options for ' + label(d),
             text: 'Options', onclick: function () { opened[d.id] = !opened[d.id]; draw(); } })),
-        phaseRow(phases, d.at, function (stage) { move(d, stage); }, label(d)),
+        phaseRow(phases, d.at, function (stage) { move(d, stage); }, label(d), d.revising),
+        inReview(d.at) ? el('div', { class: 'revising-line' },
+          d.revising ? el('em', { text: revisionText(d, d.at) }) : null,
+          revisionButton(d, d.at, function (on) { revise(d, on); })) : null,
         opened[d.id] ? options(d) : null);
     }
 
@@ -427,7 +468,8 @@ window.VDWall = function (kit) {
     [
       el('div', {},
         p.client && p.client !== name ? el('p', { class: 'client' }, icon('client'), p.client) : null,
-        el('h3', {}, el('a', { href: '#p/' + p.id, text: name }))),
+        el('h3', {}, el('a', { href: '#p/' + p.id, text: name })),
+        revisionTag(p)),
       stageBlock(p),
       chips(p, editShoot),
       kit.foundBox(p),
@@ -435,7 +477,10 @@ window.VDWall = function (kit) {
         var shown = document.getElementById('card-' + now.id);
         // Delivered or held projects move to another part of the wall.
         if (now.stage === 'Delivered' || now.stage === 'Hold') kit.redraw();
-        else if (shown) shown.querySelector('.progress').replaceWith(stageBlock(now));
+        else if (shown) {
+          shown.querySelector('.progress').replaceWith(stageBlock(now));
+          shown.querySelector('.rev').replaceWith(revisionTag(now));
+        }
       }),
       el('div', { class: 'actions' },
         el('button', { type: 'button', class: 'quiet', text: 'Archive', 'aria-label': 'Archive ' + kit.nameOf(p), onclick: function () { kit.archive(p, true); } }),
@@ -485,5 +530,5 @@ window.VDWall = function (kit) {
 
   return { card: card, hero: hero, icon: icon, label: label, deliverables: deliverables,
     tapToOpen: tapToOpen, viewChoice: viewChoice, viewSwitch: viewSwitch, leadChip: leadChip, leadPicker: leadPicker, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
-    projectPhases: projectPhases, confirmMove: confirmMove, shoots: shoots };
+    projectPhases: projectPhases, revisionButton: revisionButton, stageName: stageName, confirmMove: confirmMove, shoots: shoots };
 };

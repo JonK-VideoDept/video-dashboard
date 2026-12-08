@@ -839,13 +839,26 @@
     // The same bar as the cards. Here a click only fills in the form, so unsaved typing is not lost.
     function drawTrack() {
       var stage = details.inputs.stage.value;
+      var now = find(p.id) || p;
+      var marked = { id: p.id, stage: stage, revising: stage === now.stage && now.revising, internalRounds: now.internalRounds, externalRounds: now.externalRounds };
       var set = function (value) { details.inputs.stage.value = value; typed = true; drawTrack(); say('Press Save changes to keep the new stage'); };
-      progress.replaceChildren(wall.projectPhases({ id: p.id, stage: stage }, false, set),
+      progress.replaceChildren(wall.projectPhases(marked, false, set),
         el('div', { class: 'stage' },
-          el('b', { text: stage === 'Hold' ? 'On hold' : stage || 'No stage set' }),
+          el('b', { text: wall.stageName(marked) }),
+          // Only for the saved phase: a phase picked but not saved has nothing to mark yet.
+          !isNew && stage === now.stage ? wall.revisionButton(marked, stage, revise) : null,
           el('button', { type: 'button', 'aria-pressed': String(stage === 'Hold'), text: 'Hold', onclick: function () { set('Hold'); } })));
     }
     var progress = el('div', { class: 'panel progress' });
+    function revise(on) {
+      api('setRevisions', { projectId: p.id, on: on }).then(refresh).then(function () {
+        say(on ? 'Marked for revisions' : 'New cut sent');
+        // A full redraw would wipe unsaved typing, so then only the bar and the waiting box follow.
+        if (!typed) return render();
+        details.inputs.waiting.checked = !!find(p.id).waiting;
+        drawTrack();
+      }).catch(function (error) { say(error.message, true); });
+    }
     details.inputs.stage.addEventListener('change', drawTrack);
     drawTrack();
 
@@ -860,6 +873,7 @@
         // The form must hold the new stage, or Save changes would put the old one back.
         details.inputs.stage.value = now.stage;
         details.inputs.deliveredOn.value = now.deliveredOn;
+        details.inputs.waiting.checked = !!now.waiting;
         drawTrack();
       }, details.inputs.website))
     ], null, backTo(p.kind));

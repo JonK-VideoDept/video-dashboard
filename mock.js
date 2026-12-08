@@ -169,6 +169,7 @@
     call('setDeliverable', { id: north[0].id, stage: 'External Review' });
     call('setDeliverable', { id: north[1].id, ad: true });
     call('setDeliverable', { id: north[2].id, stage: 'Delivered' });
+    call('setRevisions', { deliverableId: north[0].id, on: true });
     var square = rows('Bluebird Schools')[2];
     call('setDeliverable', { id: square.id, own: true });
     call('setDeliverable', { id: square.id, stage: 'Shoot Booked', shootOn: ahead(5) });
