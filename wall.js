@@ -425,11 +425,12 @@ window.VDWall = function (kit) {
   // List or large cards, as in a file window. The list is the usual view; the choice stays on this device.
   function viewChoice(storage) {
     var now = 'list';
-    try { if (storage.getItem('vd.view') === 'cards') now = 'cards'; } catch (e) { /* no store */ }
+    var known = function (view) { return view === 'cards' || view === 'items' ? view : 'list'; };
+    try { now = known(storage.getItem('vd.view')); } catch (e) { /* no store */ }
     return {
       get: function () { return now; },
       set: function (view) {
-        now = view === 'cards' ? 'cards' : 'list';
+        now = known(view);
         try { storage.setItem('vd.view', now); } catch (e) { /* no store */ }
       }
     };
@@ -440,7 +441,41 @@ window.VDWall = function (kit) {
       return el('button', { type: 'button', 'aria-pressed': String(now === view), onclick: function () { if (now !== view) pick(view); } },
         icon(drawing), text);
     };
-    return el('div', { class: 'views', role: 'group', 'aria-label': 'View' }, one('list', 'List', 'rows'), one('cards', 'Large', 'tiles'));
+    return el('div', { class: 'views', role: 'group', 'aria-label': 'View' }, one('list', 'List', 'rows'), one('cards', 'Large', 'tiles'),
+      one('items', 'Deliverables', 'wide'));
+  }
+
+  // The deliverables view: one row for each unfinished deliverable, in the order of the projects given.
+  // A project with none listed stands in as its own row. One on its own schedule shows only its own phase.
+  function workItems(projects, deliverables) {
+    var out = [];
+    projects.forEach(function (p) {
+      var all = deliverables.filter(function (d) { return d.projectId === p.id; });
+      if (!all.length) return out.push({ p: p, d: null, stage: p.stage });
+      all.forEach(function (d) {
+        if (d.at !== 'Delivered') out.push({ p: p, d: d, stage: d.at || (d.own ? '' : p.stage) });
+      });
+    });
+    return out;
+  }
+
+  function workRow(item) {
+    var p = item.p, d = item.d, name = kit.nameOf(p);
+    var revising = d ? d.revising : p.revising;
+    var shoot = d && d.own ? d.shootOn : p.shootOn;
+    var stage = p.stage === 'Hold' ? 'On hold' : item.stage || 'Not started';
+    var when = [shoot && shoot >= data().today ? 'Shoot ' + kit.shortDate(shoot) : '',
+      p.deadline ? 'Due ' + kit.shortDate(p.deadline) : '', p.waiting ? 'Waiting on client' : ''].filter(Boolean).join(', ');
+    return el('li', { class: 'work ' + (p.company === 'VD' ? 'vd' : p.company === 'C119' ? 'c119' : '') },
+      el('a', { href: '#p/' + p.id },
+        el('span', { class: 'what' }, d ? icon(d.kind) : null, el('strong', { text: d ? label(d) : name })),
+        el('span', { class: 'whose', text: d ? [p.client, name !== p.client ? name : ''].filter(Boolean).join(', ') : (p.client !== name ? p.client + ', ' : '') + 'no deliverables yet' }),
+        el('span', { class: 'at' }, el('b', { class: revising ? 'rev' : '', text: stage + (revising ? ': ' + revisionText(d || p, item.stage) : '') }),
+          when ? el('em', { text: when }) : null)));
+  }
+
+  function workList(projects) {
+    return el('ul', { class: 'work-list' }, workItems(projects, data().deliverables).map(workRow));
   }
 
   // A row in the list opens on a tap. A large card has its own buttons, so it does not.
@@ -529,6 +564,6 @@ window.VDWall = function (kit) {
   }
 
   return { card: card, hero: hero, icon: icon, label: label, deliverables: deliverables,
-    tapToOpen: tapToOpen, viewChoice: viewChoice, viewSwitch: viewSwitch, leadChip: leadChip, leadPicker: leadPicker, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
+    tapToOpen: tapToOpen, viewChoice: viewChoice, viewSwitch: viewSwitch, workItems: workItems, workList: workList, leadChip: leadChip, leadPicker: leadPicker, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
     projectPhases: projectPhases, revisionButton: revisionButton, stageName: stageName, confirmMove: confirmMove, shoots: shoots };
 };

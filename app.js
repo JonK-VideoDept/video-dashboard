@@ -504,7 +504,8 @@
     };
     var group = function (title, list) {
       // Cards are dragged within their own group.
-      return list.length ? el('div', { class: 'group' }, el('h2', { text: title }), list.map(wall.card)) : null;
+      if (!list.length) return null;
+      return el('div', { class: 'group' }, el('h2', { text: title }), view.get() === 'items' ? wall.workList(list) : list.map(wall.card));
     };
     var section = function (name) { return shown.filter(function (p) { return (p.section || '') === name; }); };
     var grouped = section('1X').length + section('REC').length;

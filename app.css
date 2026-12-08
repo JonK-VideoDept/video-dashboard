@@ -425,6 +425,21 @@ button.revise:hover, button.revise.on { background: var(--red); color: var(--whi
 .views button { display: flex; align-items: center; gap: 7px; }
 .views button + button { border-left: 0; }
 .views svg.i { width: 16px; height: 16px; }
+/* The deliverables view: what is to be made, where it stands, and whose it is. */
+.work-list { list-style: none; margin: 0 0 8px; padding: 0; }
+.work { margin-bottom: 6px; background: var(--paper); border-left: 6px solid #B8B8B8; }
+.work.vd { border-left-color: var(--red); }
+.work.c119 { border-left-color: var(--blue); }
+.work a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 10px 14px; color: var(--ink); text-decoration: none; }
+.work a:hover strong { color: var(--red); }
+.work .what { display: flex; align-items: center; gap: 8px; font-size: 15px; overflow-wrap: anywhere; }
+.work .what svg.i { width: 16px; height: 16px; flex: none; }
+.work .whose { grid-column: 1; font-size: 12px; color: var(--slate); overflow-wrap: anywhere; }
+.work .at { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; text-align: right; }
+.work .at b { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
+.work .at b.rev { margin: 0; }
+.work .at em { font-style: normal; font-size: 12px; color: var(--slate); }
+@media (max-width: 560px) { .work a { grid-template-columns: minmax(0, 1fr); } .work .at { grid-column: 1; grid-row: auto; align-items: flex-start; text-align: left; margin-top: 4px; } }
 .group.sorting .card.dragging { outline-color: var(--red); box-shadow: 0 14px 34px rgba(207, 35, 43, .55); }
 
 /* Phone. Kept last so it wins over the card and window styles above. */
