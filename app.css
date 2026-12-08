@@ -287,6 +287,16 @@ button.chip { text-decoration: underline; }
 .picks button:hover, .picks button:focus-visible { border-color: var(--red); }
 .picks button[hidden] { display: none; }
 .picks img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* The one being saved grows a little; the rest fade back. */
+.picks button { transition: transform .2s ease, opacity .3s ease; }
+.picks.picking { padding: 8px; }
+.picks.picking button { opacity: .2; cursor: default; border-color: transparent; }
+.picks.picking button.chosen { opacity: 1; transform: scale(1.08); border-color: var(--red); box-shadow: 0 8px 20px rgba(0, 0, 0, .35); position: relative; z-index: 1; }
+.picks.picking button.chosen { animation: held 1s ease-in-out infinite alternate; }
+@keyframes held { to { box-shadow: 0 8px 26px rgba(207, 35, 43, .75); } }
+/* The picked photo is the loading sign here, so the floating icon stays off it. */
+dialog:has(.picks.picking) .loader.busy { display: none; }
+@media (prefers-reduced-motion: reduce) { .picks button { transition: none; } .picks.picking button.chosen { animation: none; } }
 .drop .words { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .drop .words svg.i { width: 26px; height: 26px; }
 .sheet-form details { border-top: 2px solid var(--ink); padding-top: 8px; }

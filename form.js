@@ -119,11 +119,22 @@ window.VDForm = function (kit) {
     var grid = el('div', { class: 'picks wide-field' });
     var latest = 0, saving = false;
 
-    function pick(url) {
+    // While one photo loads it stands out, and the others cannot be picked.
+    var tiles = [];
+    function holding(chosen) {
+      grid.classList[chosen ? 'add' : 'remove']('picking');
+      tiles.forEach(function (tile) {
+        tile.classList[tile === chosen ? 'add' : 'remove']('chosen');
+        tile.disabled = !!chosen;
+      });
+    }
+
+    function pick(url, chosen) {
       if (saving) return;
       saving = true;
+      holding(chosen);
       note.textContent = 'Saving that photo';
-      function fail(error) { saving = false; note.textContent = (error && error.message) || 'That picture could not be used. Pick another.'; }
+      function fail(error) { saving = false; holding(null); note.textContent = (error && error.message) || 'That picture could not be used. Pick another.'; }
       api('websitePhoto', { url: url })
         .then(function (found) { return fetch(found.image); })
         .then(function (response) { return response.blob(); })
@@ -145,7 +156,8 @@ window.VDForm = function (kit) {
       if (!urls.length) { waiting = 1; settled(); return; }
       urls.forEach(function (url) {
         var picture = el('img', { alt: 'Picture from their website', referrerpolicy: 'no-referrer' });
-        var tile = el('button', { type: 'button', hidden: true, onclick: function () { pick(url); } }, picture);
+        var tile = el('button', { type: 'button', hidden: true, onclick: function () { pick(url, tile); } }, picture);
+        tiles.push(tile);
         picture.onload = function () {
           var wide = picture.naturalWidth, tall = picture.naturalHeight;
           if (wide >= 400 && tall >= 250 && wide / tall <= 2.4 && shown < 8) { shown += 1; tile.hidden = false; }
@@ -161,6 +173,8 @@ window.VDForm = function (kit) {
     function search() {
       var address = site.value.trim(), mine = ++latest;
       grid.replaceChildren();
+      grid.classList.remove('picking');
+      tiles = [];
       note.textContent = 'Looking at their website';
       api('websitePhotos', { website: address }).then(function (found) {
         if (mine !== latest) return;
