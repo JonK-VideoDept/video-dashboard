@@ -436,7 +436,9 @@ window.VDWall = function (kit) {
         el('button', { type: 'button', class: 'quiet', text: 'Archive', 'aria-label': 'Archive ' + kit.nameOf(p), onclick: function () { kit.archive(p, true); } }),
         el('button', { type: 'button', text: 'Check for updates', onclick: function () { kit.check(p); } }),
         el('a', { class: 'button', href: '#p/' + p.id, text: 'Open project' }),
-        email && email.url ? kit.emailLink(email) : el('a', { class: 'button primary', href: '#p/' + p.id, text: 'Pick account' }))
+        // Without a recipient the email would arrive blank, so the project page comes first.
+        !email || !email.url ? el('a', { class: 'button primary', href: '#p/' + p.id, text: 'Pick account' })
+          : p.emails ? kit.emailLink(email) : el('a', { class: 'button primary', href: '#p/' + p.id, text: 'Add client email' }))
     ].forEach(function (node) { if (node) body.appendChild(node); });
 
     var still = el('div', { class: 'still' });

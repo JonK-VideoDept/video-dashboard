@@ -59,7 +59,7 @@
     DigestAlgorithm: { SHA_256: 1 },
     computeDigest: function (_, text) { return Array.from(text).map(function (c) { return c.charCodeAt(0) % 127; }); },
     getUuid: function () { return Math.random().toString(16).slice(2, 10) + Math.random().toString(16).slice(2, 10); },
-    formatDate: function (date) { return (date && date.iso) || day; }
+    formatDate: function (date, zone, pattern) { return (pattern === 'h:mm a' && date && date.time) || (date && date.iso) || day; }
   };
   window.LockService = { getScriptLock: function () { return { waitLock: function () {}, releaseLock: function () {} }; } };
   window.ContentService = { MimeType: { JSON: 'json' }, createTextOutput: function (text) {
@@ -70,6 +70,18 @@
     var reply = JSON.parse(window.doPost({ postData: { contents: JSON.stringify({ action: action, payload: payload, session: session }) } }).text);
     return reply.ok ? Promise.resolve(reply.data) : Promise.reject(new Error(reply.error));
   }
+
+  // A pretend booking, so the demo can show the calendar filling in a client.
+  var pretendBooking = function () {
+    var guest = function (email) { return { getEmail: function () { return email; }, getName: function () { return ''; } }; };
+    var at = function (time) { return function () { return { iso: window.addDays(day, 2), time: time }; }; };
+    return {
+      getTitle: function () { return 'Maple Ridge Bakery Video Shoot'; }, getLocation: function () { return '12 Orchard Lane'; },
+      isAllDayEvent: function () { return false; }, getStartTime: at('9:00 AM'), getEndTime: at('3:00 PM'),
+      getGuestList: function () { return [guest('dana.fox@example.com'), guest('lee.ortiz@example.com')]; }
+    };
+  };
+  window.CalendarApp = { getDefaultCalendar: function () { return { getEvents: function () { return [pretendBooking()]; } }; } };
 
   function seed() {
     window.setup();
@@ -153,7 +165,7 @@
     window.writeTab_('Review', [{ row: 8, projectId: willow.id, client: willow.client, reason: 'No company (Video Dept. or Company 119)' }]);
   }
 
-  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Website', 'Kickoff'].reduce(function (chain, name) {
+  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Website', 'Kickoff', 'Calendar'].reduce(function (chain, name) {
     return chain.then(function () {
       return fetch('../src/' + name + '.gs').then(function (r) {
         if (!r.ok) throw new Error('Demo mode only works in the local preview.');

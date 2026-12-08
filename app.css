@@ -377,6 +377,14 @@ button.ph:hover .dot { border-color: var(--ink); color: var(--ink); }
 /* On touch screens, holding must not select the words or call up the phone's menu. */
 @media (pointer: coarse) { .card { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } .card input { -webkit-user-select: auto; user-select: auto; } }
 
+/* The calendar booking, offered above the email. */
+.booking { margin-bottom: 12px; }
+.booking .note { margin: 0 0 8px; }
+.found-booking { display: flex; flex-direction: column; gap: 8px; background: var(--white); border-left: 4px solid var(--red); padding: 10px 12px; margin-bottom: 8px; font-size: 13px; }
+.found-booking .actions { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; margin: 0; padding: 0; }
+.found-booking .tick { display: flex; align-items: center; gap: 8px; }
+.found-booking .tick input { width: auto; }
+
 /* Priority: drag a card by its grip. */
 .info { position: relative; }
 .info > div:first-child { padding-right: 38px; }

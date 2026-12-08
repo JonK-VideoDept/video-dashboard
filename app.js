@@ -85,7 +85,7 @@
   // ---------- Talking to the script ----------
 
   // Photos arrive quietly behind the page. Everything else shows the loading icon if it drags.
-  var QUIET = ['getPhotos', 'saveKickoff']; // the kickoff page shows its own saving line
+  var QUIET = ['getPhotos', 'saveKickoff', 'bookings']; // each shows its own waiting line
   var READS = ['getAll', 'getDraft', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView', 'getKickoff'];
 
   function api(action, payload) {
@@ -298,8 +298,8 @@
         el('a', { href: '#p/' + p.id, text: nameOf(p) }), wall.projectPhases(p, true)),
       el('div', { class: 'actions' },
         alert.type !== 'email' ? el('a', { class: 'button', href: '#p/' + p.id, text: 'Open project' })
-          : draft && draft.url ? emailLink(draft)
-            : el('a', { class: 'button primary', href: '#p/' + p.id, text: 'Pick account' }),
+          : !draft || !draft.url ? el('a', { class: 'button primary', href: '#p/' + p.id, text: 'Pick account' })
+            : p.emails ? emailLink(draft) : el('a', { class: 'button primary', href: '#p/' + p.id, text: 'Add client email' }),
         el('button', { type: 'button', text: 'Done', onclick: function () { change('setAlert', { id: alert.id, state: 'done' }, 'Done'); } }),
         snooze,
         el('button', { type: 'button', class: 'quiet', text: 'Dismiss', onclick: function () { change('setAlert', { id: alert.id, state: 'dismissed' }, 'Dismissed'); } })));
@@ -577,6 +577,7 @@
         field('kickoffOn', 'Kickoff', 'date'), field('shootOn', 'Shoot', 'date'),
         field('deliveredOn', 'Delivered', 'date'), field('deadline', 'Deadline', 'date'),
         field('proposalOn', 'Proposal sent', 'date'), field('cost', 'Cost'),
+        field('shootTime', 'Shoot time'), field('shootPlace', 'Shoot address'),
         field('website', 'Client website', 'text', null, true),
         field('link', 'Link', 'text', null, true),
         field('fromOverride', 'Send email from', 'select',
@@ -651,6 +652,51 @@
     return box;
   }
 
+  // The shoot booking on the videodept.com calendar already knows who, when and where.
+  function bookingBox(p) {
+    var box = el('div', { class: 'booking' });
+    function line(text, kind) { return el('p', { class: kind || 'note', text: text }); }
+
+    function use(booking, guest, everyone) {
+      if (typed && !window.confirm('Fill from the booking and lose what you have not saved?')) return;
+      var others = everyone ? booking.guests.filter(function (g) { return g !== guest; }) : [];
+      var out = {
+        id: p.id, contactName: guest.name, shootOn: booking.date, shootTime: booking.time,
+        emails: [guest].concat(others).map(function (g) { return g.email; }).join(', ')
+      };
+      if (booking.place) out.shootPlace = booking.place;
+      change('saveProject', out, 'Filled from your calendar');
+    }
+
+    function one(booking) {
+      var all = el('input', { type: 'checkbox' });
+      var when = [shortDate(booking.date), booking.time ? booking.time + ' to ' + booking.endTime : '', booking.place];
+      return el('div', { class: 'found-booking' },
+        el('strong', { text: booking.title }),
+        el('span', { text: when.filter(Boolean).join(', ') }),
+        el('div', { class: 'actions' }, booking.guests.map(function (guest) {
+          return el('button', { type: 'button', title: guest.email, text: guest.name,
+            onclick: function () { use(booking, guest, all.checked); } });
+        })),
+        booking.guests.length > 1 ? el('label', { class: 'tick' }, all, 'Copy the others on the booking') : null);
+    }
+
+    function look() {
+      box.replaceChildren(line('Checking your calendar'));
+      api('bookings', { projectId: p.id }).then(function (found) {
+        if (!found.length) return box.replaceChildren(line('No booking for this client on your videodept.com calendar.'));
+        box.replaceChildren.apply(box, [line('On your calendar. Tap who the email goes to.')].concat(found.map(one)));
+      }).catch(function (error) {
+        box.replaceChildren(line(error.message, 'problem'), el('button', { type: 'button', text: 'Try again', onclick: look }));
+      });
+    }
+
+    // Looked up on its own only when something the email needs is missing.
+    if (!p.emails || (p.shootOn && !p.shootTime)) look();
+    else box.replaceChildren(el('button', { type: 'button', class: 'quiet', text: 'Fill from calendar', onclick: look }));
+    return box;
+  }
+
   function sendPanels(p, onMoved, siteInput) {
     var openSlot = el('span', {}), noteText = '';
     // ClickUp takes no draft from outside, so one click copies the note and opens the task for pasting.
@@ -701,7 +747,7 @@
     drawPhoto();
     return el('div', {},
       el('section', { class: 'panel' }, el('h2', { text: 'Photo and deliverables' }), still, wall.deliverables(p, true, onMoved)),
-      el('section', { class: 'panel' }, el('h2', { text: 'Email the client' }), picker, preview),
+      el('section', { class: 'panel' }, el('h2', { text: 'Email the client' }), bookingBox(p), picker, preview),
       el('section', { class: 'panel' }, el('h2', { text: 'ClickUp' }), clickupPanel(p, drawOpen), note),
       history.length ? el('section', { class: 'panel' }, el('h2', { text: 'History' }),
         el('ul', { class: 'history' }, history.map(function (h) {
