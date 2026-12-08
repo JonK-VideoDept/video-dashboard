@@ -84,7 +84,20 @@
     props.CLICKUP_TOKEN = 'demo';
     var demoTasks = { t1: ['Video Creation', 'ready'], t2: ['File Organization', 'ready'], t3: ['Video Shoot', 'woc'] };
     var asTask = function (id) { return { id: id, name: demoTasks[id][0], status: { status: demoTasks[id][1] }, list: { name: 'Video' } }; };
+    // A pretend client website, built from the stock pictures.
+    var shots = ['2025/08/VideoDept-BTS-1.jpg', '2025/08/VideoDept-BTS-2.jpg', '2025/08/VideoDept-BTS-3.jpg', '2022/10/VidDept-2.jpg'];
+    var pretendSite = shots.map(function (s) { return '<img src="https://videodept.com/wp-content/uploads/' + s + '">'; }).join('');
+    window.Utilities.base64Encode = function (bytes) { return btoa(String.fromCharCode.apply(null, bytes)); };
     window.UrlFetchApp = { fetch: function (url, options) {
+      if (url.indexOf('api.clickup.com') < 0) {
+        var picture = document.createElement('canvas');
+        picture.width = 600; picture.height = 400;
+        picture.getContext('2d').fillStyle = '#0C4C87';
+        picture.getContext('2d').fillRect(0, 0, 600, 400);
+        var bytes = Array.from(atob(picture.toDataURL('image/jpeg', 0.6).split(',')[1]), function (c) { return c.charCodeAt(0); });
+        return { getResponseCode: function () { return 200; }, getContentText: function () { return pretendSite; },
+          getContent: function () { return bytes; }, getHeaders: function () { return { 'Content-Type': 'image/jpeg' }; } };
+      }
       var path = url.split('/api/v2')[1], body = {};
       if (/\/folder\?/.test(path)) body = { folders: [] };
       else if (/\/list\?/.test(path)) body = { lists: /90060220838/.test(path) ? [{ id: '1', name: 'Northfield Machine - Recruiting' }, { id: '2', name: 'Summit HVAC - Training' }] : [] };
@@ -140,7 +153,7 @@
     window.writeTab_('Review', [{ row: 8, projectId: willow.id, client: willow.client, reason: 'No company (Video Dept. or Company 119)' }]);
   }
 
-  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets'].reduce(function (chain, name) {
+  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Website'].reduce(function (chain, name) {
     return chain.then(function () {
       return fetch('../src/' + name + '.gs').then(function (r) {
         if (!r.ok) throw new Error('Demo mode only works in the local preview.');

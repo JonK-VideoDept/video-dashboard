@@ -15,6 +15,9 @@
     CLIENT_REQUIRED: 'Add a client name first.',
     BAD_LOGO: 'That picture could not be used as a logo.',
     BAD_PHOTO: 'That picture could not be used as a photo.',
+    BAD_WEBSITE: 'Type their website address, such as example.com.',
+    SITE_UNREACHABLE: 'That website did not let the dashboard read it. Add a photo by hand instead.',
+    PHOTO_TOO_BIG: 'That picture is too large. Pick another.',
     BAD_STAGE: 'That phase is not available for this one.',
     BAD_DELIVERABLE: 'Each deliverable needs a name and a count from 1 to 999.',
     CLICKUP_NO_TOKEN: 'ClickUp is not connected yet. Add your ClickUp token to the script settings.',
@@ -466,6 +469,7 @@
         field('kickoffOn', 'Kickoff', 'date'), field('shootOn', 'Shoot', 'date'),
         field('deliveredOn', 'Delivered', 'date'), field('deadline', 'Deadline', 'date'),
         field('proposalOn', 'Proposal sent', 'date'), field('cost', 'Cost'),
+        field('website', 'Client website', 'text', null, true),
         field('link', 'Link', 'text', null, true),
         field('fromOverride', 'Send email from', 'select',
           [['', 'Follow whose client it is'], ['jon@videodept.com', 'jon@videodept.com'], ['jon@company119.com', 'jon@company119.com']], true),
@@ -539,7 +543,7 @@
     return box;
   }
 
-  function sendPanels(p, onMoved) {
+  function sendPanels(p, onMoved, siteInput) {
     var openSlot = el('span', {}), noteText = '';
     // ClickUp takes no draft from outside, so one click copies the note and opens the task for pasting.
     function drawOpen() {
@@ -583,7 +587,7 @@
     var still = el('div', { class: 'still small' });
     function drawPhoto() {
       wall.showPhoto(still, p.id);
-      still.replaceChildren(wall.photoButton(p, drawPhoto));
+      still.replaceChildren(wall.photoButton(p, drawPhoto, siteInput));
       wall.fetchPhotos();
     }
     drawPhoto();
@@ -626,7 +630,7 @@
         details.inputs.stage.value = now.stage;
         details.inputs.deliveredOn.value = now.deliveredOn;
         drawTrack();
-      }))
+      }, details.inputs.website))
     ]);
   }
 
@@ -677,6 +681,7 @@
     shrinkLogo: shrink, shrinkPhoto: shrinkPhoto,
     redraw: function () { render(); },
     addDeliverable: function (p, after) { sheets.addDeliverable(p, after); },
+    findPhoto: function (p, after, siteInput) { sheets.findPhoto(p, after, siteInput); },
     show: function (id) {
       filter.company = '';
       render();

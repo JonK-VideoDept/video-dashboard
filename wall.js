@@ -97,7 +97,7 @@ window.VDWall = function (kit) {
     }).catch(function () { need.forEach(function (id) { delete asked[id]; }); });
   }
 
-  function photoButton(p, after) {
+  function photoButton(p, after, siteInput) {
     var has = !!data().photos[p.id];
     var picker = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: function () {
       var file = this.files[0];
@@ -112,6 +112,8 @@ window.VDWall = function (kit) {
     return el('span', { class: 'swap' },
       el('button', { type: 'button', 'aria-label': (has ? 'Change' : 'Add') + ' photo for ' + kit.nameOf(p), onclick: function () { picker.click(); } },
         icon('photo'), has ? 'Photo' : 'Add photo'),
+      el('button', { type: 'button', 'aria-label': 'Pick a photo from the website of ' + p.client, onclick: function () { kit.findPhoto(p, after, siteInput); } },
+        'From website'),
       picker);
   }
 

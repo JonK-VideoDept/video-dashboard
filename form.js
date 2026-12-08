@@ -102,6 +102,88 @@ window.VDForm = function (kit) {
     });
   }
 
+  // The website on this client's other projects, so it is typed once.
+  function siteFor(client) {
+    var key = String(client || '').trim().toLowerCase();
+    var found = data().projects.concat(data().prospects).filter(function (p) {
+      return p.website && String(p.client || '').trim().toLowerCase() === key;
+    })[0];
+    return found ? found.website : '';
+  }
+
+  // Pictures from the client's site. A tap saves one as the project photo.
+  function findPhoto(p, after, siteInput) {
+    close();
+    var site = el('input', { value: (siteInput && siteInput.value) || p.website || siteFor(p.client), placeholder: 'example.com', maxlength: 300 });
+    var note = el('p', { class: 'note wide-field', role: 'status' });
+    var grid = el('div', { class: 'picks wide-field' });
+    var latest = 0, saving = false;
+
+    function pick(url) {
+      if (saving) return;
+      saving = true;
+      note.textContent = 'Saving that photo';
+      function fail(error) { saving = false; note.textContent = (error && error.message) || 'That picture could not be used. Pick another.'; }
+      api('websitePhoto', { url: url })
+        .then(function (found) { return fetch(found.image); })
+        .then(function (response) { return response.blob(); })
+        .then(function (blob) {
+          kit.shrinkPhoto(blob, function (image) {
+            api('savePhoto', { projectId: p.id, image: image }).then(function () { return kit.refresh(); })
+              .then(function () { close(); after(); say('Photo saved'); }).catch(fail);
+          }, function () { fail(); });
+        }).catch(fail);
+    }
+
+    // Small pictures, logos and thin banners are left out once their real size is known.
+    function show(urls) {
+      var waiting = urls.length, shown = 0;
+      function settled() {
+        waiting -= 1;
+        if (!waiting) note.textContent = shown ? 'Tap the one to use.' : 'No usable photos on that page. Try another page, such as their About page.';
+      }
+      if (!urls.length) { waiting = 1; settled(); return; }
+      urls.forEach(function (url) {
+        var picture = el('img', { alt: 'Picture from their website', referrerpolicy: 'no-referrer' });
+        var tile = el('button', { type: 'button', hidden: true, onclick: function () { pick(url); } }, picture);
+        picture.onload = function () {
+          var wide = picture.naturalWidth, tall = picture.naturalHeight;
+          if (wide >= 400 && tall >= 250 && wide / tall <= 2.4 && shown < 8) { shown += 1; tile.hidden = false; }
+          else tile.remove();
+          settled();
+        };
+        picture.onerror = function () { tile.remove(); settled(); };
+        picture.src = url;
+        grid.appendChild(tile);
+      });
+    }
+
+    function search() {
+      var address = site.value.trim(), mine = ++latest;
+      grid.replaceChildren();
+      note.textContent = 'Looking at their website';
+      api('websitePhotos', { website: address }).then(function (found) {
+        if (mine !== latest) return;
+        show(found.pictures);
+        if (siteInput) siteInput.value = address;
+        if (address === p.website) return;
+        // Remember the address for next time. Only the website is saved.
+        return api('saveProject', { id: p.id, website: address }).then(function () { p.website = address; return kit.refresh(); });
+      }).catch(function (error) { if (mine === latest) note.textContent = error.message; });
+    }
+
+    var form = el('form', { class: 'sheet-form', onsubmit: function (event) { event.preventDefault(); search(); } },
+      el('label', { class: 'wide-field' }, 'Client website', site),
+      el('div', { class: 'wide-field actions' }, el('button', { type: 'submit', class: 'primary', text: 'Find photos' })),
+      note, grid,
+      el('div', { class: 'foot wide-field' }, el('button', { type: 'button', text: 'Cancel', onclick: close })));
+    var box = el('dialog', { class: 'sheet-window', 'aria-label': 'Photos from their website', onclose: close },
+      el('h2', { text: 'Photos from their website' }), form);
+    document.body.appendChild(box);
+    box.showModal();
+    if (site.value) search();
+  }
+
   function newProject() {
     var inputs = {};
     function field(key, text, props, options) {
@@ -126,6 +208,7 @@ window.VDForm = function (kit) {
       el('div', { class: 'who-pick wide-field', role: 'radiogroup', 'aria-label': 'Whose client' },
         el('label', {}, company[0], 'Video Dept.'), el('label', {}, company[1], 'Company 119')),
       cover.node, logo.node,
+      field('website', 'Client website', { wide: true, autocomplete: 'off', placeholder: 'Lets you pick a photo from their site' }),
       field('stage', 'Stage', null, kit.stages.map(function (s) { return [s, s]; })),
       field('shootOn', 'Shoot date', { type: 'date' }),
       field('deadline', 'Deadline', { type: 'date' }),
@@ -145,7 +228,9 @@ window.VDForm = function (kit) {
     ];
 
     // A client already on the board brings their logo along.
+    var filled = '';
     inputs.client.addEventListener('input', function () {
+      if (inputs.website.value === filled) inputs.website.value = filled = siteFor(inputs.client.value);
       if (logo.image) return;
       logo.show((data().logos || {})[inputs.client.value.trim().toLowerCase()] || '');
     });
@@ -176,5 +261,5 @@ window.VDForm = function (kit) {
     });
   }
 
-  return { newProject: newProject, addDeliverable: addDeliverable, close: close };
+  return { newProject: newProject, addDeliverable: addDeliverable, findPhoto: findPhoto, close: close };
 };
