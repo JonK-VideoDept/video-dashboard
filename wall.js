@@ -312,6 +312,34 @@ window.VDWall = function (kit) {
 
   function chip(name, text, kind) { return el('span', { class: 'chip ' + (kind || '') }, icon(name), text); }
 
+  // Main contacts, with the headshot each company already shows on its website.
+  // across and down are where the face sits in the picture; zoom is how close to crop to it.
+  var CO119 = 'https://www.company119.com/wp-content/uploads/';
+  var PEOPLE = {
+    JEK: { name: 'Jonathan Klein', across: .507, down: .35, zoom: 1.9,
+      photo: 'https://eadn-wc01-16226300.nxedge.io/wp-content/uploads/2022/11/VideoDept-JonKlein2-Nov22.png' },
+    TA: { name: 'Taylor Alvord', across: .5, down: .41, zoom: 1.8, photo: CO119 + '2023/09/TaylorAlvord.jpg' },
+    AA: { name: 'Allison Allen', across: .51, down: .41, zoom: 1.9, photo: CO119 + '2023/09/AllisonAllen.jpg' },
+    EB: { name: 'Emily Bowman', across: .48, down: .39, zoom: 1.9, photo: CO119 + '2025/10/EmilyBowman2-1-e1761075338654.jpg' },
+    ST: { name: 'Scott Taylor', across: .5, down: .31, zoom: 2, photo: CO119 + '2023/09/ScottTaylor-1-e1761138679732.jpg' },
+    NW: { name: 'Nate Winne', across: .49, down: .41, zoom: 1.8, photo: CO119 + '2023/09/NathanWinne-COO.jpg' }
+  };
+
+  // The initials sit under the picture, so they show if a website ever moves it.
+  function leadChip(lead) {
+    if (!lead) return null;
+    var initials = String(lead).trim().toUpperCase(), person = PEOPLE[initials];
+    if (!person) return chip('client', lead);
+    var picture = el('i', {});
+    // Percentages that put the face in the middle of the circle once zoomed.
+    var at = function (point) { return ((.5 - point * person.zoom) / (1 - person.zoom) * 100).toFixed(1) + '%'; };
+    picture.style.setProperty('background-image', 'url("' + person.photo + '")');
+    picture.style.setProperty('background-size', person.zoom * 100 + '%');
+    picture.style.setProperty('background-position', at(person.across) + ' ' + at(person.down));
+    return el('span', { class: 'face', role: 'img', title: person.name, 'aria-label': 'Main contact: ' + person.name },
+      initials, picture);
+  }
+
   function chips(p, editShoot) {
     var today = data().today, shootDays = p.shootOn ? kit.dayCount(today, p.shootOn) : null;
     var age = p.lastContact ? Math.max(0, kit.dayCount(p.lastContact, today)) : null;
@@ -323,7 +351,7 @@ window.VDWall = function (kit) {
       chip('mail', kit.contactAge(p), age > 30 ? 'hot' : age > 20 ? 'warm' : ''),
       p.deadline ? chip('due', 'Due ' + kit.shortDate(p.deadline), p.deadline < today ? 'hot' : '') : null,
       p.waiting ? chip('wait', 'Waiting on client' + (waited > 0 ? ' ' + waited + (waited === 1 ? ' day' : ' days') : ''), 'warm') : null,
-      p.lead ? chip('client', p.lead) : null);
+      leadChip(p.lead));
   }
 
   function card(p) {
@@ -399,6 +427,6 @@ window.VDWall = function (kit) {
   }
 
   return { card: card, hero: hero, iconKey: iconKey, icon: icon, label: label, deliverables: deliverables,
-    photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
+    leadChip: leadChip, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
     projectPhases: projectPhases, confirmMove: confirmMove, shoots: shoots };
 };
