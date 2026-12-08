@@ -8,16 +8,17 @@
   --white: #FFFFFF;
   --slate: #56636B;
   --line: #D8D8D8;
-  /* Washes of the page colors over the speckled photos, so text stays easy to read. */
-  --wash-light: linear-gradient(rgba(238, 238, 238, .9), rgba(238, 238, 238, .9));
+  /* The website's speckled textures. Gray carries the cards, dark carries the page. */
+  --gray: var(--paper) url("https://videodept.com/wp-content/uploads/2022/10/WhiteSpeckledBackdrop-scaled.jpg");
+  /* Washes of the page color over the speckled photo, so text stays easy to read. */
   --wash-dark: linear-gradient(rgba(26, 33, 37, .9), rgba(26, 33, 37, .9));
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
   margin: 0;
-  color: var(--ink);
-  background: var(--wash-light) fixed, var(--paper) url("https://videodept.com/wp-content/uploads/2022/10/WhiteSpeckledBackdrop-scaled.jpg") fixed;
+  color: var(--paper);
+  background: var(--ink) url("https://videodept.com/wp-content/uploads/2022/10/DarkSpeckledBackdrop2-scaled.jpg") center top fixed;
   font: 15px/1.55 Poppins, system-ui, sans-serif;
 }
 a { color: inherit; }
@@ -266,6 +267,25 @@ button.chip { text-decoration: underline; }
 .editor input { width: auto; padding: 5px 8px; }
 /* The wall is one centred column. The banner words and Sign out line up with it. */
 main.wall > * { max-width: 1100px; margin-left: auto; margin-right: auto; }
+
+/* Dark layout: what sits on gray reads in ink, what sits on the page reads light. */
+.card, .panel, .rows li, .call, .timeline button, .sheet-window, .logo-window { background: var(--gray); color: var(--ink); }
+.card { box-shadow: 0 14px 30px rgba(0, 0, 0, .45); }
+.timeline button:hover { background: var(--ink); color: var(--white); }
+.deliver ul, .deliver .empty { background: rgba(255, 255, 255, .55); }
+.chip { background: var(--white); }
+.chip.warm { background: var(--gold); }
+.chip.hot { background: var(--red); }
+.stripes i { background: #CDD1D4; }
+.stripes i.on { background: var(--c); }
+.preview, .editor, .found, .sheet-form .drop { background: var(--white); }
+main h2, main .empty { color: var(--gold); }
+main .panel h2 { color: var(--red); }
+main .panel .empty, main .card .empty { color: var(--slate); }
+.key, footer button.quiet { color: #C3CBD1; }
+.filters button, main h2 button, main > p .button, .narrow > p .button { color: var(--paper); border-color: var(--paper); }
+.filters button:hover, .filters button[aria-pressed="true"], main h2 button:hover, main > p .button:hover, .narrow > p .button:hover { background: var(--paper); color: var(--ink); }
+#toast { border: 1px solid #6B757C; }
 
 /* Phone. Kept last so it wins over the card and window styles above. */
 @media (max-width: 700px) {
