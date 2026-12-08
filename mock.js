@@ -153,7 +153,7 @@
     window.writeTab_('Review', [{ row: 8, projectId: willow.id, client: willow.client, reason: 'No company (Video Dept. or Company 119)' }]);
   }
 
-  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Website'].reduce(function (chain, name) {
+  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Website', 'Kickoff'].reduce(function (chain, name) {
     return chain.then(function () {
       return fetch('../src/' + name + '.gs').then(function (r) {
         if (!r.ok) throw new Error('Demo mode only works in the local preview.');
@@ -167,6 +167,8 @@
   }, Promise.resolve()).then(seed);
 
   window.mockCall = function (action, payload) {
+    // The demo has no Google Drive, so it only pretends to make the document.
+    if (action === 'makeKickoffDoc') return Promise.resolve({ url: 'https://docs.google.com/', shared: [], notShared: [] });
     return ready.then(function () { return call(action, payload); });
   };
 })();

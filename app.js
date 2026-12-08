@@ -7,6 +7,8 @@
   var COMPANY = { VD: 'Video Dept.', C119: 'Company 119' };
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var ERRORS = {
+    TEMPLATE_CHANGED: 'The kickoff template could not be filled. Check its table still starts with Discussion Outline.',
+    TOO_LONG: 'That answer is too long.',
     NOT_ALLOWED: 'That Google account cannot open this dashboard. Use one of your two work accounts.',
     SIGN_IN_FAILED: 'Google could not confirm the sign-in. Try again.',
     SIGN_IN_AGAIN: 'Please sign in again.',
@@ -82,8 +84,8 @@
   // ---------- Talking to the script ----------
 
   // Photos arrive quietly behind the page. Everything else shows the loading icon if it drags.
-  var QUIET = ['getPhotos'];
-  var READS = ['getAll', 'getDraft', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView'];
+  var QUIET = ['getPhotos', 'saveKickoff']; // the kickoff page shows its own saving line
+  var READS = ['getAll', 'getDraft', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView', 'getKickoff'];
 
   function api(action, payload) {
     var answer = ask(action, payload);
@@ -169,13 +171,14 @@
       note.remove();
       if (!data) return;
       // Redrawing would wipe a date being typed, so that waits for the next redraw.
+      kickoffs.flushAll();
       var typing = app.querySelector('.editor') || app.querySelector('input:focus, textarea:focus, select:focus');
       if (app.querySelector('.loader') || (changed && !typing)) render();
     }).catch(function (error) {
       note.remove();
       failed = true;
       notLoaded(error);
-      if (data && /^#p\//.test(location.hash)) render();
+      if (data && /^#[pk]\//.test(location.hash)) render();
     });
   }
 
@@ -188,7 +191,9 @@
 
   // ---------- Sign in ----------
 
-  function forget() {
+  // Unsent kickoff notes survive a sign-in that ran out. Only Sign out removes them.
+  function forget(everything) {
+    if (everything) kickoffs.forget();
     Object.keys(localStorage).forEach(function (key) {
       if (key === 'vd.session' || key === 'vd.logos' || key === 'vd.last' || key.indexOf('vd.photo.') === 0) localStorage.removeItem(key);
     });
@@ -702,7 +707,7 @@
 
     var link = /^https?:\/\//.test(p.link || '')
       ? el('p', {}, el('a', { class: 'button', href: p.link, target: '_blank', rel: 'noopener noreferrer', text: 'Open project link' })) : null;
-    var shelf = isNew ? null : el('p', {}, el('button', { type: 'button', text: p.archivedOn ? 'Restore from archive' : 'Archive project',
+    var shelf = isNew ? null : el('p', { class: 'shelf' }, el('a', { class: 'button', href: '#k/' + p.id, text: 'Kickoff notes' }), el('button', { type: 'button', text: p.archivedOn ? 'Restore from archive' : 'Archive project',
       onclick: function () { archive(p, !p.archivedOn); } }));
     var sub = isNew ? '' : (COMPANY[p.company] || 'No company set') + ', ' + (p.stage || 'no stage') + (p.waiting ? ', waiting on client' : '');
     page(isNew ? (p.kind === 'prospect' ? 'New prospect' : 'New project') : nameOf(p), sub, [
@@ -737,10 +742,12 @@
     // The project form saves every field, so it is never filled from an old list.
     else if (view === 'p' && stale) return holding();
     else if (view === 'p') project(parts[1]);
+    else if (view === 'k' && stale) return holding();
+    else if (view === 'k') kickoffs.show(parts[1]);
     else if (view === 'new') project('', parts[1]);
     else projects();
     footer();
-    if (adding) sheets.newProject();
+    if (adding) sheets.chooseNew();
   }
 
   function holding() {
@@ -754,7 +761,8 @@
     app.appendChild(el('footer', {}, el('button', {
       type: 'button', class: 'quiet', text: 'Sign out',
       onclick: function () {
-        var done = function () { forget(); data = null; connect(); };
+        if (kickoffs.waiting() && !window.confirm('Sign out and lose kickoff notes that are not saved yet?')) return;
+        var done = function () { forget(true); data = null; connect(); };
         if (localStorage.getItem('vd.session')) api('signOut', {}).then(done, done); else done();
       }
     })));
@@ -784,6 +792,11 @@
   kit.icon = wall.icon;
   kit.leadPicker = wall.leadPicker;
   var sheets = window.VDForm(kit);
+  kit.find = find;
+  kit.page = page;
+  kit.deliverables = function (p) { return wall.deliverables(p, true); };
+  var kickoffs = window.VDKickoff(kit);
+  window.addEventListener('online', function () { kickoffs.flushAll(); });
 
   // The icon at the top right brings in new data and any new version of the page.
   var typed = false; // something in a form that has not been saved
@@ -803,7 +816,8 @@
   });
   // Coming back from Gmail or ClickUp: pick up anything that changed.
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && data && !/^#(p\/|new)/.test(location.hash)) load();
+    if (data) kickoffs.flushAll(); // leaving or coming back, send anything still waiting
+    if (!document.hidden && data && !/^#(p\/|k\/|new)/.test(location.hash)) load();
   });
 
   // Earlier builds kept an app link and a PIN on the device.

@@ -366,6 +366,32 @@ button.ph:hover .dot { border-color: var(--ink); color: var(--ink); }
 @media (pointer: coarse) { .card { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } .card input { -webkit-user-select: auto; user-select: auto; } }
 
 /* Phone. Kept last so it wins over the card and window styles above. */
+/* New project: which kind of start. */
+.sheet-window.choose .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 18px; }
+.choose .choices button { display: grid; gap: 6px; align-content: start; text-align: left; padding: 18px; border: 2px solid var(--ink); background: var(--white); color: var(--ink); text-transform: none; letter-spacing: 0; }
+.choose .choices button:hover { border-color: var(--red); }
+.choose .choices b { font-size: 17px; text-transform: uppercase; letter-spacing: 1px; }
+.choose .choices span { font-size: 13px; font-weight: 400; color: var(--slate); }
+.choose .foot { display: flex; justify-content: flex-end; padding: 0 18px 18px; }
+.choose .foot button { color: var(--ink); border-color: var(--ink); }
+/* The kickoff page: one column, big boxes, easy to type into during a meeting. */
+.shelf { display: flex; flex-wrap: wrap; gap: 10px; }
+.kickoff { max-width: 760px; margin: 0 auto; }
+.kick-status { position: sticky; top: 8px; z-index: 5; width: fit-content; margin: 0 0 10px auto; padding: 5px 14px; border-radius: 999px; background: var(--paper); color: var(--ink); font-size: 12px; font-weight: 500; box-shadow: 0 2px 8px #0006; }
+.kick-q { background: var(--paper); color: var(--ink); padding: 16px 18px; margin-bottom: 12px; }
+.kick-q h2 { margin: 0 0 4px; font-size: 14px; color: var(--red); }
+.kick-q .hint { margin: 0 0 8px; font-size: 12px; color: var(--slate); }
+.kick-q textarea, .kick-q input { width: 100%; box-sizing: border-box; font-size: 16px; }
+.kick-q textarea { min-height: 64px; resize: vertical; field-sizing: content; }
+.kick-q > textarea { margin-top: 6px; }
+.kick-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
+.kick-pair label { display: block; margin: 0; font-size: 12px; font-weight: 500; color: var(--slate); }
+.kick-pair input { margin-top: 3px; }
+.kick-q .deliver { margin-top: 10px; }
+.kick-q .deliver .empty { color: var(--slate); }
+.kick-done { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.kick-shared { font-size: 13px; }
+@media (max-width: 560px) { .kick-status { position: fixed; left: 12px; bottom: 12px; top: auto; margin: 0; } .sheet-window.choose .choices, .kick-pair { grid-template-columns: 1fr; } .kick-done > * { flex: 1 1 100%; text-align: center; } }
 @media (max-width: 700px) {
   .phases .name { display: none; }
   .bars .name { visibility: hidden; width: 0; display: flex; justify-content: center; white-space: nowrap; }

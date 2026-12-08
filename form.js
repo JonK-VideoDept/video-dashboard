@@ -184,6 +184,49 @@ window.VDForm = function (kit) {
     if (site.value) search();
   }
 
+  // New project asks which kind of start this is.
+  function chooseNew() {
+    close();
+    var pick = function (name, words, go) {
+      return el('button', { type: 'button', onclick: go }, el('b', { text: name }), el('span', { text: words }));
+    };
+    var box = el('dialog', { class: 'sheet-window choose', 'aria-label': 'New project', onclose: close },
+      el('h2', { text: 'New project' }),
+      el('div', { class: 'choices' },
+        pick('Quick project', 'Add it to the board now.', newProject),
+        pick('Kickoff', 'Fill in the kickoff during the meeting.', startKickoff)),
+      el('div', { class: 'foot' }, el('button', { type: 'button', text: 'Cancel', onclick: close })));
+    document.body.appendChild(box);
+    box.showModal();
+  }
+
+  // Just enough to put the project on the board; the kickoff page asks the rest.
+  function startKickoff() {
+    var client = el('input', { required: true, list: 'clients', autocomplete: 'off', maxlength: 120 });
+    var title = el('input', { required: true, autocomplete: 'off', maxlength: 160 });
+    var company = ['VD', 'C119'].map(function (value) {
+      return el('input', { type: 'radio', name: 'company', value: value, checked: value === 'VD' });
+    });
+    var lead = kit.leadPicker('');
+    var known = data().projects.concat(data().prospects).map(function (p) { return p.client; })
+      .filter(function (c, i, all) { return c && all.indexOf(c) === i; }).sort();
+    windowFor('Kickoff', 'Start kickoff', [
+      el('label', {}, 'Client name', client),
+      el('label', {}, 'Project name', title),
+      el('div', { class: 'who-pick wide-field', role: 'radiogroup', 'aria-label': 'Whose client' },
+        el('label', {}, company[0], 'Video Dept.'), el('label', {}, company[1], 'Company 119')),
+      lead.node,
+      el('datalist', { id: 'clients' }, known.map(function (c) { return el('option', { value: c }); }))
+    ], function () {
+      var out = { kind: 'project', client: client.value.trim(), title: title.value.trim(), company: company[0].checked ? 'VD' : 'C119',
+        lead: lead.value, stage: 'Kickoff', kickoffOn: data().today };
+      if (!out.client || !out.title) return Promise.reject(new Error('Add a client name and a project name.'));
+      return api('saveProject', out).then(function (made) {
+        return kit.refresh().then(function () { close(); location.hash = '#k/' + made.id; });
+      });
+    });
+  }
+
   function newProject() {
     var inputs = {};
     function field(key, text, props, options) {
@@ -262,5 +305,5 @@ window.VDForm = function (kit) {
     });
   }
 
-  return { newProject: newProject, addDeliverable: addDeliverable, findPhoto: findPhoto, close: close };
+  return { chooseNew: chooseNew, newProject: newProject, addDeliverable: addDeliverable, findPhoto: findPhoto, close: close };
 };
