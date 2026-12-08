@@ -122,19 +122,60 @@
   // The demo keeps nothing on the device.
   var logos = window.VDLogos(mock ? { getItem: function () { return null; }, setItem: function () {} } : localStorage);
 
-  function fetchAll() {
-    return api('getAll', logos.ask()).then(function (result) { return complete(logos.fill(result)); });
+  // The demo keeps the last list only until its tab closes.
+  var last = window.VDLast(mock ? sessionStorage : localStorage, Date.now);
+  // stale: the screen is from an earlier visit. failed: the new list did not arrive.
+  var stale = false, failed = false, sent = 0, applied = 0;
+
+  // Takes in a new list. Resolves to true when it differs from the one held.
+  function fetchAll(send) {
+    var mine = ++sent;
+    return send('getAll', logos.ask()).then(function (result) {
+      if (mine < applied) return false; // one asked for later is already in
+      applied = mine;
+      data = complete(logos.fill(result));
+      stale = failed = false;
+      return last.keep(data);
+    });
+  }
+
+  function notLoaded(error) {
+    if (/^(SIGN_IN|NOT_ALLOWED)/.test(error.code || '')) { forget(); data = null; }
+    if (!data) connect(error.message);
+    else say(error.message, true);
   }
 
   function load() {
-    return fetchAll().then(function (result) {
-      data = result;
+    return fetchAll(api).then(function () {
+      if (!data) return;
       nav.hidden = false;
       render();
+    }).catch(notLoaded);
+  }
+
+  // Opening: the last list at once, then the new one behind it.
+  function start() {
+    var held = last.read();
+    if (!held) return load();
+    data = complete(logos.fill(held));
+    stale = true;
+    nav.hidden = false;
+    render();
+    var note = loader.cloneNode(true);
+    note.className = 'loader corner';
+    note.querySelector('p').textContent = 'Updating';
+    document.body.appendChild(note);
+    fetchAll(ask).then(function (changed) {
+      note.remove();
+      if (!data) return;
+      // Redrawing would wipe a date being typed, so that waits for the next redraw.
+      var typing = app.querySelector('.editor') || app.querySelector('input:focus, textarea:focus, select:focus');
+      if (app.querySelector('.loader') || (changed && !typing)) render();
     }).catch(function (error) {
-      if (/^(SIGN_IN|NOT_ALLOWED)/.test(error.code || '')) { forget(); data = null; }
-      if (!data) connect(error.message);
-      else say(error.message, true);
+      note.remove();
+      failed = true;
+      notLoaded(error);
+      if (data && /^#p\//.test(location.hash)) render();
     });
   }
 
@@ -149,9 +190,11 @@
 
   function forget() {
     Object.keys(localStorage).forEach(function (key) {
-      if (key === 'vd.session' || key === 'vd.logos' || key.indexOf('vd.photo.') === 0) localStorage.removeItem(key);
+      if (key === 'vd.session' || key === 'vd.logos' || key === 'vd.last' || key.indexOf('vd.photo.') === 0) localStorage.removeItem(key);
     });
     logos.drop();
+    last.drop();
+    applied = ++sent; // an answer still on its way is ignored
   }
 
   var loader = app.querySelector('.loader');
@@ -693,11 +736,19 @@
     }
     if (view === 'today') today();
     else if (view === 'prospects') prospects();
+    // The project form saves every field, so it is never filled from an old list.
+    else if (view === 'p' && stale) return holding();
     else if (view === 'p') project(parts[1]);
     else if (view === 'new') project('', parts[1]);
     else projects();
     footer();
     if (adding) sheets.newProject();
+  }
+
+  function holding() {
+    if (failed) return page('Not up to date', '', el('p', { text: 'This page needs the latest list. Check the connection, then reload.' }));
+    loader.querySelector('p').textContent = 'Updating';
+    app.replaceChildren(loader);
   }
 
   function footer() {
@@ -714,7 +765,7 @@
   // ---------- Poster wall and project window ----------
 
   // Fresh data without redrawing, so nothing half-typed on the page is lost.
-  function refresh() { return fetchAll().then(function (result) { data = result; }); }
+  function refresh() { return fetchAll(api); }
 
   var kit = {
     el: el, say: say, api: api, change: change, archive: archive, refresh: refresh, mock: mock, data: function () { return data; },
@@ -750,6 +801,6 @@
   // Earlier builds kept an app link and a PIN on the device.
   localStorage.removeItem('vd.url');
   localStorage.removeItem('vd.pin');
-  if (mock || localStorage.getItem('vd.session')) load();
+  if (mock || localStorage.getItem('vd.session')) start();
   else connect();
 })();
