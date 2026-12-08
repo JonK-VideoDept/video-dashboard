@@ -381,31 +381,6 @@ window.VDWall = function (kit) {
       leadChip(p.lead));
   }
 
-  // Press and hold anywhere on a card that is not a control, and the project opens.
-  function holdToOpen(node, open) {
-    var timer = null, from = null, finger = false;
-    function stop() {
-      if (timer) clearTimeout(timer);
-      timer = from = null;
-      node.classList.remove('holding');
-    }
-    node.addEventListener('pointerdown', function (event) {
-      stop();
-      finger = false;
-      if (event.button || event.isPrimary === false || event.target.closest('a, button, input, select, textarea, label, summary, .editor')) return;
-      finger = event.pointerType === 'touch';
-      from = { x: event.clientX, y: event.clientY };
-      node.classList.add('holding');
-      timer = setTimeout(function () { stop(); open(); }, 500);
-    });
-    // Moving means scrolling or selecting text, not holding.
-    node.addEventListener('pointermove', function (event) {
-      if (from && Math.abs(event.clientX - from.x) + Math.abs(event.clientY - from.y) > 10) stop();
-    });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (name) { node.addEventListener(name, stop); });
-    node.addEventListener('contextmenu', function (event) { if (finger) event.preventDefault(); });
-  }
-
   // List or large cards, as in a file window. The list is the usual view; the choice stays on this device.
   function viewChoice(storage) {
     var now = 'list';
@@ -476,7 +451,6 @@ window.VDWall = function (kit) {
     still.append(badge(p.company), photoButton(p, kit.redraw), mark(p));
     var whole = el('article', { class: 'card', id: 'card-' + p.id }, still, body);
     var open = function () { location.hash = '#p/' + p.id; };
-    holdToOpen(whole, open);
     tapToOpen(whole, function () { return !!whole.closest('.wall.list') && !whole.querySelector('.found'); }, open);
     var grip = el('button', { type: 'button', class: 'grip', title: 'Drag to change priority',
       'aria-label': 'Move ' + name + '. Drag, or use the up and down arrow keys.' }, icon('grip'));
@@ -510,6 +484,6 @@ window.VDWall = function (kit) {
   }
 
   return { card: card, hero: hero, icon: icon, label: label, deliverables: deliverables,
-    holdToOpen: holdToOpen, tapToOpen: tapToOpen, viewChoice: viewChoice, viewSwitch: viewSwitch, leadChip: leadChip, leadPicker: leadPicker, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
+    tapToOpen: tapToOpen, viewChoice: viewChoice, viewSwitch: viewSwitch, leadChip: leadChip, leadPicker: leadPicker, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
     projectPhases: projectPhases, confirmMove: confirmMove, shoots: shoots };
 };

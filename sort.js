@@ -1,5 +1,6 @@
-// Drag a project card by its grip to set priority. While one is held, the cards in its group
-// shrink to their names, so the whole list fits on the screen and moves easily.
+// Drag a project card to set priority: by its grip, by dragging it with a mouse, or by pressing and
+// holding it with a finger. While one is held, the cards in its group shrink to their names, so the
+// whole list fits on the screen and moves easily.
 // save gets the group's project ids in their new order.
 window.VDSort = function (save) {
   var held = null;
@@ -39,6 +40,7 @@ window.VDSort = function (save) {
     was.group.style.minHeight = '';
     was.card.classList.remove('dragging');
     was.card.scrollIntoView({ block: 'nearest' });
+    swallowClick();
     var after = ids(was.group);
     if (after.join() !== was.before) save(after);
   }
@@ -59,6 +61,57 @@ window.VDSort = function (save) {
     window.addEventListener('pointercancel', drop);
   }
 
+  // Letting go of a card is not a click on it.
+  function swallowClick() {
+    var stop = function (event) { event.preventDefault(); event.stopPropagation(); };
+    window.addEventListener('click', stop, true);
+    setTimeout(function () { window.removeEventListener('click', stop, true); }, 50);
+  }
+
+  // The card itself, apart from its buttons and boxes. The project's name counts as the card.
+  var CONTROLS = 'button, input, select, textarea, label, summary, .editor, a:not(h3 a)';
+
+  // A finger that stays still picks the card up; one that moves is scrolling. A mouse picks it up
+  // by moving, so a slow click is still a click.
+  function holdToDrag(card) {
+    var pending = null;
+    function stop() {
+      if (!pending) return;
+      clearTimeout(pending.timer);
+      pending = null;
+      card.classList.remove('holding');
+      window.removeEventListener('pointermove', watch);
+      window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointercancel', stop);
+    }
+    function pick(y) {
+      stop();
+      lift({ clientY: y, button: 0, preventDefault: function () {} }, card);
+    }
+    function watch(event) {
+      var far = Math.abs(event.clientX - pending.x) + Math.abs(event.clientY - pending.y);
+      if (pending.finger) { if (far > 10) stop(); return; }
+      if (far > 6) { pick(event.clientY); move(event); }
+    }
+    card.addEventListener('pointerdown', function (event) {
+      stop();
+      if (held || event.button || event.isPrimary === false || event.target.closest(CONTROLS)) return;
+      var y = event.clientY;
+      pending = { x: event.clientX, y: y, finger: event.pointerType === 'touch' };
+      if (pending.finger) {
+        card.classList.add('holding');
+        pending.timer = setTimeout(function () { pick(y); }, 400);
+      }
+      window.addEventListener('pointermove', watch);
+      window.addEventListener('pointerup', stop);
+      window.addEventListener('pointercancel', stop);
+    });
+    card.addEventListener('touchmove', function (event) { if (held) event.preventDefault(); }, { passive: false });
+    card.addEventListener('contextmenu', function (event) { if (held || (pending && pending.finger)) event.preventDefault(); });
+    // The browser would otherwise drag the link or picture itself.
+    card.addEventListener('dragstart', function (event) { event.preventDefault(); });
+  }
+
   // The arrow keys do the same for a keyboard.
   function nudge(event, card) {
     var up = event.key === 'ArrowUp';
@@ -74,5 +127,6 @@ window.VDSort = function (save) {
   return function (grip, card) {
     grip.addEventListener('pointerdown', function (event) { lift(event, card); });
     grip.addEventListener('keydown', function (event) { nudge(event, card); });
+    holdToDrag(card);
   };
 };

@@ -372,8 +372,9 @@ button.ph:hover .dot { border-color: var(--ink); color: var(--ink); }
 /* While a card is held, a red edge draws in. A quick click never shows it. */
 .card { outline: 3px solid transparent; }
 .card.holding { outline-color: var(--red); transition: outline-color .35s .15s; }
-/* On touch screens, holding must not select the words or call up the phone's menu. */
-@media (pointer: coarse) { .card { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } .card input { -webkit-user-select: auto; user-select: auto; } }
+/* Cards are picked up and dragged, so that must not select the words or call up the phone's menu. */
+.card { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.card input { -webkit-user-select: auto; user-select: auto; }
 
 /* The calendar booking, offered above the email. */
 .booking { margin-bottom: 12px; }
