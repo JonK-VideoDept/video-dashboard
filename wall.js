@@ -73,8 +73,6 @@ window.VDWall = function (kit) {
   function paint(node, image) {
     if (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/]+=*$/.test(image)) {
       node.style.setProperty('--photo', 'url("' + image + '")');
-      // Saved photos are small, so the stylesheet softens them. Website pictures stay sharp.
-      if (node.classList) node.classList.add('saved');
     }
   }
 
@@ -103,11 +101,14 @@ window.VDWall = function (kit) {
     }).catch(function () { need.forEach(function (id) { delete asked[id]; }); });
   }
 
-  function photoButton(p, after, siteInput) {
-    var has = !!data().photos[p.id];
+  // The window behind the photo icon.
+  function photoChoice(p, after, siteInput) {
+    var box;
+    function close() { box.remove(); }
     var picker = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: function () {
       var file = this.files[0];
       if (!file) return;
+      close();
       kit.shrinkPhoto(file, function (image) {
         say('Saving photo');
         api('savePhoto', { projectId: p.id, image: image }).then(function () { return kit.refresh(); })
@@ -115,12 +116,22 @@ window.VDWall = function (kit) {
           .catch(function (error) { say(error.message, true); });
       });
     } });
-    return el('span', { class: 'swap' },
-      el('button', { type: 'button', 'aria-label': (has ? 'Change' : 'Add') + ' photo for ' + kit.nameOf(p), onclick: function () { picker.click(); } },
-        icon('photo'), has ? 'Photo' : 'Add photo'),
-      el('button', { type: 'button', 'aria-label': 'Pick a photo from the website of ' + p.client, onclick: function () { kit.findPhoto(p, after, siteInput); } },
-        'From website'),
+    box = el('dialog', { class: 'logo-window', 'aria-label': 'Photo for ' + kit.nameOf(p), onclose: close },
+      el('h2', { text: 'Project photo' }),
+      el('p', { class: 'note', text: kit.nameOf(p) }),
+      el('button', { type: 'button', class: 'primary', text: 'Upload a photo', onclick: function () { picker.click(); } }),
+      el('button', { type: 'button', text: 'Select from client website', onclick: function () { close(); kit.findPhoto(p, after, siteInput); } }),
+      el('button', { type: 'button', class: 'quiet', text: 'Cancel', onclick: close }),
       picker);
+    document.body.appendChild(box);
+    box.showModal();
+  }
+
+  function photoButton(p, after, siteInput) {
+    var label = (data().photos[p.id] ? 'Change' : 'Add') + ' photo for ' + kit.nameOf(p);
+    return el('span', { class: 'swap' },
+      el('button', { type: 'button', 'aria-label': label, title: label, onclick: function () { photoChoice(p, after, siteInput); } },
+        icon('photo')));
   }
 
   // ---------- Phase icons ----------
@@ -344,6 +355,7 @@ window.VDWall = function (kit) {
         else if (shown) shown.querySelector('.progress').replaceWith(stageBlock(now));
       }),
       el('div', { class: 'actions' },
+        el('button', { type: 'button', class: 'quiet', text: 'Archive', 'aria-label': 'Archive ' + kit.nameOf(p), onclick: function () { kit.archive(p, true); } }),
         el('button', { type: 'button', text: 'Check for updates', onclick: function () { kit.check(p); } }),
         el('a', { class: 'button', href: '#p/' + p.id, text: 'Open project' }),
         email && email.url ? kit.emailLink(email) : el('a', { class: 'button primary', href: '#p/' + p.id, text: 'Pick account' }))

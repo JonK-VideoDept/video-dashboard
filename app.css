@@ -121,6 +121,9 @@ h2 button { color: var(--ink); }
 .rows a { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) 130px; gap: 16px; padding: 12px 16px; text-decoration: none; }
 .rows a:hover strong { color: var(--red); }
 .rows span { color: var(--slate); font-size: 13px; overflow-wrap: anywhere; }
+/* Archived rows carry a Restore button beside the link. */
+.put-away li { display: flex; align-items: center; gap: 8px; padding-right: 10px; }
+.put-away a { flex: 1; min-width: 0; }
 
 .project { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 18px; }
 .panel { background: var(--white); padding: 18px; margin-bottom: 14px; }
@@ -186,19 +189,21 @@ svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
 .card { display: grid; grid-template-columns: 250px minmax(0, 1fr); background: var(--white); margin-bottom: 18px; box-shadow: 0 10px 24px rgba(26, 33, 37, .14); }
 .still { position: relative; min-height: 230px; background: var(--photo, var(--fallback, none)) center / cover, var(--ink); }
 .still.small { min-height: 170px; margin-bottom: 12px; }
-/* A light blur over saved photos hides their blocky pixels. Badges, buttons and text sit above it. */
-.still.saved::before, .hero.saved::before { content: ''; position: absolute; inset: 0; pointer-events: none; -webkit-backdrop-filter: blur(1.5px); backdrop-filter: blur(1.5px); }
-.hero.saved { position: relative; }
-.hero.saved > * { position: relative; }
-.hero.saved::before { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+/* A blur over every project picture, saved or stand-in. Badges, buttons and text sit above it. */
+.still::before, .hero::before { content: ''; position: absolute; inset: 0; pointer-events: none; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.hero { position: relative; }
+.hero > * { position: relative; }
+.hero::before { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .co { position: absolute; top: 0; left: 0; display: flex; align-items: center; gap: 7px; padding: 7px 12px 7px 10px; color: var(--white); font-weight: 700; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; }
 .co.vd { background: var(--red); }
 .co.c119 { background: var(--blue); }
 .co.none { background: var(--slate); }
 .co .dot { width: 13px; height: 13px; border-radius: 50%; background: var(--white); box-shadow: inset 0 0 0 3px var(--white), inset 0 0 0 5px var(--red); }
 .co b { background: var(--white); color: var(--blue); font-weight: 900; letter-spacing: 0; padding: 0 4px; border-radius: 3px; }
-.swap { position: absolute; right: 8px; bottom: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-.swap button { display: flex; align-items: center; gap: 6px; padding: 4px 9px; border: 0; background: rgba(26, 33, 37, .8); color: var(--white); }
+.swap { position: absolute; right: 8px; bottom: 8px; }
+.swap button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; background: rgba(26, 33, 37, .8); color: var(--white); }
+.swap button:hover { background: var(--red); }
+.swap svg { width: 20px; height: 20px; }
 .card .mark { position: absolute; left: 12px; bottom: 12px; width: 64px; height: 64px; padding: 4px; display: grid; place-items: center; border: 0; background: var(--white); color: var(--ink); overflow: hidden; }
 .mark img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .mark b { font-size: 19px; font-weight: 800; }

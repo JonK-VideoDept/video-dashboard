@@ -29,7 +29,7 @@
   };
 
   var mock = /[?&]mock=1/.test(location.search), CONFIG = window.VD_CONFIG;
-  var data = null, filter = { company: '', delivered: false }, findings = {};
+  var data = null, filter = { company: '', delivered: false, archived: false }, findings = {};
   var app = document.getElementById('app'), nav = document.getElementById('nav');
 
   // ---------- Small helpers ----------
@@ -70,7 +70,7 @@
 
   function dayCount(from, to) { return Math.round((Date.parse(to) - Date.parse(from)) / 86400000); }
   function shortDate(date) { return date ? MONTHS[+date.slice(5, 7) - 1] + ' ' + +date.slice(8) : ''; }
-  function everyone() { return data.projects.concat(data.prospects); }
+  function everyone() { return data.projects.concat(data.prospects, data.archived); }
   function find(id) { return everyone().filter(function (p) { return p.id === id; })[0]; }
   function nameOf(p) { return p.title || p.client; }
   function contactAge(p) {
@@ -113,14 +113,22 @@
 
   function complete(result) {
     result.deliverables = result.deliverables || [];
+    result.archived = result.archived || [];
     result.photos = result.photos || {};
     result.emails = result.emails || {};
     return result;
   }
 
+  // The demo keeps nothing on the device.
+  var logos = window.VDLogos(mock ? { getItem: function () { return null; }, setItem: function () {} } : localStorage);
+
+  function fetchAll() {
+    return api('getAll', logos.ask()).then(function (result) { return complete(logos.fill(result)); });
+  }
+
   function load() {
-    return api('getAll', {}).then(function (result) {
-      data = complete(result);
+    return fetchAll().then(function (result) {
+      data = result;
       nav.hidden = false;
       render();
     }).catch(function (error) {
@@ -141,8 +149,9 @@
 
   function forget() {
     Object.keys(localStorage).forEach(function (key) {
-      if (key === 'vd.session' || key.indexOf('vd.photo.') === 0) localStorage.removeItem(key);
+      if (key === 'vd.session' || key === 'vd.logos' || key.indexOf('vd.photo.') === 0) localStorage.removeItem(key);
     });
+    logos.drop();
   }
 
   var loader = app.querySelector('.loader');
@@ -248,7 +257,7 @@
     var shoots = wall.shoots(data.projects.filter(function (p) { return p.stage !== 'Delivered'; }))
       .filter(function (x) { return dayCount(data.today, x.date) <= 21; });
     var waiting = data.projects.filter(function (p) { return p.waiting && p.stage !== 'Delivered'; }).length;
-    var review = data.review.filter(function (r) { return find(r.projectId); });
+    var review = data.review.filter(function (r) { var p = find(r.projectId); return p && !p.archivedOn; });
 
     var when = new Date(data.today + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
     page('Today', when + ': ' + due.length + ' due, ' + shoots.length + (shoots.length === 1 ? ' shoot' : ' shoots') + ' ahead, ' + waiting + ' waiting on clients',
@@ -387,6 +396,12 @@
       el('button', { type: 'button', class: 'quiet', text: 'Dismiss', onclick: function () { delete findings[p.id]; render(); } }));
   }
 
+  // Archiving hides a project without deleting anything, so it needs no "are you sure".
+  function archive(p, away) {
+    change('saveProject', { id: p.id, archivedOn: away ? data.today : '' },
+      away ? 'Archived. Find it at the bottom of Projects.' : 'Restored');
+  }
+
   function redraw() { projects(); footer(); }
 
   function projects() {
@@ -394,6 +409,7 @@
     var shown = mine.filter(function (p) { return p.stage !== 'Delivered' && p.stage !== 'Hold'; });
     var held = mine.filter(function (p) { return p.stage === 'Hold'; });
     var delivered = mine.filter(function (p) { return p.stage === 'Delivered'; });
+    var archived = data.archived.filter(function (p) { return !filter.company || p.company === filter.company; });
 
     var choose = function (company, label) {
       return el('button', { type: 'button', 'aria-pressed': String(filter.company === company), text: label,
@@ -422,6 +438,15 @@
         filter.delivered ? el('ul', { class: 'rows' }, delivered.map(function (p) {
           return el('li', {}, el('a', { href: '#p/' + p.id }, el('strong', { text: nameOf(p) }),
             el('span', { text: p.statusNote }), el('span', { text: p.deliveredOn ? shortDate(p.deliveredOn) : '' })));
+        })) : null
+      ] : null,
+      archived.length ? [
+        el('h2', {}, el('button', { type: 'button', 'aria-expanded': String(filter.archived), text: (filter.archived ? 'Hide' : 'Show') + ' archived (' + archived.length + ')',
+          onclick: function () { filter.archived = !filter.archived; redraw(); } })),
+        filter.archived ? el('ul', { class: 'rows put-away' }, archived.map(function (p) {
+          return el('li', {}, el('a', { href: '#p/' + p.id }, el('strong', { text: nameOf(p) }),
+            el('span', { text: p.kind === 'prospect' ? 'Prospect' : p.stage }), el('span', { text: shortDate(p.archivedOn) })),
+            el('button', { type: 'button', text: 'Restore', 'aria-label': 'Restore ' + nameOf(p), onclick: function () { archive(p, false); } }));
         })) : null
       ] : null
     ));
@@ -637,9 +662,11 @@
 
     var link = /^https?:\/\//.test(p.link || '')
       ? el('p', {}, el('a', { class: 'button', href: p.link, target: '_blank', rel: 'noopener noreferrer', text: 'Open project link' })) : null;
+    var shelf = isNew ? null : el('p', {}, el('button', { type: 'button', text: p.archivedOn ? 'Restore from archive' : 'Archive project',
+      onclick: function () { archive(p, !p.archivedOn); } }));
     var sub = isNew ? '' : (COMPANY[p.company] || 'No company set') + ', ' + (p.stage || 'no stage') + (p.waiting ? ', waiting on client' : '');
     page(isNew ? (p.kind === 'prospect' ? 'New prospect' : 'New project') : nameOf(p), sub, [
-      progress, link,
+      progress, link, shelf,
       el('div', { class: 'project' }, details, isNew ? el('div', {}) : sendPanels(p, function (now) {
         // The form must hold the new stage, or Save changes would put the old one back.
         details.inputs.stage.value = now.stage;
@@ -687,10 +714,10 @@
   // ---------- Poster wall and project window ----------
 
   // Fresh data without redrawing, so nothing half-typed on the page is lost.
-  function refresh() { return api('getAll', {}).then(function (result) { data = complete(result); }); }
+  function refresh() { return fetchAll().then(function (result) { data = result; }); }
 
   var kit = {
-    el: el, say: say, api: api, change: change, refresh: refresh, mock: mock, data: function () { return data; },
+    el: el, say: say, api: api, change: change, archive: archive, refresh: refresh, mock: mock, data: function () { return data; },
     nameOf: nameOf, dayCount: dayCount, shortDate: shortDate, contactAge: contactAge, emailLink: emailLink,
     check: check, foundBox: foundBox, logoWindow: logoWindow, stages: ALL_STAGES,
     shrinkLogo: shrink, shrinkPhoto: shrinkPhoto,
