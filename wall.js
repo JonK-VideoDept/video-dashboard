@@ -71,7 +71,11 @@ window.VDWall = function (kit) {
 
   // Only data:image addresses from the script are ever used as a background.
   function paint(node, image) {
-    if (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/]+=*$/.test(image)) node.style.setProperty('--photo', 'url("' + image + '")');
+    if (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/]+=*$/.test(image)) {
+      node.style.setProperty('--photo', 'url("' + image + '")');
+      // Saved photos are small, so the stylesheet softens them. Website pictures stay sharp.
+      if (node.classList) node.classList.add('saved');
+    }
   }
 
   // The same project always gets the same picture.

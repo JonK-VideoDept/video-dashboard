@@ -81,7 +81,18 @@
 
   // ---------- Talking to the script ----------
 
+  // Photos arrive quietly behind the page. Everything else shows the loading icon if it drags.
+  var QUIET = ['getPhotos'];
+  var READS = ['getAll', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView'];
+
   function api(action, payload) {
+    var answer = ask(action, payload);
+    // The first load already has the icon in the middle of the page.
+    if (QUIET.indexOf(action) >= 0 || app.querySelector('.loader')) return answer;
+    return track(answer, READS.indexOf(action) >= 0 ? 'Loading' : 'Saving');
+  }
+
+  function ask(action, payload) {
     if (mock) {
       return window.mockCall(action, payload).catch(function (error) { throw new Error(ERRORS[error.message] || error.message); });
     }
@@ -135,6 +146,10 @@
   }
 
   var loader = app.querySelector('.loader');
+  var floating = loader.cloneNode(true);
+  floating.className = 'loader busy';
+  var track = window.VDBusy(floating, function () { return document.querySelector('dialog[open]') || document.body; },
+    { set: function (run, ms) { return setTimeout(run, ms); }, clear: function (timer) { clearTimeout(timer); } });
   function waiting() {
     loader.querySelector('p').textContent = 'Signing in';
     app.replaceChildren(loader);

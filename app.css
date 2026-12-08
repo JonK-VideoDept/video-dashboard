@@ -67,6 +67,11 @@ h2:first-child { margin-top: 0; }
 @keyframes dot { 0%, 33% { transform: scale(0); } 44% { transform: scale(1.12); } 50%, 83% { transform: scale(1); } 100% { transform: scale(0); } }
 @keyframes halo { 0%, 48% { transform: scale(1); opacity: 0; } 50% { opacity: .55; } 80%, 100% { transform: scale(1.4); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .loader circle { animation: none !important; } }
+/* The same icon, floating over the page while a save or reload is on its way. */
+.loader.busy { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 50; min-height: 0; gap: 12px; padding: 22px 28px; background: rgba(238, 238, 238, .94); color: var(--ink); box-shadow: 0 10px 30px rgba(0, 0, 0, .35); pointer-events: none; }
+.loader.busy svg { width: 72px; height: 72px; }
+/* Starts part way round, so the button is already drawn when it appears. */
+.loader.busy circle { animation-delay: -1.3s; }
 
 button, .button, select, input, textarea { font: inherit; color: inherit; }
 button, .button {
@@ -181,6 +186,11 @@ svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
 .card { display: grid; grid-template-columns: 250px minmax(0, 1fr); background: var(--white); margin-bottom: 18px; box-shadow: 0 10px 24px rgba(26, 33, 37, .14); }
 .still { position: relative; min-height: 230px; background: var(--photo, var(--fallback, none)) center / cover, var(--ink); }
 .still.small { min-height: 170px; margin-bottom: 12px; }
+/* A light blur over saved photos hides their blocky pixels. Badges, buttons and text sit above it. */
+.still.saved::before, .hero.saved::before { content: ''; position: absolute; inset: 0; pointer-events: none; -webkit-backdrop-filter: blur(1.5px); backdrop-filter: blur(1.5px); }
+.hero.saved { position: relative; }
+.hero.saved > * { position: relative; }
+.hero.saved::before { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 .co { position: absolute; top: 0; left: 0; display: flex; align-items: center; gap: 7px; padding: 7px 12px 7px 10px; color: var(--white); font-weight: 700; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; }
 .co.vd { background: var(--red); }
 .co.c119 { background: var(--blue); }
