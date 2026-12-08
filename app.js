@@ -131,7 +131,11 @@
     });
   }
 
-  function waiting() { app.replaceChildren(el('p', { class: 'loading', text: 'Signing in' })); }
+  var loader = app.querySelector('.loader');
+  function waiting() {
+    loader.querySelector('p').textContent = 'Signing in';
+    app.replaceChildren(loader);
+  }
 
   // Google draws its own button once its script has arrived.
   function googleButton(slot) {

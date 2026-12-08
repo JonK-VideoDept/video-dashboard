@@ -56,7 +56,17 @@ main { padding: 24px clamp(16px, 4vw, 48px) 60px; }
 h2 { margin: 28px 0 10px; font-size: 13px; font-weight: 600; color: var(--red); text-transform: uppercase; letter-spacing: 3px; }
 h2:first-child { margin-top: 0; }
 .empty { color: var(--slate); margin: 0; }
-.loading { padding: 40px clamp(16px, 4vw, 48px); }
+/* Loading: the record button draws its ring, the dot pops in and it pulses once. */
+.loader { min-height: 60vh; display: grid; place-content: center; justify-items: center; gap: 22px; }
+.loader svg { width: 132px; height: 132px; overflow: visible; }
+.loader .ring { fill: none; stroke: var(--red); stroke-width: 10; stroke-dasharray: 101 101; transform: rotate(-90deg); animation: ring 2.4s infinite ease-in-out; }
+.loader .dot { fill: var(--red); animation: dot 2.4s infinite ease-out; }
+.loader .halo { fill: none; stroke: var(--red); stroke-width: 4; opacity: 0; animation: halo 2.4s infinite ease-out; }
+.loader p { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 5px; text-transform: uppercase; }
+@keyframes ring { 0% { stroke-dashoffset: 101; } 37.5%, 83% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -101; } }
+@keyframes dot { 0%, 33% { transform: scale(0); } 44% { transform: scale(1.12); } 50%, 83% { transform: scale(1); } 100% { transform: scale(0); } }
+@keyframes halo { 0%, 48% { transform: scale(1); opacity: 0; } 50% { opacity: .55; } 80%, 100% { transform: scale(1.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .loader circle { animation: none !important; } }
 
 button, .button, select, input, textarea { font: inherit; color: inherit; }
 button, .button {
