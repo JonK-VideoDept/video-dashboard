@@ -1,0 +1,36 @@
+:root { --red: #CF232B; --ink: #1A2125; --paper: #EEEEEE; --white: #FFFFFF; --slate: #56636B; --gold: #FDBF4F; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; color: var(--paper); font: 15px/1.55 Poppins, system-ui, sans-serif;
+  background: var(--ink) url("https://videodept.com/wp-content/uploads/2022/10/DarkSpeckledBackdrop2-scaled.jpg") center top fixed;
+}
+main { max-width: 640px; margin: 0 auto; padding: 28px 16px 60px; }
+img { display: block; max-width: 220px; height: auto; }
+h1 { margin: 22px 0 16px; font-size: clamp(28px, 7vw, 40px); font-weight: 900; line-height: 1.05; text-transform: uppercase; }
+h2 { margin: 0 0 10px; color: var(--red); font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+button { font: inherit; cursor: pointer; border: 2px solid var(--ink); background: var(--white); color: var(--ink); }
+
+#kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#kinds button { display: grid; align-content: start; gap: 6px; padding: 18px; border-color: var(--paper); background: transparent; color: var(--paper); text-align: left; }
+#kinds button b { font-size: 18px; text-transform: uppercase; letter-spacing: 1px; }
+#kinds button span { font-size: 13px; }
+#kinds button[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: var(--white); }
+
+#notice { margin: 16px 0 0; padding: 12px 14px; background: var(--gold); color: var(--ink); font-weight: 500; }
+.sheet { margin-top: 16px; padding: 18px; background: var(--paper); color: var(--ink); }
+#days, #times { display: grid; grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); gap: 8px; margin-bottom: 18px; }
+#days button, #times button { padding: 10px 6px; font-weight: 600; font-size: 13px; }
+#days button[aria-pressed="true"], #times button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+#zone { margin: 0; color: var(--slate); font-size: 12px; }
+
+label { display: block; margin-bottom: 12px; color: var(--slate); font-size: 12px; font-weight: 500; }
+input, textarea { display: block; width: 100%; margin-top: 4px; padding: 10px; border: 2px solid var(--ink); background: var(--white); color: var(--ink); font: 16px/1.4 Poppins, system-ui, sans-serif; }
+.trap { position: absolute; left: -9999px; }
+#go, #done a { display: block; width: 100%; padding: 14px; border-color: var(--red); background: var(--red); color: var(--white); font-weight: 700; letter-spacing: 1px; text-align: center; text-transform: uppercase; text-decoration: none; }
+#go:disabled { opacity: .55; cursor: default; }
+#done .big { margin: 0 0 8px; font-size: 22px; font-weight: 800; line-height: 1.25; }
+#done a { margin-top: 14px; }
+
+@media (max-width: 480px) { #kinds { grid-template-columns: 1fr; } }

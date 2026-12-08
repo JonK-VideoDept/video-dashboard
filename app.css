@@ -383,6 +383,11 @@ button.ph:hover .dot { border-color: var(--ink); color: var(--ink); }
 .found-booking .tick { display: flex; align-items: center; gap: 8px; }
 .found-booking .tick input { width: auto; }
 
+/* Meetings booked online, and a warning if the booking page cannot see a calendar. */
+.meeting { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; margin-bottom: 8px; background: var(--white); border-left: 4px solid var(--blue); font-size: 13px; overflow-wrap: anywhere; }
+.meeting .said { color: var(--slate); white-space: pre-line; }
+.trouble { padding: 10px 14px; background: var(--gold); color: var(--ink); font-weight: 500; }
+
 /* Priority: drag a card by its grip. */
 .info { position: relative; }
 .info > div:first-child { padding-right: 38px; }

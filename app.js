@@ -119,6 +119,7 @@
     result.archived = result.archived || [];
     result.photos = result.photos || {};
     result.emails = result.emails || {};
+    result.bookings = result.bookings || [];
     return result;
   }
 
@@ -495,6 +496,7 @@
     ]), el('main', { class: view.get() === 'list' ? 'wall list' : 'wall' },
       el('div', { class: 'filters' }, choose('', 'All'), choose('VD', 'Video Dept.'), choose('C119', 'Company 119'),
         wall.viewSwitch(view.get(), function (next) { view.set(next); redraw(); })),
+      data.schedulerTrouble ? el('p', { class: 'trouble', role: 'alert', text: data.schedulerTrouble }) : null,
       shown.length ? null : el('p', { class: 'empty', text: 'No projects here.' }),
       group('1X projects', section('1X')),
       group('REC projects', section('REC')),
@@ -746,6 +748,7 @@
     }
     drawPhoto();
     return el('div', {},
+      meetingsPanel(p),
       el('section', { class: 'panel' }, el('h2', { text: 'Photo and deliverables' }), still, wall.deliverables(p, true, onMoved)),
       el('section', { class: 'panel' }, el('h2', { text: 'Email the client' }), bookingBox(p), picker, preview),
       el('section', { class: 'panel' }, el('h2', { text: 'ClickUp' }), clickupPanel(p, drawOpen), note),
@@ -753,6 +756,21 @@
         el('ul', { class: 'history' }, history.map(function (h) {
           return el('li', {}, el('time', { text: h.date }), el('span', { text: h.what }));
         }))) : null);
+  }
+
+  // Meetings clients booked on the booking page.
+  function meetingsPanel(p) {
+    var list = data.bookings.filter(function (b) { return b.projectId === p.id; })
+      .sort(function (a, b) { return a.start < b.start ? 1 : -1; });
+    if (!list.length) return null;
+    return el('section', { class: 'panel' }, el('h2', { text: 'Booked meetings' }), list.map(function (b) {
+      return el('div', { class: 'meeting' },
+        el('strong', { text: (b.type === 'kickoff' ? 'Kickoff' : 'Intro call') + ', ' + shortDate(b.date) + ' at ' + b.time }),
+        el('span', { text: b.name + ', ' + b.company + ', ' + b.email }),
+        b.note ? el('span', { class: 'said', text: b.note }) : null,
+        /^https:\/\/meet\.google\.com\//.test(b.meet)
+          ? el('a', { href: b.meet, target: '_blank', rel: 'noopener noreferrer', text: 'Join Google Meet' }) : null);
+    }));
   }
 
   function project(id, kind) {

@@ -32,6 +32,26 @@
   var tabs = {}, props = {}, cache = {}, session = '';
   var now = new Date();
   var day = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  // A pretend free/busy and event store for the booking page.
+  var booked = {};
+  window.Calendar = {
+    Freebusy: { query: function (request) {
+      var calendars = {};
+      var at = function (n, hour) { return window.addDays(day, n) + 'T' + hour + ':00:00Z'; };
+      request.items.forEach(function (item) {
+        calendars[item.id] = { busy: [2, 3, 6, 9].map(function (n) { return { start: at(n, 15), end: at(n, 18) }; }) };
+      });
+      return { calendars: calendars };
+    } },
+    Events: {
+      insert: function (event) {
+        var id = 'demo' + Object.keys(booked).length;
+        booked[id] = Object.assign({ status: 'confirmed' }, event);
+        return { id: id, hangoutLink: 'https://meet.google.com/demo-meet-link' };
+      },
+      get: function (calendarId, id) { return booked[id]; }
+    }
+  };
   window.SpreadsheetApp = { getActiveSpreadsheet: function () {
     return { getSheetByName: function (n) { return tabs[n] || null; }, insertSheet: function (n) { return (tabs[n] = sheet()); } };
   } };
@@ -162,7 +182,7 @@
     window.writeTab_('Review', [{ row: 8, projectId: willow.id, client: willow.client, reason: 'No company (Video Dept. or Company 119)' }]);
   }
 
-  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Website', 'Kickoff', 'Calendar'].reduce(function (chain, name) {
+  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Website', 'Kickoff', 'Calendar', 'Scheduler'].reduce(function (chain, name) {
     return chain.then(function () {
       return fetch('../src/' + name + '.gs').then(function (r) {
         if (!r.ok) throw new Error('Demo mode only works in the local preview.');
