@@ -4,10 +4,11 @@ window.VDWall = function (kit) {
   var el = kit.el, say = kit.say, api = kit.api, data = kit.data;
   // Stage, the word under its icon, the icon. The first SHARED happen once for the whole project.
   var PHASES = [['Kickoff', 'Kickoff', 'kickoff'], ['Script Writing', 'Script', 'script'], ['Scheduling Shoot', 'Schedule', 'schedule'],
-    ['Shoot Booked', 'Shoot', 'camera'], ['File Org', 'Files', 'files'], ['Edit', 'Edit', 'edit'], ['External Review', 'Review', 'review'],
+    ['Shoot Booked', 'Shoot', 'camera'], ['File Org', 'Files', 'files'], ['Edit', 'Edit', 'edit'],
+    ['Internal Review', 'Internal', 'team'], ['External Review', 'External', 'review'],
     ['Meta Campaign', 'Meta', 'meta'], ['Delivered', 'Delivered', 'delivered']];
   var SHARED = 5;
-  var BAR_COLORS = ['gold', 'gold', 'gold', 'blue', 'green', 'green', 'green', 'red', 'red'];
+  var BAR_COLORS = ['gold', 'gold', 'gold', 'blue', 'green', 'green', 'green', 'green', 'red', 'red'];
   var STOCK = 'https://videodept.com/wp-content/uploads/2025/08/VideoDept-BTS-1.jpg';
   // Crew, studio and gear shots from the website, for projects with no photo of their own.
   var STOCK_STILLS = ['2022/10/VidDept-3-1024x758.jpg', '2023/04/VideoDept-StudioFilming-Apr23-1024x683.webp',
@@ -27,6 +28,7 @@ window.VDWall = function (kit) {
     files: 'M3 5h6l2 3h10v12H3z',
     edit: 'M6 4a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5M6 15a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5M8 8l12 9M8 16l12-9',
     review: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
+    team: 'M9 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6M3 20c0-8 12-8 12 0M16 5.5a3 3 0 0 1 0 5.5M18 14.5c2 1 3 2.8 3 5.5',
     meta: 'M3 10v4h4l10 5V5L7 10zM20 9a4 4 0 0 1 0 6',
     delivered: 'M4 12l5 5L20 6',
     wide: 'M2 6h20v12H2zM10 9.5l5 2.5-5 2.5z',
