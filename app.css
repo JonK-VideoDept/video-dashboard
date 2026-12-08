@@ -97,19 +97,6 @@ select.small { width: auto; padding: 6px 8px; font-size: 12px; }
 .call .what a { color: var(--slate); }
 .actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-items: center; }
 
-/* The production timeline: where a job is between kickoff and delivery. */
-.track { display: flex; gap: 2px; }
-.timeline { position: relative; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; }
-.timeline .track { min-width: 760px; }
-.timeline button {
-  flex: 1; border: 0; border-top: 8px solid var(--line); background: var(--white); text-align: left;
-  padding: 8px 8px 10px; letter-spacing: .5px; text-transform: none; font-size: 12px; font-weight: 500; color: var(--ink);
-}
-.timeline button.past { border-top-color: var(--ink); }
-.timeline button.now { border-top-color: var(--red); font-weight: 600; }
-.timeline button.now::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--red); margin-right: 6px; }
-.timeline button:hover { background: var(--ink); color: var(--white); }
-
 .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
 .filters button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
 
@@ -276,9 +263,8 @@ button.chip { text-decoration: underline; }
 main.wall > * { max-width: 1100px; margin-left: auto; margin-right: auto; }
 
 /* Dark layout: what sits on gray reads in ink, what sits on the page reads light. */
-.card, .panel, .rows li, .call, .timeline button, .sheet-window, .logo-window { background: var(--gray); color: var(--ink); }
+.card, .panel, .rows li, .call, .sheet-window, .logo-window { background: var(--gray); color: var(--ink); }
 .card { box-shadow: 0 14px 30px rgba(0, 0, 0, .45); }
-.timeline button:hover { background: var(--ink); color: var(--white); }
 .deliver ul, .deliver .empty { background: rgba(255, 255, 255, .55); }
 .chip { background: var(--white); }
 .chip.warm { background: var(--gold); }
@@ -296,16 +282,14 @@ main .panel .empty, main .card .empty { color: var(--slate); }
 .phases { display: flex; align-items: flex-start; }
 .phases .ph { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--slate); font-size: 10px; font-weight: 400; letter-spacing: 0; text-transform: none; text-align: center; line-height: 1.2; }
 button.ph:hover { background: none; color: var(--ink); }
-.phases .dot, .timeline .dot { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 2px solid #A9AFB3; color: #6F777C; background: rgba(255, 255, 255, .6); }
-.phases .dot .i, .timeline .dot .i { width: 17px; height: 17px; }
+.phases .dot { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 2px solid #A9AFB3; color: #6F777C; background: rgba(255, 255, 255, .6); }
+.phases .dot .i { width: 17px; height: 17px; }
 button.ph:hover .dot { border-color: var(--ink); color: var(--ink); }
-.phases .done .dot, .timeline .past .dot { border-color: var(--green); background: var(--green); color: var(--white); }
+.phases .done .dot { border-color: var(--green); background: var(--green); color: var(--white); }
 .phases .now { color: var(--ink); font-weight: 700; }
-.phases .now .dot, .timeline .now .dot { border-color: var(--red); background: var(--red); color: var(--white); box-shadow: 0 0 0 4px rgba(207, 35, 43, .28); }
+.phases .now .dot { border-color: var(--red); background: var(--red); color: var(--white); box-shadow: 0 0 0 4px rgba(207, 35, 43, .28); }
 .deliver .phases .dot { width: 28px; height: 28px; }
 .deliver .phases .dot .i { width: 15px; height: 15px; }
-.timeline button { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.timeline button.now::before { display: none; }
 
 /* The project's progress: the angled color bars, with small phase icons under them. */
 .bars { display: flex; gap: 3px; padding: 0 4px; }
@@ -324,9 +308,10 @@ button.ph:hover .dot { border-color: var(--ink); color: var(--ink); }
 .bars .red { --c: var(--red); }
 .bars .gold.now .dot { color: var(--ink); }
 .call .bars { max-width: 420px; margin-top: 8px; }
-.timeline .dot { width: 22px; height: 22px; box-shadow: none; }
-.timeline .now .dot { box-shadow: 0 0 0 3px rgba(207, 35, 43, .28); }
-.timeline .dot .i { width: 13px; height: 13px; }
+/* The same bar on a project's own page. */
+.panel.progress { padding: 18px 16px 14px; }
+.panel.progress .stage { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; }
+.panel.progress .stage button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
 
 /* Client logos in charcoal and white (the filter is in index.html). */
 .card .mark img { filter: url(#charcoal); }

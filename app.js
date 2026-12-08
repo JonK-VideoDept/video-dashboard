@@ -603,15 +603,16 @@
     if (!p) return page('Not found', '', el('p', {}, el('a', { href: '#projects', text: 'Back to projects' })));
     var details = form(p, isNew);
 
+    // The same bar as the cards. Here a click only fills in the form, so unsaved typing is not lost.
     function drawTrack() {
-      var stage = details.inputs.stage.value, at = STAGE_LINE.indexOf(stage);
+      var stage = details.inputs.stage.value;
       var set = function (value) { details.inputs.stage.value = value; drawTrack(); say('Press Save changes to keep the new stage'); };
-      track.replaceChildren.apply(track, STAGE_LINE.map(function (name, i) {
-        return el('button', { type: 'button', class: i === at ? 'now' : i < at ? 'past' : '', 'aria-pressed': String(i === at), onclick: function () { set(name); } },
-          el('span', { class: 'dot' }, wall.icon(wall.phaseIcon(name))), name);
-      }).concat(el('button', { type: 'button', class: stage === 'Hold' ? 'now' : '', 'aria-pressed': String(stage === 'Hold'), text: 'Hold', onclick: function () { set('Hold'); } })));
+      progress.replaceChildren(wall.projectPhases({ id: p.id, stage: stage }, false, set),
+        el('div', { class: 'stage' },
+          el('b', { text: stage === 'Hold' ? 'On hold' : stage || 'No stage set' }),
+          el('button', { type: 'button', 'aria-pressed': String(stage === 'Hold'), text: 'Hold', onclick: function () { set('Hold'); } })));
     }
-    var track = el('div', { class: 'track' });
+    var progress = el('div', { class: 'panel progress' });
     details.inputs.stage.addEventListener('change', drawTrack);
     drawTrack();
 
@@ -619,7 +620,7 @@
       ? el('p', {}, el('a', { class: 'button', href: p.link, target: '_blank', rel: 'noopener noreferrer', text: 'Open project link' })) : null;
     var sub = isNew ? '' : (COMPANY[p.company] || 'No company set') + ', ' + (p.stage || 'no stage') + (p.waiting ? ', waiting on client' : '');
     page(isNew ? (p.kind === 'prospect' ? 'New prospect' : 'New project') : nameOf(p), sub, [
-      el('div', { class: 'timeline' }, track), link,
+      progress, link,
       el('div', { class: 'project' }, details, isNew ? el('div', {}) : sendPanels(p, function (now) {
         // The form must hold the new stage, or Save changes would put the old one back.
         details.inputs.stage.value = now.stage;
@@ -627,9 +628,6 @@
         drawTrack();
       }))
     ]);
-    // On a phone the timeline scrolls: start it at the current stage.
-    var current = track.querySelector('.now');
-    if (current) track.parentNode.scrollLeft = current.offsetLeft - 60;
   }
 
   // ---------- Routing ----------

@@ -132,16 +132,11 @@ window.VDWall = function (kit) {
       }));
   }
 
-  function phaseIcon(stage) {
-    var found = PHASES.filter(function (x) { return x[0] === stage; })[0];
-    return found ? found[2] : 'wait';
-  }
-
   function mine(p) { return data().deliverables.filter(function (d) { return d.projectId === p.id; }); }
 
   // The project's own progress: angled color bars, a small icon under each, the current one lit.
   // Delivered gets a bar only when there are no deliverables to mark it from.
-  function projectPhases(p, readonly) {
+  function projectPhases(p, readonly, pick) {
     var list = mine(p).length ? PHASES.slice(0, -1) : PHASES;
     var here = PHASES.map(function (x) { return x[0]; }).indexOf(p.stage);
     return el('div', { class: 'bars', role: readonly ? 'img' : 'group', 'aria-label': 'Project: ' + (p.stage || 'not started') },
@@ -150,7 +145,10 @@ window.VDWall = function (kit) {
         var inside = [el('i', { class: 'bar' }), el('span', { class: 'dot' }, icon(phase[2])), el('span', { class: 'name', text: phase[1] })];
         if (readonly) return el('span', { class: state, title: phase[0] }, inside);
         return el('button', { type: 'button', class: state, title: phase[0], 'aria-pressed': String(i === here),
-          'aria-label': 'Project: ' + phase[0], onclick: function () { if (i !== here) moveProject(p, phase[0]); } }, inside);
+          'aria-label': 'Project: ' + phase[0], onclick: function () {
+            if (i === here) return;
+            if (pick) pick(phase[0]); else moveProject(p, phase[0]);
+          } }, inside);
       }));
   }
 
@@ -382,5 +380,5 @@ window.VDWall = function (kit) {
 
   return { card: card, hero: hero, iconKey: iconKey, icon: icon, label: label, deliverables: deliverables,
     photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
-    projectPhases: projectPhases, phaseIcon: phaseIcon, confirmMove: confirmMove, shoots: shoots };
+    projectPhases: projectPhases, confirmMove: confirmMove, shoots: shoots };
 };
