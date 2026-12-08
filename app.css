@@ -387,6 +387,8 @@ button.ph:hover .dot { border-color: var(--ink); color: var(--ink); }
 .meeting { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; margin-bottom: 8px; background: var(--white); border-left: 4px solid var(--blue); font-size: 13px; overflow-wrap: anywhere; }
 .meeting .said { color: var(--slate); white-space: pre-line; }
 .trouble { padding: 10px 14px; background: var(--gold); color: var(--ink); font-weight: 500; }
+.transcript { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 6px 0; }
+.by-hand summary { cursor: pointer; font-weight: 500; padding: 6px 0; }
 
 /* Priority: drag a card by its grip. */
 .info { position: relative; }

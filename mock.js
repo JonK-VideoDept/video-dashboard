@@ -179,10 +179,13 @@
     brush.fillStyle = sky; brush.fillRect(0, 0, 480, 320);
     call('savePhoto', { projectId: idOf('Maple Ridge Bakery'), image: still.toDataURL('image/jpeg', 0.7) });
     var willow = window.readTab_('Projects').filter(function (p) { return p.client === 'Willow Arts Center'; })[0];
+    booked.past = { status: 'confirmed', attachments: [{ title: 'Kickoff - Transcript', fileUrl: 'https://docs.google.com/', mimeType: 'application/vnd.google-apps.document' }] };
+    window.writeTab_('Bookings', [{ id: 'Bdemo', projectId: idOf('Harbor Dental'), type: 'kickoff', start: ago(1) + 'T15:00:00.000Z', end: ago(1) + 'T15:45:00.000Z',
+      date: ago(1), time: '10:00 AM', name: 'Priya Shah', email: 'priya@example.com', company: 'Harbor Dental', eventId: 'past', meet: 'https://meet.google.com/demo-meet-link', madeOn: ago(6) }]);
     window.writeTab_('Review', [{ row: 8, projectId: willow.id, client: willow.client, reason: 'No company (Video Dept. or Company 119)' }]);
   }
 
-  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Website', 'Kickoff', 'Calendar', 'Scheduler'].reduce(function (chain, name) {
+  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Website', 'Kickoff', 'Calendar', 'Scheduler', 'Transcripts'].reduce(function (chain, name) {
     return chain.then(function () {
       return fetch('../src/' + name + '.gs').then(function (r) {
         if (!r.ok) throw new Error('Demo mode only works in the local preview.');
@@ -198,6 +201,9 @@
   window.mockCall = function (action, payload) {
     // The demo has no Google Drive, so it only pretends to make the document.
     if (action === 'makeKickoffDoc') return Promise.resolve({ url: 'https://docs.google.com/', shared: [], notShared: [] });
-    return ready.then(function () { return call(action, payload); });
+    return ready.then(function () {
+      window.transcriptDoc_ = function () { return 'https://docs.google.com/'; };
+      return call(action, payload);
+    });
   };
 })();

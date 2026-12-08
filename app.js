@@ -9,6 +9,8 @@
   var ERRORS = {
     TEMPLATE_CHANGED: 'The kickoff template could not be filled. Check its table still starts with Discussion Outline.',
     TOO_LONG: 'That answer is too long.',
+    BAD_TRANSCRIPT: 'Paste the transcript text, or a full link that starts with https://',
+    TRANSCRIPT_TOO_LONG: 'That is too long to paste. Put it in a Google Doc and paste the link.',
     NOT_ALLOWED: 'That Google account cannot open this dashboard. Use one of your two work accounts.',
     SIGN_IN_FAILED: 'Google could not confirm the sign-in. Try again.',
     SIGN_IN_AGAIN: 'Please sign in again.',
@@ -85,7 +87,7 @@
   // ---------- Talking to the script ----------
 
   // Photos arrive quietly behind the page. Everything else shows the loading icon if it drags.
-  var QUIET = ['getPhotos', 'saveKickoff', 'bookings']; // each shows its own waiting line
+  var QUIET = ['getPhotos', 'saveKickoff', 'bookings', 'findTranscripts']; // each shows its own waiting line
   var READS = ['getAll', 'getDraft', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView', 'getKickoff'];
 
   function api(action, payload) {
@@ -120,6 +122,7 @@
     result.photos = result.photos || {};
     result.emails = result.emails || {};
     result.bookings = result.bookings || [];
+    result.transcripts = result.transcripts || [];
     return result;
   }
 
@@ -139,8 +142,23 @@
       applied = mine;
       data = complete(logos.fill(result));
       stale = failed = false;
+      lookForTranscripts();
       return last.keep(data);
     });
+  }
+
+  // Once a visit: if a booked meeting is over with no transcript, ask the script to go and look.
+  var looked = false;
+  function lacking(b) {
+    return Date.parse(b.end) < Date.now() && !data.transcripts.some(function (t) { return t.bookingId === b.id; });
+  }
+  function lookForTranscripts() {
+    if (looked || !data.bookings.some(lacking)) return;
+    looked = true;
+    api('findTranscripts').then(function (result) {
+      // Found ones show on the next redraw, without wiping anything being typed.
+      if (result.found) return refresh().then(function () { say('Meeting transcript added'); if (redrawTranscripts) redrawTranscripts(); });
+    }).catch(function () {});
   }
 
   function notLoaded(error) {
@@ -749,6 +767,7 @@
     drawPhoto();
     return el('div', {},
       meetingsPanel(p),
+      transcriptsPanel(p),
       el('section', { class: 'panel' }, el('h2', { text: 'Photo and deliverables' }), still, wall.deliverables(p, true, onMoved)),
       el('section', { class: 'panel' }, el('h2', { text: 'Email the client' }), bookingBox(p), picker, preview),
       el('section', { class: 'panel' }, el('h2', { text: 'ClickUp' }), clickupPanel(p, drawOpen), note),
@@ -771,6 +790,44 @@
         /^https:\/\/meet\.google\.com\//.test(b.meet)
           ? el('a', { href: b.meet, target: '_blank', rel: 'noopener noreferrer', text: 'Join Google Meet' }) : null);
     }));
+  }
+
+  var TRANSCRIPT_SOURCES = { google: 'Google Meet transcript', fireflies: 'Fireflies transcript', link: 'Linked transcript', pasted: 'Pasted transcript' };
+  var redrawTranscripts = null; // redraws only this panel, so the form beside it keeps what was typed
+
+  function transcriptsPanel(p) {
+    var list = el('div', {});
+    var box = el('textarea', { rows: '6', 'aria-label': 'Transcript text or link', placeholder: 'Paste the transcript, or a link to it' });
+    var add = el('button', { type: 'button', text: 'Add transcript', onclick: function () {
+      send('addTranscript', { projectId: p.id, text: box.value }, 'Transcript added', function () { box.value = ''; byHand.open = false; });
+    } });
+    var byHand = el('details', { class: 'by-hand' }, el('summary', { text: 'Add one by hand' }), box, el('div', { class: 'actions' }, add));
+    function send(action, payload, done, then) {
+      say('Saving');
+      api(action, payload).then(refresh).then(function () {
+        if (then) then();
+        draw();
+        say(done);
+      }).catch(function (error) { say(error.message, true); });
+    }
+    function draw() {
+      var rows = data.transcripts.filter(function (t) { return t.projectId === p.id; })
+        .sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+      var missing = data.bookings.filter(function (b) { return b.projectId === p.id && lacking(b); });
+      list.replaceChildren.apply(list, rows.map(function (t) {
+        return el('div', { class: 'transcript' },
+          el('a', { href: /^https:\/\//.test(t.url) ? t.url : '#', target: '_blank', rel: 'noopener noreferrer',
+            text: (TRANSCRIPT_SOURCES[t.source] || 'Transcript') + ', ' + shortDate(t.date) }),
+          el('button', { type: 'button', class: 'quiet', text: 'Remove', onclick: function () {
+            if (window.confirm('Take this transcript off the project? The document itself is not deleted.')) send('removeTranscript', { id: t.id }, 'Removed');
+          } }));
+      }).concat(missing.map(function (b) {
+        return el('p', { class: 'note', text: 'No transcript yet for the ' + (b.type === 'kickoff' ? 'kickoff' : 'intro call') + ' on ' + shortDate(b.date) + '.' });
+      }), rows.length || missing.length ? [] : [el('p', { class: 'note', text: 'None yet.' })]));
+    }
+    redrawTranscripts = draw;
+    draw();
+    return el('section', { class: 'panel' }, el('h2', { text: 'Transcripts' }), list, byHand);
   }
 
   function project(id, kind) {
