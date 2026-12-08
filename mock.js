@@ -49,7 +49,9 @@
         booked[id] = Object.assign({ status: 'confirmed' }, event);
         return { id: id, hangoutLink: 'https://meet.google.com/demo-meet-link' };
       },
-      get: function (calendarId, id) { return booked[id]; }
+      get: function (calendarId, id) { return booked[id]; },
+      patch: function (change, calendarId, id) { Object.assign(booked[id] || {}, change); return { id: id }; },
+      remove: function (calendarId, id) { delete booked[id]; }
     }
   };
   window.SpreadsheetApp = { getActiveSpreadsheet: function () {
@@ -97,8 +99,20 @@
   };
   window.CalendarApp = {
     getCalendarById: function () { return null; },
-    getDefaultCalendar: function () { return { getEvents: function () { return [pretendBooking(), pretendCall]; } }; }
+    getDefaultCalendar: function () { return { getEvents: function () { return [pretendBooking(), pretendCall]; },
+      getEventsForDay: function () { return []; } }; }
   };
+  // A pretend Drive, enough for Start script: the "document" is only a link.
+  var made = 0;
+  var blank = { getParent: function () { return { getNumChildren: function () { return 0; } }; }, findText: function () { return null; } };
+  window.DriveApp = {
+    getFoldersByName: function () { return { hasNext: function () { return true; }, next: function () { return {}; } }; },
+    getFileById: function () { return { makeCopy: function () { var id = 'demo-script-' + (made += 1); return { getId: function () { return id; } }; } }; }
+  };
+  window.DocumentApp = { openById: function (id) {
+    return { getBody: function () { return blank; }, saveAndClose: function () {}, getUrl: function () { return 'https://docs.google.com/document/d/' + id + '/edit'; } };
+  } };
+  window.Drive = { Permissions: { create: function () {} } };
 
   function seed() {
     window.setup();
@@ -186,7 +200,7 @@
     window.writeTab_('Review', [{ row: 8, projectId: willow.id, client: willow.client, reason: 'No company (Video Dept. or Company 119)' }]);
   }
 
-  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Website', 'Kickoff', 'Calendar', 'Scheduler', 'Transcripts'].reduce(function (chain, name) {
+  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Website', 'Kickoff', 'Calendar', 'Scheduler', 'Transcripts', 'Shoots', 'Scripts'].reduce(function (chain, name) {
     return chain.then(function () {
       return fetch('../src/' + name + '.gs').then(function (r) {
         if (!r.ok) throw new Error('Demo mode only works in the local preview.');

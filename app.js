@@ -206,7 +206,7 @@
   function change(action, payload, done, then) {
     say('Saving');
     return api(action, payload).then(function (result) {
-      return load().then(function () { say(done); if (then) then(result); });
+      return load().then(function () { say(typeof done === 'function' ? done(result) : done); if (then) then(result); });
     }).catch(function (error) { say(error.message, true); });
   }
 
@@ -467,9 +467,14 @@
         var out = { id: p.id, shootOn: found.shootOn };
         if (found.stage) out.stage = found.stage;
         delete findings[p.id];
-        change('saveProject', out, 'Updated');
+        change('saveProject', out, savedText('Updated'));
       } }),
       el('button', { type: 'button', class: 'quiet', text: 'Dismiss', onclick: function () { delete findings[p.id]; render(); } }));
+  }
+
+  // A save that touched the calendar says what it did there.
+  function savedText(otherwise) {
+    return function (result) { return result.calendar ? wall.calendarText(result.calendar) : otherwise; };
   }
 
   // Archiving hides a project without deleting anything, so it needs no "are you sure".
@@ -506,7 +511,7 @@
     var group = function (title, list) {
       // Cards are dragged within their own group.
       if (!list.length) return null;
-      return el('div', { class: 'group' }, el('h2', { text: title }), view.get() === 'items' ? wall.workList(list) : list.map(wall.card));
+      return el('div', { class: 'group' }, el('h2', { text: title }), list.map(view.get() === 'items' ? wall.board : wall.card));
     };
     var section = function (name) { return shown.filter(function (p) { return (p.section || '') === name; }); };
     var grouped = section('1X').length + section('REC').length;
@@ -581,7 +586,7 @@
           out[key] = inputs[key].type === 'checkbox' ? inputs[key].checked : inputs[key].value;
         });
         if (!isNew && out.stage !== p.stage && !wall.confirmMove(p, out.stage)) return;
-        change('saveProject', out, isNew ? 'Added' : 'Saved', isNew ? function (made) { location.hash = '#p/' + made.id; } : null);
+        change('saveProject', out, savedText(isNew ? 'Added' : 'Saved'), isNew ? function (made) { location.hash = '#p/' + made.id; } : null);
       }
     },
       el('h2', { text: 'Details' }),
@@ -838,23 +843,26 @@
     if (!p) return page('Not found', '', el('p', {}, el('a', { href: '#projects', text: 'Back to projects' })));
     var details = form(p, isNew);
 
-    // The same bar as the cards. Here a click only fills in the form, so unsaved typing is not lost.
+    // With deliverables, the four project steps. Without, the full bar: a click only fills in the form,
+    // so unsaved typing is not lost.
     function drawTrack() {
       var stage = details.inputs.stage.value;
       var now = find(p.id) || p;
-      var marked = { id: p.id, stage: stage, revising: stage === now.stage && now.revising, internalRounds: now.internalRounds, externalRounds: now.externalRounds };
+      var marked = { id: p.id, stage: stage, shootOn: details.inputs.shootOn.value,
+        revising: stage === now.stage && now.revising, internalRounds: now.internalRounds, externalRounds: now.externalRounds };
+      var many = data.deliverables.some(function (d) { return d.projectId === p.id; });
       var set = function (value) { details.inputs.stage.value = value; typed = true; drawTrack(); say('Press Save changes to keep the new stage'); };
-      progress.replaceChildren(wall.projectPhases(marked, false, set),
+      progress.replaceChildren(many ? wall.projectSteps(marked) : wall.projectPhases(marked, false, set),
         el('div', { class: 'stage' },
           el('b', { text: wall.stageName(marked) }),
           // Only for the saved phase: a phase picked but not saved has nothing to mark yet.
-          !isNew && stage === now.stage ? wall.revisionButton(marked, stage, revise) : null,
+          !many && !isNew && stage === now.stage ? wall.verdict(marked, stage, function () { set(wall.approved(stage, marked)); }, revise) : null,
           el('button', { type: 'button', 'aria-pressed': String(stage === 'Hold'), text: 'Hold', onclick: function () { set('Hold'); } })));
     }
     var progress = el('div', { class: 'panel progress' });
     function revise(on) {
       api('setRevisions', { projectId: p.id, on: on }).then(refresh).then(function () {
-        say(on ? 'Marked for revisions' : 'New cut sent');
+        say(on ? 'Marked for changes' : 'New cut sent');
         // A full redraw would wipe unsaved typing, so then only the bar and the waiting box follow.
         if (!typed) return render();
         details.inputs.waiting.checked = !!find(p.id).waiting;
@@ -863,6 +871,7 @@
     }
     details.inputs.stage.addEventListener('change', drawTrack);
     drawTrack();
+    var shootWas = p.shootOn || '';
 
     var link = /^https?:\/\//.test(p.link || '')
       ? el('p', {}, el('a', { class: 'button', href: p.link, target: '_blank', rel: 'noopener noreferrer', text: 'Open project link' })) : null;
@@ -876,6 +885,8 @@
         details.inputs.stage.value = now.stage;
         details.inputs.deliveredOn.value = now.deliveredOn;
         details.inputs.waiting.checked = !!now.waiting;
+        // Only a date saved from a bar replaces what is in the box.
+        if ((now.shootOn || '') !== shootWas) details.inputs.shootOn.value = shootWas = now.shootOn || '';
         drawTrack();
       }, details.inputs.website))
     ], null, backTo(p.kind));
@@ -956,7 +967,7 @@
   var sheets = window.VDForm(kit);
   kit.find = find;
   kit.page = page;
-  kit.deliverables = function (p) { return wall.deliverables(p, true); };
+  kit.deliverables = function (p, onMoved) { return wall.deliverables(p, true, onMoved); };
   var kickoffs = window.VDKickoff(kit);
   window.addEventListener('online', function () { kickoffs.flushAll(); });
 

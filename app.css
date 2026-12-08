@@ -255,8 +255,8 @@ button.chip { text-decoration: underline; }
 .deliver .what em { font-style: normal; font-size: 11px; font-weight: 600; padding: 1px 6px; background: var(--gold); color: var(--ink); }
 .deliver .more { margin-left: auto; border: 0; padding: 2px 4px; font-size: 11px; text-decoration: underline; color: var(--slate); background: none; }
 .deliver .more:hover { color: var(--red); }
-.deliver .phases { flex: 0 1 290px; }
-.deliver .own .phases { flex-basis: 100%; }
+.deliver .bars, .deliver .pop, .deliver .verdict { flex-basis: 100%; }
+.deliver .what { flex-basis: 100%; }
 .deliver .opts { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding-top: 6px; font-size: 13px; }
 .deliver .opts label { display: flex; align-items: center; gap: 7px; cursor: pointer; white-space: nowrap; }
 .deliver .opts label.link { flex: 1 1 100%; cursor: text; }
@@ -347,8 +347,6 @@ button.ph:hover .dot { border-color: var(--ink); color: var(--ink); }
 .phases .done .dot { border-color: var(--green); background: var(--green); color: var(--white); }
 .phases .now { color: var(--ink); font-weight: 700; }
 .phases .now .dot { border-color: var(--red); background: var(--red); color: var(--white); box-shadow: 0 0 0 4px rgba(207, 35, 43, .28); }
-.deliver .phases .dot { width: 28px; height: 28px; }
-.deliver .phases .dot .i { width: 15px; height: 15px; }
 
 /* The project's progress: the angled color bars, with small phase icons under them. */
 .bars { display: flex; gap: 3px; padding: 0 4px; }
@@ -430,24 +428,59 @@ button.revise:hover, button.revise.on { background: var(--red); color: var(--whi
 .views button { display: flex; align-items: center; gap: 7px; }
 .views button + button { border-left: 0; }
 .views svg.i { width: 16px; height: 16px; }
-/* The deliverables view: what is to be made, where it stands, and whose it is. */
-.work-list { list-style: none; margin: 0 0 8px; padding: 0; }
-.work { margin-bottom: 6px; background: var(--paper); border-left: 6px solid #B8B8B8; }
-.work.vd { border-left-color: var(--red); }
-.work.c119 { border-left-color: var(--blue); }
-.work { display: flex; align-items: center; }
-.work > a:first-child { flex: 1; min-width: 0; }
-.work > .open-link { padding: 10px 14px; border-left: 1px solid rgba(26, 33, 37, .18); }
-.work a:not(.open-link) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 10px 14px; color: var(--ink); text-decoration: none; }
-.work a:hover strong { color: var(--red); }
-.work .what { display: flex; align-items: center; gap: 8px; font-size: 15px; overflow-wrap: anywhere; }
-.work .what svg.i { width: 16px; height: 16px; flex: none; }
-.work .whose { grid-column: 1; font-size: 12px; color: var(--slate); overflow-wrap: anywhere; }
-.work .at { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; text-align: right; }
-.work .at b { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
-.work .at b.rev { margin: 0; }
-.work .at em { font-style: normal; font-size: 12px; color: var(--slate); }
-@media (max-width: 560px) { .work a:not(.open-link) { grid-template-columns: minmax(0, 1fr); } .work .at { grid-column: 1; grid-row: auto; align-items: flex-start; text-align: left; margin-top: 4px; } }
+/* The deliverables board: a header for each project, then a photo card for each thing to be made. */
+.card.board { display: block; margin-bottom: 26px; background: none; box-shadow: none; }
+.board > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px; background: #DFE0E1; border-bottom: 3px solid var(--ink); }
+.board > header .grip { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; background: none; color: var(--slate); cursor: grab; touch-action: none; }
+.board > header .grip:hover { color: var(--red); }
+.board > header .grip svg { width: 22px; height: 22px; }
+.board .title { flex: 1 1 220px; min-width: 0; }
+.board .title h3 { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.2; text-transform: uppercase; overflow-wrap: anywhere; }
+.board .title h3 a { text-decoration: none; }
+.board .title h3 a:hover { color: var(--red); }
+.board .title span { display: block; font-size: 12px; color: var(--slate); white-space: pre-wrap; overflow-wrap: anywhere; }
+.board > header .phases { flex: 0 1 380px; }
+.board > header .phases .dot { width: 30px; height: 30px; }
+.board .do { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; }
+.board .do > * { padding: 5px 10px; font-size: 10px; }
+.board > .found { margin: 0; }
+.dcard { display: grid; grid-template-columns: 170px minmax(0, 1fr); margin-top: 4px; background: var(--gray); color: var(--ink); box-shadow: 0 8px 18px rgba(0, 0, 0, .4); }
+.dcard .still { min-height: 150px; }
+.dcard .co { font-size: 9px; padding: 5px 8px; letter-spacing: 1px; }
+.card .dcard .mark { width: 48px; height: 48px; left: 8px; bottom: 8px; }
+.dcard .swap button { width: 30px; height: 30px; }
+.dcard .swap svg { width: 16px; height: 16px; }
+.dcard .body { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 11px 14px; }
+.dcard .what { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.dcard .what em { font-style: normal; font-size: 11px; font-weight: 600; padding: 1px 6px; background: var(--gold); }
+.dcard button.more { display: inline-block; margin: 0 0 0 auto; padding: 2px 4px; border: 0; background: none; color: var(--slate); font-size: 11px; text-decoration: underline; }
+.dcard button.more:hover { color: var(--red); }
+.dcard .opts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; font-size: 13px; }
+.dcard .opts label { display: flex; align-items: center; gap: 7px; cursor: pointer; white-space: nowrap; }
+.dcard .opts label.link { flex: 1 1 100%; cursor: text; }
+.dcard .opts label.link input { flex: 1; min-width: 0; padding: 3px 6px; border: 2px solid var(--ink); }
+.dcard .opts input[type="checkbox"] { width: 17px; height: 17px; margin: 0; accent-color: var(--green); }
+.dcard .tail { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; }
+.dcard .tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.dcard .tools > * { padding: 5px 10px; font-size: 10px; }
+.board .under { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.board button.add { padding: 4px 10px; font-size: 10px; color: var(--paper); border-color: var(--paper); }
+.board button.add:hover { background: var(--paper); color: var(--ink); }
+.group.sorting .card.board { margin-bottom: 8px; }
+.group.sorting .card.board > :not(header), .group.sorting .board > header > :not(.grip):not(.title) { display: none; }
+.bars .seg.dated .name { font-weight: 700; color: var(--ink); white-space: nowrap; }
+.pop input:not([type="date"]) { flex: 1 1 220px; min-width: 0; }
+.pop .button, .pop button { padding: 5px 10px; font-size: 10px; }
+.verdict { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-size: 12px; font-weight: 600; color: var(--ink); }
+.verdict .thumb { display: grid; place-items: center; width: 40px; height: 36px; padding: 0; }
+.verdict .thumb svg.i { width: 19px; height: 19px; }
+.verdict .yes { border-color: var(--green); color: var(--green); }
+.verdict .yes:hover { background: var(--green); color: var(--white); }
+.verdict .no { border-color: var(--red); color: var(--red); }
+.verdict .no:hover { background: var(--red); color: var(--white); }
+svg.i.flip { transform: rotate(180deg); }
+.verdict.bad b { color: var(--red); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
+.verdict.bad button { padding: 5px 10px; font-size: 10px; }
 .group.sorting .card.dragging { outline-color: var(--red); box-shadow: 0 14px 34px rgba(207, 35, 43, .55); }
 
 /* Phone. Kept last so it wins over the card and window styles above. */
@@ -481,9 +514,7 @@ button.revise:hover, button.revise.on { background: var(--red); color: var(--whi
   .phases .name { display: none; }
   .bars .name { visibility: hidden; width: 0; display: flex; justify-content: center; white-space: nowrap; }
   .bars .now .name { visibility: visible; }
-  .deliver .phases .now .name { display: block; }
   .phases .dot { width: 28px; height: 28px; }
-  .deliver .phases { flex-basis: 100%; }
   .band.with-action { display: block; }
   .band-actions { margin-top: 16px; }
   .card { grid-template-columns: minmax(0, 1fr); }
@@ -499,4 +530,20 @@ button.revise:hover, button.revise.on { background: var(--red); color: var(--whi
   .drow .n + label + label { grid-column: 3; }
   .drow .n + label + label + label { grid-column: 2 / 4; }
   .drow .n ~ label.link { grid-column: 2 / 4; grid-row: auto; }
+}
+@media (max-width: 760px) {
+  .board > header { flex-wrap: wrap; gap: 8px; padding: 10px; }
+  .board > header .phases { flex: 1 1 100%; order: 3; }
+  .board > header .phases .name { display: block; }
+  .board .do { order: 4; flex: 1 1 100%; justify-content: flex-start; }
+  .dcard { grid-template-columns: 78px minmax(0, 1fr); }
+  .dcard .co, .dcard .swap { display: none; }
+  .card .dcard .mark { width: 40px; height: 40px; }
+  .dcard .body { padding: 10px; }
+}
+/* A narrow column (project page, small windows) has no room for every step name. Only the current one shows. */
+.deliver .bars, .dcard .bars { container-type: inline-size; }
+@container (max-width: 599px) {
+  .bars .name { visibility: hidden; width: 0; display: flex; justify-content: center; white-space: nowrap; }
+  .bars .now .name { visibility: visible; }
 }

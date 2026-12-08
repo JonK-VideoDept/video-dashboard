@@ -129,7 +129,10 @@ window.VDKickoff = function (kit) {
         q[2] ? el('p', { class: 'hint', text: q[2] }) : null,
         q[0] === 'mainContact' ? el('div', { class: 'kick-pair' }, card('contactName', 'Name'), card('emails', 'Email', 'email')) : null,
         answer,
-        q[0] === 'length' ? kit.deliverables(p) : null);
+        // A shoot date saved from a bar shows in the Dates box too.
+        q[0] === 'length' ? kit.deliverables(p, function (now) {
+          boxes.forEach(function (b) { if (b.field === 'shootOn') b.node.value = now.shootOn || ''; });
+        }) : null);
     });
     questions.splice(questions.length - 1, 0, el('section', { class: 'kick-q' },
       el('h2', { text: 'Dates' }),

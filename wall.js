@@ -4,7 +4,7 @@ window.VDWall = function (kit) {
   var el = kit.el, say = kit.say, api = kit.api, data = kit.data;
   // Stage, the word under its icon, the icon. The first SHARED happen once for the whole project.
   var PHASES = [['Kickoff', 'Kickoff', 'kickoff'], ['Script Writing', 'Script', 'script'], ['Scheduling Shoot', 'Schedule', 'schedule'],
-    ['Shoot Booked', 'Shoot', 'camera'], ['File Org', 'Files', 'files'], ['Edit', 'Edit', 'edit'],
+    ['Shoot Booked', 'Shoot', 'camera'], ['File Org', 'File Org', 'files'], ['Edit', 'Edit', 'edit'],
     ['Internal Review', 'Internal', 'team'], ['External Review', 'External', 'review'],
     ['Broadcast', 'Broadcast', 'broadcast'], ['Delivered', 'Delivered', 'delivered']];
   var SHARED = 5;
@@ -32,8 +32,8 @@ window.VDWall = function (kit) {
     broadcast: 'M3 8h18v12H3zM8 3l4 5 4-5',
     delivered: 'M4 12l5 5L20 6',
     grip: 'M5 8h14M5 12h14M5 16h14',
+    up: 'M3 11h4v9H3zM7 11l4-8c2 0 3 1.2 2.6 3.2L13 9h6.2c1.2 0 2 1.1 1.7 2.3l-1.8 7c-.2 1-1 1.7-2.1 1.7H7',
     rows: 'M4 6h2M9 6h11M4 12h2M9 12h11M4 18h2M9 18h11',
-    tiles: 'M4 4h16v7H4zM4 14h16v7H4z',
     wide: 'M2 6h20v12H2zM10 9.5l5 2.5-5 2.5z',
     tall: 'M7 2h10v20H7zM10.5 9.5l4 2.5-4 2.5z',
     square: 'M4 4h16v16H4zM10 9l5 3-5 3z',
@@ -138,20 +138,81 @@ window.VDWall = function (kit) {
         icon('photo')));
   }
 
-  // ---------- Phase icons ----------
+  // ---------- The rules of the board ----------
 
-  // One icon per phase: lit where it is, filled behind it, dim ahead. Without pick they only show.
-  function phaseRow(list, at, pick, subject, revising) {
-    var position = function (stage) { return PHASES.map(function (x) { return x[0]; }).indexOf(stage); };
-    var here = position(at);
-    return el('div', { class: 'phases', role: pick ? 'group' : 'img', 'aria-label': subject + ': ' + (at || 'not started') },
-      list.map(function (phase) {
-        var i = position(phase[0]);
-        var state = i === here ? 'now' + (revising ? ' revising' : '') : here >= 0 && i < here ? 'done' : '';
-        var inside = [el('span', { class: 'dot' }, icon(phase[2])), el('span', { class: 'name', text: phase[1] })];
-        if (!pick) return el('span', { class: 'ph ' + state, title: phase[0] }, inside);
-        return el('button', { type: 'button', class: 'ph ' + state, title: phase[0], 'aria-pressed': String(i === here),
-          'aria-label': subject + ': ' + phase[0], onclick: function () { if (i !== here) pick(phase[0]); } }, inside);
+  var STAGE_ORDER = PHASES.map(function (x) { return x[0]; });
+  function stageIndex(stage) { return STAGE_ORDER.indexOf(stage); }
+
+  // The project as a whole shows four steps. It is in Production once its booked shoot day arrives.
+  function projectStep(p, items) {
+    var airs = p.stage === 'Broadcast' || items.some(function (d) { return d.ad || d.at === 'Broadcast'; });
+    var i = stageIndex(p.stage), at = -1;
+    if (i >= stageIndex('Broadcast')) at = 3;
+    else if (i >= stageIndex('File Org')) at = 2;
+    else if (p.stage === 'Shoot Booked' && p.shootOn && p.shootOn <= data().today) at = 1;
+    else if (i >= 0) at = 0;
+    return { names: ['Preproduction', 'Production', 'Post-Production', airs ? 'Broadcast' : 'Delivered'], at: at };
+  }
+
+  // Where a thumbs up sends it.
+  function approved(stage, item) {
+    if (stage === 'Internal Review') return 'External Review';
+    return item.ad ? 'Broadcast' : 'Delivered';
+  }
+
+  function stageOf(p, d) { return d.at || (d.own ? '' : p.stage); }
+
+  // The steps before Edit happen once for the whole project, unless this one has its own schedule.
+  function stepSave(p, d, stage) {
+    return !d.own && stageIndex(stage) < stageIndex('Edit')
+      ? { action: 'saveProject', payload: { id: p.id, stage: stage } }
+      : { action: 'setDeliverable', payload: { id: d.id, stage: stage } };
+  }
+
+  // A new date moves the work up to Shoot, never back, and never lifts a hold.
+  function shootSave(p, d, date) {
+    var payload = { id: d.own ? d.id : p.id, shootOn: date };
+    if (date && p.stage !== 'Hold' && stageIndex(stageOf(p, d)) < stageIndex('Shoot Booked')) payload.stage = 'Shoot Booked';
+    return { action: d.own ? 'setDeliverable' : 'saveProject', payload: payload };
+  }
+
+  var CALENDAR_SAID = {
+    added: 'Shoot date saved and added to your Video Dept. calendar',
+    moved: 'Shoot date saved and moved on your calendar',
+    removed: 'Shoot date cleared and removed from your calendar',
+    there: 'Shoot date saved. Your calendar already has it.',
+    failed: 'Date saved, but the calendar could not be updated'
+  };
+  function calendarText(what) { return CALENDAR_SAID[what] || 'Shoot date saved'; }
+
+  var SCRIPT_KINDS = ['wide', 'tall', 'square'];
+  function hasScript(d) { return SCRIPT_KINDS.indexOf(d.kind) >= 0; }
+
+  // The deliverable's angled color bar. open: the step whose box is showing.
+  function deliverableBar(p, d, pick, open) {
+    var at = stageOf(p, d), here = stageIndex(at), shoot = d.own ? d.shootOn : p.shootOn;
+    var phases = PHASES.filter(function (x) { return x[0] !== 'Broadcast' || d.ad || at === 'Broadcast'; });
+    return el('div', { class: 'bars', role: 'group', 'aria-label': label(d) + ': ' + (at || 'not started') },
+      phases.map(function (phase) {
+        var i = stageIndex(phase[0]), dated = phase[0] === 'Shoot Booked' && shoot;
+        var text = dated ? 'Shoot ' + kit.shortDate(shoot) : phase[1];
+        var state = 'seg ' + BAR_COLORS[i] + (here >= 0 && i <= here ? ' on' : '') +
+          (i === here ? ' now' + (d.revising && inReview(at) ? ' revising' : '') : '') + (dated ? ' dated' : '');
+        return el('button', { type: 'button', class: state, title: phase[0], 'aria-pressed': String(i === here),
+          'aria-expanded': open === phase[0] ? 'true' : undefined, 'aria-label': label(d) + ': ' + (dated ? text : phase[0]),
+          onclick: function () { pick(phase[0]); } },
+          el('i', { class: 'bar' }), el('span', { class: 'dot' }, icon(phase[2])), el('span', { class: 'name', text: text }));
+      }));
+  }
+
+  // The four steps, as round icons. They follow the work, so there is nothing to tap.
+  function projectSteps(p) {
+    var step = projectStep(p, mine(p));
+    var icons = ['script', 'camera', 'edit', step.names[3] === 'Broadcast' ? 'broadcast' : 'delivered'];
+    return el('div', { class: 'phases four', role: 'img', 'aria-label': 'Project: ' + (p.stage === 'Hold' ? 'on hold' : step.names[step.at] || 'not started') },
+      step.names.map(function (name, i) {
+        var state = i === step.at ? 'now' : i < step.at ? 'done' : '';
+        return el('span', { class: 'ph ' + state }, el('span', { class: 'dot' }, icon(icons[i])), el('span', { class: 'name', text: name }));
       }));
   }
 
@@ -198,11 +259,22 @@ window.VDWall = function (kit) {
     return 'revisions' + (inReview(stage) && round ? ', round ' + round : '');
   }
 
-  // Shown in review: one tap to say notes came back, one to say the new cut went out.
-  function revisionButton(item, stage, send) {
+  // Shown in review: thumbs up moves it on, thumbs down means changes are needed.
+  function verdict(item, stage, up, send) {
     if (!inReview(stage)) return null;
-    return el('button', { type: 'button', class: 'revise' + (item.revising ? ' on' : ''),
-      text: item.revising ? 'New cut sent' : 'Revisions needed', onclick: function () { send(!item.revising); } });
+    if (item.revising) {
+      var said = revisionText(item, stage).replace('revisions', 'Needs changes');
+      return el('div', { class: 'verdict bad' }, el('b', { text: said }),
+        el('button', { type: 'button', class: 'primary', text: 'New cut sent', onclick: function () { send(false); } }));
+    }
+    var thumb = function (kind, words, drawing, run) {
+      return el('button', { type: 'button', class: 'thumb ' + kind, 'aria-label': words, title: words, onclick: run }, drawing);
+    };
+    var down = icon('up');
+    down.setAttribute('class', 'i flip');
+    return el('div', { class: 'verdict' }, el('span', { text: stage === 'Internal Review' ? 'Internal review' : 'Client review' }),
+      thumb('yes', 'Approved', icon('up'), up),
+      thumb('no', 'Needs changes', down, function () { send(true); }));
   }
 
   // The mark by the project's name, which the list view shows too.
@@ -217,11 +289,13 @@ window.VDWall = function (kit) {
     return (p.stage || 'No stage set') + (p.revising ? ': ' + revisionText(p, p.stage) : '');
   }
 
+  // With deliverables, each has its own bar below, so the project shows only its four steps.
   function stageBlock(p) {
-    return el('div', { class: 'progress' }, projectPhases(p),
+    var many = mine(p).length > 0;
+    return el('div', { class: 'progress' }, many ? projectSteps(p) : projectPhases(p),
       el('div', { class: 'stage' }, el('b', { text: stageName(p) }),
-        revisionButton(p, p.stage, function (on) {
-          kit.change('setRevisions', { projectId: p.id, on: on }, on ? 'Marked for revisions' : 'New cut sent');
+        many ? null : verdict(p, p.stage, function () { moveProject(p, approved(p.stage, p)); }, function (on) {
+          kit.change('setRevisions', { projectId: p.id, on: on }, on ? 'Marked for changes' : 'New cut sent');
         }),
         el('span', { text: p.statusNote })));
   }
@@ -233,15 +307,20 @@ window.VDWall = function (kit) {
     return [d.name + (d.quantity > 1 ? ' (x' + d.quantity + ')' : ''), d.length, d.shape].filter(Boolean).join(', ');
   }
 
-  var opened = {}, sent = {};
+  var opened = {}, popped = {}, shownDone = {}, sent = {};
 
   // A tap saves on its own, so the page does not reload under Jon's finger.
-  // onMoved runs when the project itself may have changed.
-  function deliverables(p, removable, onMoved) {
-    var box = el('div', { class: 'deliver' });
+  // onMoved runs when the project itself may have changed. board: photo cards instead of a list.
+  function deliverables(p, removable, onMoved, board) {
+    var box = el('div', { class: board ? 'dcards' : 'deliver' });
 
     function live() {
       return data().projects.concat(data().prospects).filter(function (x) { return x.id === p.id; })[0] || p;
+    }
+
+    function failed(error) {
+      say(error.message, true);
+      return kit.refresh().then(draw);
     }
 
     function save(d, changes, after, action, payload) {
@@ -251,78 +330,171 @@ window.VDWall = function (kit) {
         var project = Object.assign(live(), result.project);
         data().deliverables = data().deliverables.filter(function (x) { return x.projectId !== p.id; }).concat(result.deliverables);
         draw();
-        if (after) after(project);
+        if (after) after(project, result);
         else if (onMoved) onMoved(project);
-      }).catch(function (error) {
-        say(error.message, true);
-        return kit.refresh().then(draw);
-      });
+      }).catch(failed);
+    }
+
+    // For what changes the project itself, everything is read again.
+    function whole(action, payload, message) {
+      return api(action, payload).then(function (result) {
+        return kit.refresh().then(function () {
+          draw();
+          if (onMoved) onMoved(live());
+          if (message) say(message(result));
+        });
+      }).catch(failed);
     }
 
     function move(d, stage) {
+      var project = live(), step = stepSave(project, d, stage);
+      if (step.action === 'saveProject') {
+        var name = stage === 'Shoot Booked' ? 'Shoot' : stage;
+        if (project.stage === 'Hold' ? !window.confirm('Take this project off hold and move it to ' + name + '?')
+          : stageIndex(project.stage) >= stageIndex('Edit') ? !window.confirm('Move the whole project back to ' + name + '?')
+          : !confirmMove(project, stage)) return;
+        return whole(step.action, step.payload, function () { return 'Moved to ' + name; });
+      }
       var rest = mine(p).filter(function (x) { return x.id !== d.id; });
-      if (stage === 'Delivered' && live().stage !== 'Hold' && rest.every(function (x) { return x.at === 'Delivered'; })
+      if (stage === 'Delivered' && project.stage !== 'Hold' && rest.every(function (x) { return x.at === 'Delivered'; })
         && !window.confirm('That is the last one. Mark the whole project Delivered?')) return;
       d.at = d.stage = stage;
       draw();
       save(d, { stage: stage });
     }
 
-    // The wall is redrawn so the card's mark and waiting chip follow.
+    // The wall is redrawn so the waiting chip follows.
     function revise(d, on) {
-      save(d, null, function (project) { if (removable) { if (onMoved) onMoved(project); } else kit.redraw(); },
+      save(d, null, function (project) { if (removable || board) { if (onMoved) onMoved(project); } else kit.redraw(); },
         'setRevisions', { deliverableId: d.id, on: on });
+    }
+
+    function pop(d, which) {
+      popped[d.id] = popped[d.id] === which ? '' : which;
+      draw();
+    }
+
+    function tap(d, stage) {
+      if (stage === 'Shoot Booked' || (stage === 'Script Writing' && hasScript(d))) return pop(d, stage);
+      if (stage !== stageOf(live(), d)) move(d, stage);
+    }
+
+    function popButtons(d, stage, first) {
+      return [first,
+        stageOf(live(), d) === stage ? null : el('button', { type: 'button', text: 'Move here', onclick: function () { popped[d.id] = ''; move(d, stage); } }),
+        el('button', { type: 'button', class: 'quiet', text: 'Close', onclick: function () { pop(d, popped[d.id]); } })];
+    }
+
+    function shootBox(d) {
+      var project = live();
+      var input = el('input', { type: 'date', value: (d.own ? d.shootOn : project.shootOn) || '', 'aria-label': 'Shoot date for ' + label(d) });
+      var saveDate = el('button', { type: 'button', class: 'primary', text: 'Save date', onclick: function () {
+        var step = shootSave(live(), d, input.value);
+        popped[d.id] = '';
+        whole(step.action, step.payload, function (result) { return calendarText(result.calendar); });
+      } });
+      return el('div', { class: 'editor pop' }, el('span', { text: d.own ? 'Shoot date' : 'Shoot date for the project' }), input,
+        popButtons(d, 'Shoot Booked', saveDate));
+    }
+
+    function scriptBox(d) {
+      var paste = el('input', { value: d.scriptUrl || '', maxlength: 1000, inputmode: 'url', placeholder: 'Or paste a script link',
+        'aria-label': 'Script link for ' + label(d), onchange: function () { save(d, { scriptUrl: this.value }, function () {}); } });
+      var start = el('button', { type: 'button', class: 'primary', text: 'Start script', onclick: function () {
+        this.disabled = true;
+        say('Making the script');
+        // The doc is opened from its link: a window opened after waiting would be blocked.
+        api('makeScript', { deliverableId: d.id }).then(function (result) {
+          mine(p).filter(function (x) { return x.id === d.id; })[0].scriptUrl = result.url;
+          d.scriptUrl = result.url;
+          draw();
+          say('Script ready. Tap Open script.');
+        }).catch(failed);
+      } });
+      return el('div', { class: 'editor pop' },
+        popButtons(d, 'Script Writing', scriptLink(d, 'button primary') || start), paste);
     }
 
     function options(d) {
       var tick = function (text, on, change) {
         return el('label', {}, el('input', { type: 'checkbox', checked: on, onchange: function () { change(this.checked); } }), text);
       };
-      var date = el('input', { type: 'date', value: d.shootOn, 'aria-label': 'Shoot date for ' + label(d), onchange: function () {
-        // A new shoot date changes reminders and the banner, so everything is read again.
-        save(d, { shootOn: this.value }, function () { kit.refresh().then(kit.redraw); });
-      } });
       var link = el('input', { value: d.link || '', maxlength: 1000, inputmode: 'url', placeholder: 'https://', 'aria-label': 'Link for ' + label(d),
         onchange: function () { save(d, { link: this.value }); } });
       return el('div', { class: 'opts' },
         el('label', { class: 'link' }, 'Link', link),
         tick('Different schedule', d.own, function (on) { save(d, { own: on }); }),
         tick('Will be broadcast', d.ad, function (on) { save(d, { ad: on }); }),
-        d.own ? el('label', {}, 'Shoot date', date) : null,
-        removable ? el('button', { type: 'button', class: 'quiet', text: 'Remove', onclick: function () {
+        removable || board ? el('button', { type: 'button', class: 'quiet', text: 'Remove', onclick: function () {
           if (!window.confirm('Remove "' + label(d) + '"?')) return;
-          api('removeDeliverable', { id: d.id }).then(function () { return kit.refresh(); }).then(function () {
-            draw();
-            if (onMoved) onMoved(live());
-          }).catch(function (error) { say(error.message, true); });
+          whole('removeDeliverable', { id: d.id });
         } }) : null);
     }
 
+    function heading(d) {
+      return el('div', { class: 'what' }, icon(d.kind), el('span', { text: label(d) }),
+        d.own ? el('em', { text: 'Own schedule' }) : null,
+        board ? null : scriptLink(d, 'open-link'),
+        board ? null : openLink(d),
+        el('button', { type: 'button', class: 'more', 'aria-expanded': String(!!opened[d.id]), 'aria-label': 'Options for ' + label(d),
+          text: 'Options', onclick: function () { opened[d.id] = !opened[d.id]; draw(); } }));
+    }
+
+    // Bar, then whatever is open under it.
+    function work(d) {
+      var which = popped[d.id];
+      return [
+        deliverableBar(live(), d, function (stage) { tap(d, stage); }, which),
+        which === 'Shoot Booked' ? shootBox(d) : which === 'Script Writing' ? scriptBox(d) : null,
+        verdict(d, stageOf(live(), d), function () { move(d, approved(stageOf(live(), d), d)); }, function (on) { revise(d, on); })
+      ];
+    }
+
     function row(d) {
-      var phases = (d.own ? PHASES : PHASES.slice(SHARED)).filter(function (x) {
-        return x[0] !== 'Broadcast' || d.ad || d.at === 'Broadcast';
-      });
-      return el('li', { class: d.own ? 'own' : '' },
-        el('div', { class: 'what' }, icon(d.kind), el('span', { text: label(d) }),
-          d.own && d.shootOn ? el('em', { text: 'Shoot ' + kit.shortDate(d.shootOn) }) : null,
-          openLink(d),
-          el('button', { type: 'button', class: 'more', 'aria-expanded': String(!!opened[d.id]), 'aria-label': 'Options for ' + label(d),
-            text: 'Options', onclick: function () { opened[d.id] = !opened[d.id]; draw(); } })),
-        phaseRow(phases, d.at, function (stage) { move(d, stage); }, label(d), d.revising),
-        inReview(d.at) ? el('div', { class: 'revising-line' },
-          d.revising ? el('em', { text: revisionText(d, d.at) }) : null,
-          revisionButton(d, d.at, function (on) { revise(d, on); })) : null,
-        opened[d.id] ? options(d) : null);
+      return el('li', {}, heading(d), work(d), opened[d.id] ? options(d) : null);
+    }
+
+    function stillColumn() {
+      var project = live(), still = el('div', { class: 'still' });
+      showPhoto(still, p.id);
+      still.append(badge(project.company), photoButton(project, kit.redraw), mark(project));
+      return still;
+    }
+
+    function tile(d) {
+      var tools = el('div', { class: 'tools' },
+        hasScript(d) ? scriptLink(d, 'button') || el('button', { type: 'button', text: 'Start script', onclick: function () { pop(d, 'Script Writing'); } }) : null,
+        openLink(d, 'button'));
+      return el('article', { class: 'dcard' }, stillColumn(),
+        el('div', { class: 'body' }, heading(d), work(d), opened[d.id] ? options(d) : null,
+          el('div', { class: 'tail' }, chips(live()), tools)));
+    }
+
+    function add() {
+      return el('button', { type: 'button', class: board ? 'add' : '', text: 'Add deliverable', onclick: function () {
+        kit.addDeliverable(live(), function () { draw(); if (onMoved) onMoved(live()); });
+      } });
+    }
+
+    function drawBoard() {
+      var items = boardItems(p), none = !items.open.length && !items.done.length;
+      // A project with nothing listed stands in as its own card.
+      var alone = none ? el('article', { class: 'dcard' }, stillColumn(),
+        el('div', { class: 'body' }, stageBlock(live()), el('div', { class: 'tail' }, chips(live())))) : null;
+      var done = items.done.length ? el('button', { type: 'button', class: 'add', 'aria-expanded': String(!!shownDone[p.id]),
+        text: (shownDone[p.id] ? 'Hide ' : 'Show ') + items.done.length + ' delivered',
+        onclick: function () { shownDone[p.id] = !shownDone[p.id]; draw(); } }) : null;
+      var parts = [alone].concat(items.open.map(tile), shownDone[p.id] ? items.done.map(tile) : [], [el('div', { class: 'under' }, add(), done)]);
+      box.replaceChildren.apply(box, parts.filter(Boolean));
+      fetchPhotos();
     }
 
     function draw() {
+      if (board) return drawBoard();
       var list = mine(p);
       var done = list.filter(function (d) { return d.at === 'Delivered'; }).length;
       var head = el('div', { class: 'dhead' },
-        el('span', { text: 'Deliverables' + (list.length ? ' ' + done + ' of ' + list.length + ' delivered' : '') }),
-        el('button', { type: 'button', text: 'Add deliverable', onclick: function () {
-          kit.addDeliverable(p, function () { draw(); if (onMoved) onMoved(live()); });
-        } }));
+        el('span', { text: 'Deliverables' + (list.length ? ' ' + done + ' of ' + list.length + ' delivered' : '') }), add());
       box.replaceChildren(head, list.length ? el('ul', {}, list.map(row)) : el('p', { class: 'empty', text: 'No deliverables yet.' }));
     }
     draw();
@@ -418,7 +590,7 @@ window.VDWall = function (kit) {
     var age = p.lastContact ? Math.max(0, kit.dayCount(p.lastContact, today)) : null;
     var waited = p.waitingSince ? kit.dayCount(p.waitingSince, today) : 0;
     return el('div', { class: 'chips' },
-      el('button', { type: 'button', class: 'chip' + (shootDays !== null && shootDays >= 0 && shootDays <= 7 ? ' hot' : ''), onclick: editShoot,
+      !editShoot ? null : el('button', { type: 'button', class: 'chip' + (shootDays !== null && shootDays >= 0 && shootDays <= 7 ? ' hot' : ''), onclick: editShoot,
         'aria-label': 'Shoot date: ' + (p.shootOn || 'not set') + '. Change it' },
         icon('camera'), p.shootOn ? (shootDays < 0 ? 'Shot ' : 'Shoot ') + kit.shortDate(p.shootOn) : 'Set shoot date'),
       chip('mail', kit.contactAge(p), age > 30 ? 'hot' : age > 20 ? 'warm' : ''),
@@ -427,10 +599,11 @@ window.VDWall = function (kit) {
       leadChip(p.lead));
   }
 
-  // List or large cards, as in a file window. The list is the usual view; the choice stays on this device.
+  // List or the deliverables board. The list is the usual view; the choice stays on this device.
   function viewChoice(storage) {
     var now = 'list';
-    var known = function (view) { return view === 'cards' || view === 'items' ? view : 'list'; };
+    // Large cards were replaced by the board.
+    var known = function (view) { return view === 'cards' || view === 'items' ? 'items' : 'list'; };
     try { now = known(storage.getItem('vd.view')); } catch (e) { /* no store */ }
     return {
       get: function () { return now; },
@@ -446,48 +619,23 @@ window.VDWall = function (kit) {
       return el('button', { type: 'button', 'aria-pressed': String(now === view), onclick: function () { if (now !== view) pick(view); } },
         icon(drawing), text);
     };
-    return el('div', { class: 'views', role: 'group', 'aria-label': 'View' }, one('list', 'List', 'rows'), one('cards', 'Large', 'tiles'),
-      one('items', 'Deliverables', 'wide'));
+    return el('div', { class: 'views', role: 'group', 'aria-label': 'View' }, one('list', 'List', 'rows'), one('items', 'Deliverables', 'wide'));
   }
 
-  // The deliverables view: one row for each unfinished deliverable, in the order of the projects given.
-  // A project with none listed stands in as its own row. One on its own schedule shows only its own phase.
-  function workItems(projects, deliverables) {
-    var out = [];
-    projects.forEach(function (p) {
-      var all = deliverables.filter(function (d) { return d.projectId === p.id; });
-      if (!all.length) return out.push({ p: p, d: null, stage: p.stage });
-      all.forEach(function (d) {
-        if (d.at !== 'Delivered') out.push({ p: p, d: d, stage: d.at || (d.own ? '' : p.stage) });
-      });
-    });
-    return out;
+  function boardItems(p) {
+    var all = mine(p);
+    return {
+      open: all.filter(function (d) { return d.at !== 'Delivered'; }),
+      done: all.filter(function (d) { return d.at === 'Delivered'; })
+    };
   }
 
-  function openLink(d) {
-    if (!d || !/^https?:\/\//i.test(d.link || '')) return null;
-    return el('a', { class: 'open-link', href: d.link, target: '_blank', rel: 'noopener', 'aria-label': 'Open link for ' + label(d), text: 'Open link' });
+  function outside(url, text, kind, name) {
+    if (!/^https?:\/\//i.test(url || '')) return null;
+    return el('a', { class: kind || 'open-link', href: url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': text + ' for ' + name, text: text });
   }
-
-  function workRow(item) {
-    var p = item.p, d = item.d, name = kit.nameOf(p);
-    var revising = d ? d.revising : p.revising;
-    var shoot = d && d.own ? d.shootOn : p.shootOn;
-    var stage = p.stage === 'Hold' ? 'On hold' : item.stage || 'Not started';
-    var when = [shoot && shoot >= data().today ? 'Shoot ' + kit.shortDate(shoot) : '',
-      p.deadline ? 'Due ' + kit.shortDate(p.deadline) : '', p.waiting ? 'Waiting on client' : ''].filter(Boolean).join(', ');
-    return el('li', { class: 'work ' + (p.company === 'VD' ? 'vd' : p.company === 'C119' ? 'c119' : '') },
-      el('a', { href: '#p/' + p.id },
-        el('span', { class: 'what' }, d ? icon(d.kind) : null, el('strong', { text: d ? label(d) : name })),
-        el('span', { class: 'whose', text: d ? [p.client, name !== p.client ? name : ''].filter(Boolean).join(', ') : (p.client !== name ? p.client + ', ' : '') + 'no deliverables yet' }),
-        el('span', { class: 'at' }, el('b', { class: revising ? 'rev' : '', text: stage + (revising ? ': ' + revisionText(d || p, item.stage) : '') }),
-          when ? el('em', { text: when }) : null)),
-      openLink(d));
-  }
-
-  function workList(projects) {
-    return el('ul', { class: 'work-list' }, workItems(projects, data().deliverables).map(workRow));
-  }
+  function openLink(d, kind) { return outside(d.link, 'Open link', kind, label(d)); }
+  function scriptLink(d, kind) { return hasScript(d) ? outside(d.scriptUrl, 'Open script', kind, label(d)) : null; }
 
   // A row in the list opens on a tap. A large card has its own buttons, so it does not.
   function tapToOpen(node, compact, open) {
@@ -503,13 +651,12 @@ window.VDWall = function (kit) {
       var input = el('input', { type: 'date', value: p.shootOn, 'aria-label': 'Shoot date' });
       var box = el('div', { class: 'editor' }, el('span', { text: 'Shoot date' }), input,
         el('button', { type: 'button', class: 'primary', text: 'Save date', onclick: function () {
-          kit.change('saveProject', { id: p.id, shootOn: input.value }, 'Shoot date saved');
+          kit.change('saveProject', { id: p.id, shootOn: input.value }, function (result) { return calendarText(result.calendar); });
         } }),
         el('button', { type: 'button', class: 'quiet', text: 'Cancel', onclick: function () { box.remove(); } }));
       body.insertBefore(box, body.querySelector('.deliver'));
       input.focus();
     }
-    var email = data().emails[p.id];
     var name = kit.nameOf(p);
     [
       el('div', {},
@@ -532,9 +679,7 @@ window.VDWall = function (kit) {
         el('button', { type: 'button', class: 'quiet', text: 'Archive', 'aria-label': 'Archive ' + kit.nameOf(p), onclick: function () { kit.archive(p, true); } }),
         el('button', { type: 'button', text: 'Check for updates', onclick: function () { kit.check(p); } }),
         el('a', { class: 'button', href: '#p/' + p.id, text: 'Open project' }),
-        // Without a recipient the email would arrive blank, so the project page comes first.
-        !email || !email.url ? el('a', { class: 'button primary', href: '#p/' + p.id, text: 'Pick account' })
-          : p.emails ? kit.emailLink(email) : el('a', { class: 'button primary', href: '#p/' + p.id, text: 'Add client email' }))
+        emailButton(p))
     ].forEach(function (node) { if (node) body.appendChild(node); });
 
     var still = el('div', { class: 'still' });
@@ -543,11 +688,38 @@ window.VDWall = function (kit) {
     var whole = el('article', { class: 'card', id: 'card-' + p.id }, still, body);
     var open = function () { location.hash = '#p/' + p.id; };
     tapToOpen(whole, function () { return !!whole.closest('.wall.list') && !whole.querySelector('.found'); }, open);
-    var grip = el('button', { type: 'button', class: 'grip', title: 'Drag to change priority',
-      'aria-label': 'Move ' + name + '. Drag, or use the up and down arrow keys.' }, icon('grip'));
+    var grip = gripFor(name);
     body.appendChild(grip);
     kit.sortable(grip, whole);
     return whole;
+  }
+
+  // Without a recipient the email would arrive blank, so the project page comes first.
+  function emailButton(p) {
+    var email = data().emails[p.id];
+    if (!email || !email.url) return el('a', { class: 'button primary', href: '#p/' + p.id, text: 'Pick account' });
+    return p.emails ? kit.emailLink(email) : el('a', { class: 'button primary', href: '#p/' + p.id, text: 'Add client email' });
+  }
+
+  function gripFor(name) {
+    return el('button', { type: 'button', class: 'grip', title: 'Drag to change priority',
+      'aria-label': 'Move ' + name + '. Drag, or use the up and down arrow keys.' }, icon('grip'));
+  }
+
+  // The board: a header for each project, then a card for each deliverable.
+  function board(p) {
+    var name = kit.nameOf(p), grip = gripFor(name);
+    var items = boardItems(p), total = items.open.length + items.done.length;
+    var sub = [p.client !== name ? p.client : '', total ? items.done.length + ' of ' + total + ' delivered' : '', p.statusNote]
+      .filter(Boolean).join('  |  ');
+    var head = el('header', {}, grip,
+      el('div', { class: 'title' }, el('h3', {}, el('a', { href: '#p/' + p.id, text: name })), el('span', { text: sub })),
+      total ? projectSteps(p) : null,
+      el('div', { class: 'do' }, el('button', { type: 'button', text: 'Check for updates', onclick: function () { kit.check(p); } }), emailButton(p)));
+    var section = el('section', { class: 'card board', id: 'card-' + p.id }, head, kit.foundBox(p),
+      deliverables(p, false, function () { kit.redraw(); }, true));
+    kit.sortable(grip, section);
+    return section;
   }
 
   // ---------- Banner ----------
@@ -575,6 +747,8 @@ window.VDWall = function (kit) {
   }
 
   return { card: card, hero: hero, icon: icon, label: label, deliverables: deliverables,
-    tapToOpen: tapToOpen, viewChoice: viewChoice, viewSwitch: viewSwitch, workItems: workItems, workList: workList, leadChip: leadChip, leadPicker: leadPicker, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
-    projectPhases: projectPhases, revisionButton: revisionButton, stageName: stageName, confirmMove: confirmMove, shoots: shoots };
+    board: board, boardItems: boardItems, projectStep: projectStep, projectSteps: projectSteps, approved: approved, stepSave: stepSave,
+    shootSave: shootSave, calendarText: calendarText, deliverableBar: deliverableBar, verdict: verdict, moveProject: moveProject,
+    tapToOpen: tapToOpen, viewChoice: viewChoice, viewSwitch: viewSwitch, leadChip: leadChip, leadPicker: leadPicker, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
+    projectPhases: projectPhases, stageName: stageName, confirmMove: confirmMove, shoots: shoots };
 };
