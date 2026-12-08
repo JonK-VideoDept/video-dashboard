@@ -83,7 +83,7 @@
 
   // Photos arrive quietly behind the page. Everything else shows the loading icon if it drags.
   var QUIET = ['getPhotos'];
-  var READS = ['getAll', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView'];
+  var READS = ['getAll', 'getDraft', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView'];
 
   function api(action, payload) {
     var answer = ask(action, payload);
