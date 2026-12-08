@@ -354,6 +354,31 @@ window.VDWall = function (kit) {
       leadChip(p.lead));
   }
 
+  // Press and hold anywhere on a card that is not a control, and the project opens.
+  function holdToOpen(node, open) {
+    var timer = null, from = null, finger = false;
+    function stop() {
+      if (timer) clearTimeout(timer);
+      timer = from = null;
+      node.classList.remove('holding');
+    }
+    node.addEventListener('pointerdown', function (event) {
+      stop();
+      finger = false;
+      if (event.button || event.isPrimary === false || event.target.closest('a, button, input, select, textarea, label, summary, .editor')) return;
+      finger = event.pointerType === 'touch';
+      from = { x: event.clientX, y: event.clientY };
+      node.classList.add('holding');
+      timer = setTimeout(function () { stop(); open(); }, 500);
+    });
+    // Moving means scrolling or selecting text, not holding.
+    node.addEventListener('pointermove', function (event) {
+      if (from && Math.abs(event.clientX - from.x) + Math.abs(event.clientY - from.y) > 10) stop();
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (name) { node.addEventListener(name, stop); });
+    node.addEventListener('contextmenu', function (event) { if (finger) event.preventDefault(); });
+  }
+
   function card(p) {
     var body = el('div', { class: 'info' });
     function editShoot() {
@@ -392,7 +417,9 @@ window.VDWall = function (kit) {
     var still = el('div', { class: 'still' });
     showPhoto(still, p.id);
     still.append(badge(p.company), photoButton(p, kit.redraw), mark(p));
-    return el('article', { class: 'card', id: 'card-' + p.id }, still, body);
+    var whole = el('article', { class: 'card', id: 'card-' + p.id }, still, body);
+    holdToOpen(whole, function () { location.hash = '#p/' + p.id; });
+    return whole;
   }
 
   // ---------- Banner ----------
@@ -427,6 +454,6 @@ window.VDWall = function (kit) {
   }
 
   return { card: card, hero: hero, iconKey: iconKey, icon: icon, label: label, deliverables: deliverables,
-    leadChip: leadChip, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
+    holdToOpen: holdToOpen, leadChip: leadChip, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
     projectPhases: projectPhases, confirmMove: confirmMove, shoots: shoots };
 };
