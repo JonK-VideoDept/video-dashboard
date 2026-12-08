@@ -509,14 +509,7 @@ window.VDWall = function (kit) {
     return box;
   }
 
-  function iconKey() {
-    return el('div', { class: 'key' }, [['wide', 'Widescreen'], ['tall', 'Vertical'], ['square', 'Square'], ['photo', 'Photos'],
-      ['camera', 'Shoot'], ['mail', 'Last contact'], ['wait', 'Waiting on client'], ['due', 'Deadline']].map(function (k) {
-      return el('span', {}, icon(k[0]), k[1]);
-    }));
-  }
-
-  return { card: card, hero: hero, iconKey: iconKey, icon: icon, label: label, deliverables: deliverables,
+  return { card: card, hero: hero, icon: icon, label: label, deliverables: deliverables,
     holdToOpen: holdToOpen, tapToOpen: tapToOpen, viewChoice: viewChoice, viewSwitch: viewSwitch, leadChip: leadChip, leadPicker: leadPicker, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
     projectPhases: projectPhases, confirmMove: confirmMove, shoots: shoots };
 };

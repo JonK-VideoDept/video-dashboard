@@ -205,8 +205,6 @@ svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
 .hero p { margin: 0; text-transform: uppercase; letter-spacing: 3px; font-size: 12px; font-weight: 600; }
 .hero .when { color: var(--gold); }
 .hero .who { margin-top: 8px; }
-.key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 16px; font-size: 12px; color: var(--slate); }
-.key span { display: flex; align-items: center; gap: 6px; }
 
 .card { display: grid; grid-template-columns: 250px minmax(0, 1fr); background: var(--white); margin-bottom: 18px; box-shadow: 0 10px 24px rgba(26, 33, 37, .14); }
 .still { position: relative; min-height: 230px; background: var(--photo, var(--fallback, none)) center / cover, var(--ink); }
@@ -329,7 +327,7 @@ main.wall > * { max-width: 1100px; margin-left: auto; margin-right: auto; }
 main h2, main .empty { color: var(--gold); }
 main .panel h2 { color: var(--red); }
 main .panel .empty, main .card .empty { color: var(--slate); }
-.key, footer button.quiet { color: #C3CBD1; }
+footer button.quiet { color: #C3CBD1; }
 .filters button, main h2 button, main > p .button, .narrow > p .button { color: var(--paper); border-color: var(--paper); }
 .filters button:hover, .filters button[aria-pressed="true"], main h2 button:hover, main > p .button:hover, .narrow > p .button:hover { background: var(--paper); color: var(--ink); }
 #toast { border: 1px solid #6B757C; }

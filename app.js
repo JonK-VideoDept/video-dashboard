@@ -495,7 +495,6 @@
     ]), el('main', { class: view.get() === 'list' ? 'wall list' : 'wall' },
       el('div', { class: 'filters' }, choose('', 'All'), choose('VD', 'Video Dept.'), choose('C119', 'Company 119'),
         wall.viewSwitch(view.get(), function (next) { view.set(next); redraw(); })),
-      shown.length && view.get() === 'cards' ? wall.iconKey() : null,
       shown.length ? null : el('p', { class: 'empty', text: 'No projects here.' }),
       group('1X projects', section('1X')),
       group('REC projects', section('REC')),
