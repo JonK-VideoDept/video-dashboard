@@ -396,7 +396,13 @@ button.ph:hover .dot { border-color: var(--ink); color: var(--ink); }
    A card with updates to look at stays large in the list. */
 :is(.group.sorting .card, .wall.list .card:not(:has(.found))) { grid-template-columns: 76px minmax(0, 1fr); margin-bottom: 8px; }
 :is(.group.sorting .card, .wall.list .card:not(:has(.found))) .still { min-height: 0; }
-:is(.group.sorting .card, .wall.list .card:not(:has(.found))) :is(.still > *, .info > :not(:first-child):not(.grip)) { display: none; }
+:is(.group.sorting .card, .wall.list .card:not(:has(.found))) :is(.still > :not(.co), .info > :not(:first-child):not(.grip)) { display: none; }
+/* The company shows on a row as its tab, without the words, over a photo tinted its color. */
+:is(.group.sorting .card, .wall.list .card:not(:has(.found))) .co { z-index: 1; gap: 0; padding: 5px; font-size: 0; }
+:is(.group.sorting .card, .wall.list .card:not(:has(.found))) .co b { padding: 1px 3px; font-size: 10px; }
+:is(.group.sorting .card, .wall.list .card:not(:has(.found))) .co.none { display: none; }
+:is(.group.sorting .card, .wall.list .card:not(:has(.found))) .still:has(.co.vd)::after, :is(.group.sorting .card, .wall.list .card:not(:has(.found))) .still:has(.co.c119)::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--red); opacity: .5; }
+:is(.group.sorting .card, .wall.list .card:not(:has(.found))) .still:has(.co.c119)::after { background: var(--blue); }
 :is(.group.sorting .card, .wall.list .card:not(:has(.found))) .info { justify-content: center; padding-top: 10px; padding-bottom: 10px; }
 :is(.group.sorting .card, .wall.list .card:not(:has(.found))) .info h3 { font-size: 16px; }
 .wall.list .card:not(:has(.found)) { cursor: pointer; }
