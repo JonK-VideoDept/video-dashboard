@@ -9,6 +9,12 @@ window.VDWall = function (kit) {
   var SHARED = 5;
   var BAR_COLORS = ['gold', 'gold', 'gold', 'blue', 'green', 'green', 'green', 'red', 'red'];
   var STOCK = 'https://videodept.com/wp-content/uploads/2025/08/VideoDept-BTS-1.jpg';
+  // Crew, studio and gear shots from the website, for projects with no photo of their own.
+  var STOCK_STILLS = ['2022/10/VidDept-3-1024x758.jpg', '2023/04/VideoDept-StudioFilming-Apr23-1024x683.webp',
+    '2022/11/VideoDept-VideoProduction-Nov22-1-1024x683.jpg', '2025/11/VideoDept-FilmingUnboxingVideo-Nov25-1024x768.jpg',
+    '2022/11/VideoDept-HeroBG1-683x1024.jpg', '2023/04/VidDept-ClevelandVideoProductionSet-Apr23-1024x758.webp',
+    '2022/10/VidDept-2-1024x758.jpg', '2023/04/VideoDept-BehindTheCamera-Apr23-768x1024.webp',
+    '2022/11/VideoDept-CameraLense-Nov22-1024x576.webp', '2022/11/VideoDept-VideoProduction-Nov22-2-1024x683.webp'];
   var ICONS = {
     client: 'M4 21V5l8-2v18M12 8h8v13H4M7 8h2M7 12h2M7 16h2M15 12h2M15 16h2',
     camera: 'M3 7h12v10H3zM15 11l6-4v10l-6-4',
@@ -66,8 +72,15 @@ window.VDWall = function (kit) {
     if (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/]+=*$/.test(image)) node.style.setProperty('--photo', 'url("' + image + '")');
   }
 
+  // The same project always gets the same picture.
+  function stockStill(id) {
+    var sum = String(id).split('').reduce(function (total, letter) { return (total * 31 + letter.charCodeAt(0)) >>> 0; }, 0);
+    return 'https://videodept.com/wp-content/uploads/' + STOCK_STILLS[sum % STOCK_STILLS.length];
+  }
+
   function showPhoto(node, id) {
     node.setAttribute('data-photo', id);
+    if (!(data().photos || {})[id]) node.style.setProperty('--fallback', 'url("' + stockStill(id) + '")');
     paint(node, current(id));
   }
 
