@@ -460,7 +460,7 @@
   }
 
   // One numbered line of deliverables, whatever project each belongs to.
-  function priorityGroup(shown) {
+  function priorityGroup(shown, compact) {
     var seen = {};
     var cards = wall.priorityList(shown, data.priority).map(function (x, i) {
       // Anything found for a project is offered once, on its highest card.
@@ -468,10 +468,10 @@
       seen[x.p.id] = true;
       return wall.ranked(x, i + 1, first);
     });
-    return cards.length ? el('div', { class: 'group priority' }, cards) : null;
+    return cards.length ? el('div', { class: compact ? 'group priority compact' : 'group priority' }, cards) : null;
   }
 
-  // One page for both: Priority (or its list) ranks the deliverables, Projects shows each project's own.
+  // One page for both: Priority ranks the deliverables, as cards or slim rows; Projects shows each project's own.
   function projects() {
     var ranked = location.hash === '#priority';
     var shape = ranked ? view.get() : 'items';
@@ -488,19 +488,19 @@
     var group = function (title, list) {
       // Cards are dragged within their own group.
       if (!list.length) return null;
-      return el('div', { class: 'group' }, el('h2', { text: title }), list.map(shape === 'list' ? wall.card : wall.board));
+      return el('div', { class: 'group' }, el('h2', { text: title }), list.map(wall.board));
     };
     var section = function (name) { return shown.filter(function (p) { return (p.section || '') === name; }); };
     var grouped = section('1X').length + section('REC').length;
 
     app.replaceChildren(wall.hero(shown, [
       el('button', { type: 'button', text: 'Check ClickUp for new videos', onclick: function () { sheets.newFromClickup(); } })
-    ], ranked ? 'Priority' : 'Projects'), el('main', { class: shape === 'list' ? 'wall list' : 'wall' },
+    ], ranked ? 'Priority' : 'Projects'), el('main', { class: 'wall' },
       el('div', { class: 'filters' }, choose('', 'All'), choose('VD', 'Video Dept.'), choose('C119', 'Company 119'),
         ranked ? wall.viewSwitch(shape, function (next) { view.set(next); redraw(); }) : null),
       data.schedulerTrouble ? el('p', { class: 'trouble', role: 'alert', text: data.schedulerTrouble }) : null,
       shown.length ? null : el('p', { class: 'empty', text: 'No projects here.' }),
-      shape === 'priority' ? priorityGroup(shown) : [
+      ranked ? priorityGroup(shown, shape === 'list') : [
         group('1X projects', section('1X')),
         group('REC projects', section('REC')),
         group(grouped ? 'Other projects' : 'Active projects', section('')),

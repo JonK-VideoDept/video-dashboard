@@ -716,3 +716,42 @@ button.tile.big:hover { background: #A81B22; outline-color: var(--paper); }
   .wk-projects li { grid-template-columns: 1fr; gap: 2px; }
   .wk-projects li > span:not(:empty)::before, .wk-projects li > b:not(:empty)::before { content: attr(data-label) ': '; font-weight: 400; color: var(--slate); }
 }
+
+/* List view: the same priority cards, pressed into one slim row each. */
+.group.priority.compact .card.pri { grid-template-columns: 46px minmax(0, 1fr); margin-bottom: 3px; }
+.group.priority.compact .card.pri .number { width: 40px; height: 34px; font-size: 18px; }
+.group.priority.compact .card.pri .dcard { grid-template-columns: minmax(0, 1fr); }
+.group.priority.compact .card.pri :is(.still, .tail, .shoot-facts) { display: none; }
+.group.priority.compact .card.pri .body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px) 150px; align-content: center; align-items: center; gap: 2px 16px; padding: 6px 12px; }
+.group.priority.compact .card.pri .body > * { grid-column: 1 / -1; }
+.group.priority.compact .card.pri .body > .where { grid-area: 1 / 1; font-size: 14px; gap: 0 10px; }
+.group.priority.compact .card.pri .body > .where a { font-size: 12px; }
+.group.priority.compact .card.pri .body > .what { grid-area: 2 / 1; margin: 0; gap: 7px; font-size: 12px; }
+.group.priority.compact .card.pri .body > .bars { grid-area: 1 / 2 / span 2; }
+.group.priority.compact .card.pri .body > :is(.verdict, .shoot-wait, .shoot-next, div:not([class])) { grid-area: 1 / 3 / span 2; justify-self: end; align-self: center; }
+.group.priority.compact .card.pri .body:not(:has(> .what)) > .where { grid-row: 1 / span 2; }
+/* A project with nothing listed has one block for its bar and stage; its pieces join the same columns. */
+.group.priority.compact .card.pri :is(.progress, .stage) { display: contents; }
+.group.priority.compact .card.pri .stage > :is(b, span) { display: none; }
+.group.priority.compact .card.pri .progress > :is(.bars, .phases) { grid-area: 1 / 2 / span 2; }
+.group.priority.compact .card.pri .stage > .verdict { grid-area: 1 / 3 / span 2; justify-self: end; }
+.group.priority.compact .card.pri .verdict > span { display: none; }
+.group.priority.compact .card.pri .verdict.bad { flex-direction: column; align-items: flex-end; gap: 2px; }
+.group.priority.compact .card.pri .verdict.bad b { font-size: 9px; letter-spacing: 0; white-space: nowrap; }
+.group.priority.compact .card.pri .body :is(.shoot-next button, div:not([class]) > button, .verdict.bad button) { padding: 4px 8px; font-size: 9px; }
+.group.priority.compact .card.pri .verdict .thumb { width: 32px; height: 28px; }
+.group.priority.compact .card.pri .bars .bar { height: 10px; }
+.group.priority.compact .card.pri .bars .seg { gap: 3px; min-height: 28px; justify-content: flex-start; }
+.group.priority.compact .card.pri .bars .dot { display: none; }
+.group.priority.compact .card.pri .bars .name { visibility: hidden; width: 0; display: flex; justify-content: center; white-space: nowrap; }
+.group.priority.compact .card.pri .bars .now .name { visibility: visible; }
+@media (max-width: 760px) {
+  .group.priority.compact .card.pri { grid-template-columns: 38px minmax(0, 1fr); }
+  .group.priority.compact .card.pri .number { width: 36px; }
+  .group.priority.compact .card.pri .body { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .group.priority.compact .card.pri .body > .where { grid-area: 1 / 1; }
+  .group.priority.compact .card.pri .body > .what { grid-area: 2 / 1; }
+  .group.priority.compact .card.pri .body > .bars, .group.priority.compact .card.pri .progress > :is(.bars, .phases) { grid-area: 3 / 1; }
+  .group.priority.compact .card.pri .body > :is(.verdict, .shoot-wait, .shoot-next, div:not([class])), .group.priority.compact .card.pri .stage > .verdict { grid-area: 4 / 1; justify-self: start; }
+  .group.priority.compact .card.pri .verdict.bad { flex-direction: row; align-items: center; gap: 8px; }
+}

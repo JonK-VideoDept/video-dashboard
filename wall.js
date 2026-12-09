@@ -697,7 +697,7 @@ window.VDWall = function (kit) {
       leadChip(p.lead));
   }
 
-  // The priority page opens on Priority. List stays only for this visit.
+  // The priority page opens as cards. List view stays only for this visit.
   function viewChoice(storage) {
     var now = 'priority';
     var known = function (view) { return view === 'list' ? view : 'priority'; };
@@ -716,7 +716,7 @@ window.VDWall = function (kit) {
       return el('button', { type: 'button', 'aria-pressed': String(now === view), onclick: function () { if (now !== view) pick(view); } },
         icon(drawing), text);
     };
-    return el('div', { class: 'views', role: 'group', 'aria-label': 'View' }, one('priority', 'Priority', 'due'), one('list', 'List', 'rows'));
+    return el('div', { class: 'views', role: 'group', 'aria-label': 'View' }, one('priority', 'Card view', 'wide'), one('list', 'List view', 'rows'));
   }
 
   function boardItems(p) {
