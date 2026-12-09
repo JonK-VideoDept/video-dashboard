@@ -145,6 +145,18 @@
       var path = url.split('/api/v2')[1], body = {};
       if (/\/folder\?/.test(path)) body = { folders: [] };
       else if (/\/list\?/.test(path)) body = { lists: /90060220838/.test(path) ? [{ id: '1', name: 'Northfield Machine - Recruiting' }, { id: '2', name: 'Summit HVAC - Training' }] : [] };
+      else if (path === '/user') body = { user: { id: 1 } };
+      else if (/assignees/.test(path)) {
+        var work = function (id, name, list, listName, space) {
+          return { id: id, name: name, status: { status: 'ready' }, space: { id: space }, list: { id: list, name: listName }, folder: { hidden: true } };
+        };
+        body = { last_page: true, tasks: [
+          work('n1', 'Four recap social videos, up to 30 seconds', '1', 'Northfield Machine - Recruiting', '90060220838'),
+          work('n2', 'Welcome video, up to 2 minutes', '3', 'Harbor Dental - Welcome Video', '90080069654'),
+          work('n3', 'Adoption day overview video, up to 90 seconds', '4', 'Meadow Animal Shelter - Adoption Day - 2026-12', '90080069654'),
+          work('n4', 'Editing of 3 Vertical Social Media Videos', '4', 'Meadow Animal Shelter - Adoption Day - 2026-12', '90080069654')
+        ] };
+      }
       else if (/\/team\//.test(path)) body = { tasks: Object.keys(demoTasks).map(asTask), last_page: true };
       else {
         var id = path.split('/')[2];

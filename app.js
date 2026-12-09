@@ -89,7 +89,7 @@
 
   // Photos arrive quietly behind the page. Everything else shows the loading icon if it drags.
   var QUIET = ['getPhotos', 'saveKickoff', 'bookings', 'findTranscripts']; // each shows its own waiting line
-  var READS = ['getAll', 'getDraft', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView', 'clickupDeliverables', 'getKickoff'];
+  var READS = ['getAll', 'getDraft', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView', 'clickupDeliverables', 'clickupNewTasks', 'getKickoff'];
 
   function api(action, payload) {
     var answer = ask(action, payload);
@@ -542,7 +542,7 @@
     var grouped = section('1X').length + section('REC').length;
 
     app.replaceChildren(wall.hero(shown, [
-      el('button', { type: 'button', text: 'Check all for updates', onclick: function () { check(); } })
+      el('button', { type: 'button', text: 'Check ClickUp for new videos', onclick: function () { sheets.newFromClickup(); } })
     ]), el('main', { class: view.get() === 'list' ? 'wall list' : 'wall' },
       el('div', { class: 'filters' }, choose('', 'All'), choose('VD', 'Video Dept.'), choose('C119', 'Company 119'),
         wall.viewSwitch(view.get(), function (next) { view.set(next); redraw(); })),

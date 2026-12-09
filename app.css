@@ -579,6 +579,9 @@ svg.i.flip { transform: rotate(180deg); }
 .from-clickup label > span { display: flex; flex-direction: column; min-width: 0; }
 .from-clickup label b { font-size: 13px; }
 .from-clickup label span span { font-size: 11px; font-weight: 400; color: var(--slate); }
+.from-clickup section { width: 100%; display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 3px solid var(--ink); }
+.from-clickup h3 { margin: 0; font-size: 14px; }
+.from-clickup .forget { display: flex; flex-direction: row; align-items: center; gap: 10px; text-transform: none; letter-spacing: 0; font-size: 12px; cursor: pointer; }
 
 /* A narrow column (project page, small windows) has no room for every step name. Only the current one shows. */
 .deliver .bars, .dcard .bars { container-type: inline-size; }

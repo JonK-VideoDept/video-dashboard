@@ -107,6 +107,91 @@ window.VDForm = function (kit) {
     });
   }
 
+  function tickRow(t) {
+    var d = t.item;
+    var details = [d.quantity > 1 ? 'x' + d.quantity : '', d.length, d.shape].filter(Boolean).join(', ');
+    return el('li', {}, el('label', {}, t.box, icon(d.kind),
+      el('span', {}, el('b', { text: d.name + (details ? ' (' + details + ')' : '') }), el('span', { text: 'ClickUp: ' + t.from }))));
+  }
+
+  // Video tasks assigned to Jon that are not on the dashboard yet, across every project.
+  function newFromClickup() {
+    var body = el('div', { class: 'wide-field from-clickup' });
+    var groups = [];
+    var forget = el('input', { type: 'checkbox' });
+    windowFor('New from ClickUp', 'Add to dashboard', [body], function () {
+      var send = [], skip = [];
+      groups.forEach(function (g) {
+        var picked = g.ticks.filter(function (t) { return t.box.checked; });
+        g.ticks.forEach(function (t) { if (!t.box.checked && forget.checked) skip.push(t.taskId); });
+        if (!picked.length) return;
+        send.push({ key: g.key, projectId: g.where.value, client: g.client, title: g.title, company: g.company,
+          items: picked.map(function (t) { return Object.assign({ taskId: t.taskId }, t.item); }) });
+      });
+      if (!send.length && !skip.length) return Promise.reject(new Error('Tick at least one.'));
+      return api('clickupImport', { groups: send, skip: skip }).then(function (done) {
+        return kit.refresh().then(function () {
+          close();
+          kit.redraw();
+          var projects = done.projects ? ' and ' + done.projects + (done.projects === 1 ? ' new project' : ' new projects') : '';
+          say(done.added ? 'Added ' + done.added + (done.added === 1 ? ' deliverable' : ' deliverables') + projects : 'Saved');
+        });
+      });
+    });
+    var add = document.querySelector('dialog.sheet-window button[type=submit]');
+    add.disabled = true;
+
+    function line(text, kind) { return el('p', { class: kind || 'note', role: 'status', text: text }); }
+    function listed(projectId) {
+      return data().deliverables.filter(function (d) { return d.projectId === projectId; }).map(function (d) { return d.name; });
+    }
+
+    function section(g) {
+      var mine = data().projects.filter(function (p) { return !p.archivedOn; });
+      g.where = el('select', { 'aria-label': 'Where ' + g.name + ' goes' },
+        el('option', { value: '', text: 'New project: ' + (g.title === g.client ? g.client : g.client + ', ' + g.title) }),
+        mine.map(function (p) {
+          var name = kit.nameOf(p);
+          return el('option', { value: p.id, text: 'Add to: ' + (name === p.client ? name : p.client + ', ' + name) });
+        }));
+      g.where.value = g.projectId;
+      var has = el('p', { class: 'note' });
+      g.ticks = g.items.map(function (d) {
+        var item = { kind: d.kind, name: d.name, quantity: d.quantity, length: d.length, shape: d.shape, link: '' };
+        return { item: item, from: d.from, taskId: d.taskId, box: el('input', { type: 'checkbox' }) };
+      });
+      // A project that already lists work may have these under other names, so Jon ticks those himself.
+      function suggest() {
+        var names = g.where.value ? listed(g.where.value) : [];
+        has.textContent = names.length ? 'Already on it: ' + names.join(', ') : '';
+        has.hidden = !names.length;
+        g.ticks.forEach(function (t) {
+          t.box.checked = !names.length && !(g.ticks.length > 1 && /^video creation$/i.test(t.from));
+        });
+      }
+      g.where.addEventListener('change', suggest);
+      suggest();
+      return el('section', {}, el('h3', { text: g.name }), g.where, has, el('ul', {}, g.ticks.map(tickRow)));
+    }
+
+    function look() {
+      body.replaceChildren(line('Checking ClickUp'));
+      api('clickupNewTasks').then(function (found) {
+        groups = found.groups;
+        if (!groups.length) {
+          body.replaceChildren(line('Nothing new assigned to you in ClickUp.'));
+          return;
+        }
+        body.replaceChildren.apply(body, [line('Tick what you want on the dashboard.')].concat(groups.map(section),
+          el('label', { class: 'forget' }, forget, 'Don\u2019t show me the unticked ones again')));
+        add.disabled = false;
+      }).catch(function (error) {
+        body.replaceChildren(line(error.message, 'problem'), el('button', { type: 'button', text: 'Try again', onclick: look }));
+      });
+    }
+    look();
+  }
+
   // Reads the project's ClickUp tasks and adds the ones Jon leaves ticked. ClickUp is not changed.
   function fromClickup(p, after) {
     var body = el('div', { class: 'wide-field from-clickup' });
@@ -114,7 +199,8 @@ window.VDForm = function (kit) {
     windowFor('From ClickUp: ' + kit.nameOf(p), 'Add to checklist', [body], function () {
       var items = ticks.filter(function (t) { return t.box.checked; }).map(function (t) { return t.item; });
       if (!items.length) return Promise.reject(new Error('Tick at least one.'));
-      return api('addDeliverables', { projectId: p.id, items: items }).then(function () { return kit.refresh(); })
+      var tasks = ticks.filter(function (t) { return t.box.checked; }).map(function (t) { return t.taskId; });
+      return api('addDeliverables', { projectId: p.id, items: items, clickupTasks: tasks }).then(function () { return kit.refresh(); })
         .then(function () { close(); after(); say('Added'); });
     });
     var add = document.querySelector('dialog.sheet-window button[type=submit]');
@@ -138,15 +224,10 @@ window.VDForm = function (kit) {
           var item = { kind: d.kind, name: d.name, quantity: d.quantity, length: d.length, shape: d.shape, link: '' };
           // The standard "Video Creation" task says nothing more once the videos have tasks of their own.
           var spare = (found.items.length > 1 || found.already > 0) && /^video creation$/i.test(d.from);
-          return { item: item, from: d.from, box: el('input', { type: 'checkbox', checked: !spare }) };
+          return { item: item, from: d.from, taskId: d.taskId, box: el('input', { type: 'checkbox', checked: !spare }) };
         });
         body.replaceChildren(line(('Untick anything you do not want. ' + already).trim()),
-          el('ul', {}, ticks.map(function (t) {
-            var d = t.item;
-            var details = [d.quantity > 1 ? 'x' + d.quantity : '', d.length, d.shape].filter(Boolean).join(', ');
-            return el('li', {}, el('label', {}, t.box, icon(d.kind),
-              el('span', {}, el('b', { text: d.name + (details ? ' (' + details + ')' : '') }), el('span', { text: 'ClickUp: ' + t.from }))));
-          })));
+          el('ul', {}, ticks.map(tickRow)));
         add.disabled = false;
       }).catch(function (error) { fail(error, look); });
     }
@@ -392,5 +473,5 @@ window.VDForm = function (kit) {
     });
   }
 
-  return { chooseNew: chooseNew, newProject: newProject, addDeliverable: addDeliverable, fromClickup: fromClickup, findPhoto: findPhoto, close: close };
+  return { chooseNew: chooseNew, newProject: newProject, addDeliverable: addDeliverable, fromClickup: fromClickup, newFromClickup: newFromClickup, findPhoto: findPhoto, close: close };
 };
