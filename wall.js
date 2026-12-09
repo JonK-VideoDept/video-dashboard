@@ -540,7 +540,8 @@ window.VDWall = function (kit) {
         hasScript(d) ? scriptLink(d, 'button') || el('button', { type: 'button', text: 'Start script', onclick: function () { pop(d, 'Script Writing'); } }) : null,
         openLink(d, 'button'));
       return el('article', { class: d.kind === 'shoot' ? 'dcard shoot' : 'dcard' }, stillColumn(),
-        el('div', { class: 'body' }, heading(d), only === undefined ? null : where(), work(d), opened[d.id] ? options(d) : null,
+        // In the priority list the client and project lead, with the deliverable under them.
+        el('div', { class: 'body' }, only === undefined ? null : where(), heading(d), work(d), opened[d.id] ? options(d) : null,
           el('div', { class: 'tail' }, chips(live()), tools)));
     }
 
