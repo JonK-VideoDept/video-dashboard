@@ -622,11 +622,11 @@ window.VDWall = function (kit) {
       leadChip(p.lead));
   }
 
-  // List or the deliverables board. The list is the usual view; the choice stays on this device.
+  // The dashboard opens on Priority. Another view stays only for this visit.
   function viewChoice(storage) {
-    var now = 'list';
+    var now = 'priority';
     // Large cards were replaced by the board.
-    var known = function (view) { return view === 'cards' || view === 'items' ? 'items' : view === 'priority' ? view : 'list'; };
+    var known = function (view) { return view === 'cards' || view === 'items' ? 'items' : view === 'list' ? view : 'priority'; };
     try { now = known(storage.getItem('vd.view')); } catch (e) { /* no store */ }
     return {
       get: function () { return now; },

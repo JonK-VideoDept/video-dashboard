@@ -988,7 +988,7 @@
     }
   };
   var wall = window.VDWall(kit);
-  var view = wall.viewChoice(mock ? sessionStorage : localStorage);
+  var view = wall.viewChoice(sessionStorage);
   kit.icon = wall.icon;
   kit.sortable = window.VDSort(saveOrder);
   kit.sortPriority = window.VDSort(savePriority);
