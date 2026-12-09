@@ -36,6 +36,8 @@
     NOTHING_TICKED: 'Tick at least one line first.',
     BAD_COSTING: 'Check the hours and costs. If the template changed, refresh and try again.',
     BAD_LENGTH: 'Pick 2 hours, half day or full day.',
+    BAD_HOURS: 'Type the hours as a number, such as 3 or 1.5.',
+    NO_CALENDAR: 'Your calendars could not be read, so there is no forecast right now.',
     UNKNOWN_ACTION: 'Your Google script is an older version. It needs the update before this works.'
   };
 
@@ -94,7 +96,7 @@
 
   // Photos arrive quietly behind the page. Everything else shows the loading icon if it drags.
   var QUIET = ['getPhotos', 'saveKickoff', 'bookings', 'findTranscripts']; // each shows its own waiting line
-  var READS = ['getAll', 'getDraft', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView', 'clickupDeliverables', 'clickupNewTasks', 'getKickoff', 'getCosting'];
+  var READS = ['getAll', 'getDraft', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView', 'clickupDeliverables', 'clickupNewTasks', 'getKickoff', 'getCosting', 'getWorkload'];
 
   function api(action, payload) {
     var answer = ask(action, payload);
@@ -276,7 +278,7 @@
 
   // The list a project was opened from, and how far down it was scrolled.
   var from = null;
-  var LISTS = { '': 'home', '#home': 'home', '#projects': 'projects', '#board': 'projects', '#today': 'today', '#prospects': 'prospects' };
+  var LISTS = { '': 'home', '#home': 'home', '#workload': 'workload', '#projects': 'projects', '#board': 'projects', '#today': 'today', '#prospects': 'prospects' };
 
   function backTo(kind) {
     var hash = from ? from.hash : kind === 'prospect' ? '#prospects' : '#projects';
@@ -942,6 +944,7 @@
     }
     if (view === 'home') home.show(app);
     else if (view === 'cost') costing.show();
+    else if (view === 'workload') workload.show();
     else if (view === 'today') today();
     else if (view === 'prospects') prospects();
     // The project form saves every field, so it is never filled from an old list.
@@ -1009,6 +1012,7 @@
   var home = window.VDHome(kit, wall, sheets);
   kit.shootLink = function (p) { home.shootWindow(p); };
   var costing = window.VDCost(kit);
+  var workload = window.VDWork(kit);
   window.addEventListener('online', function () { kickoffs.flushAll(); });
 
   // The icon at the top right brings in new data and any new version of the page.

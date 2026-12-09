@@ -459,8 +459,11 @@ window.VDWall = function (kit) {
       var link = el('input', { value: d.link || '', maxlength: 1000, inputmode: 'url', placeholder: 'https://', 'aria-label': 'Link for ' + label(d),
         onchange: function () { save(d, { link: this.value }); } });
       var shoot = d.kind === 'shoot';
+      var hours = shoot ? null : el('input', { type: 'number', min: 0, max: 500, step: 0.5, value: d.hours || '', placeholder: 'Usual',
+        'aria-label': 'Hours of work for ' + label(d), onchange: function () { save(d, { hours: this.value }); } });
       return el('div', { class: 'opts' },
         el('label', { class: 'link' }, 'Link', link),
+        shoot ? null : el('label', { class: 'hours' }, 'Hours of work', hours),
         shoot ? null : tick('Different schedule', d.own, function (on) { save(d, { own: on }); }),
         shoot ? null : tick('Will be broadcast', d.ad, function (on) { save(d, { ad: on }); }),
         removable || board ? el('button', { type: 'button', class: 'quiet', text: 'Remove', onclick: function () {

@@ -153,7 +153,8 @@ window.VDHome = function (kit, wall, sheets) {
         tile('Schedule a shoot', 'The client picks the time', 'camera', function () { shootWindow(); }),
         tile('Schedule a kickoff', 'Copy or email your link', 'kickoff', kickoffWindow),
         tile('Cost a project', 'Build it, then export the sheet', 'cost', function () { location.hash = '#cost'; }),
-        tile('Start a script', 'Pick a video', 'script', scriptWindow)),
+        tile('Start a script', 'Pick a video', 'script', scriptWindow),
+        tile('Workload', 'When your list will get done', 'schedule', function () { location.hash = '#workload'; })),
       list.length ? el('section', { class: 'next-up' }, el('h2', { text: 'Top of your list' }),
         el('ol', { class: 'rows' }, list.slice(0, 3).map(function (x, i) {
           return el('li', {}, el('a', { href: '#p/' + x.p.id }, el('i', { text: String(i + 1) }),
