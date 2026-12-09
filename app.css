@@ -567,6 +567,19 @@ svg.i.flip { transform: rotate(180deg); }
   .card.pri .still { display: none; }
 }
 
+/* Deliverables found in ClickUp, ticked before they are added. */
+.dhead .adds { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.card.pri .tools { flex-wrap: wrap; }
+.from-clickup { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.from-clickup select { width: 100%; }
+.from-clickup ul { width: 100%; margin: 0; padding: 0; list-style: none; }
+.from-clickup li label { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #DFE0E1; text-transform: none; letter-spacing: 0; cursor: pointer; }
+.from-clickup input[type="checkbox"] { width: 18px; height: 18px; flex: none; margin: 0; }
+.from-clickup svg { width: 18px; height: 18px; flex: none; }
+.from-clickup label > span { display: flex; flex-direction: column; min-width: 0; }
+.from-clickup label b { font-size: 13px; }
+.from-clickup label span span { font-size: 11px; font-weight: 400; color: var(--slate); }
+
 /* A narrow column (project page, small windows) has no room for every step name. Only the current one shows. */
 .deliver .bars, .dcard .bars { container-type: inline-size; }
 @container (max-width: 599px) {

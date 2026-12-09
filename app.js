@@ -89,7 +89,7 @@
 
   // Photos arrive quietly behind the page. Everything else shows the loading icon if it drags.
   var QUIET = ['getPhotos', 'saveKickoff', 'bookings', 'findTranscripts']; // each shows its own waiting line
-  var READS = ['getAll', 'getDraft', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView', 'getKickoff'];
+  var READS = ['getAll', 'getDraft', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView', 'clickupDeliverables', 'getKickoff'];
 
   function api(action, payload) {
     var answer = ask(action, payload);
@@ -978,6 +978,7 @@
     shrinkLogo: shrink, shrinkPhoto: shrinkPhoto,
     redraw: function () { render(); },
     addDeliverable: function (p, after) { sheets.addDeliverable(p, after); },
+    fromClickup: function (p, after) { sheets.fromClickup(p, after); },
     findPhoto: function (p, after, siteInput) { sheets.findPhoto(p, after, siteInput); },
     show: function (id) {
       filter.company = '';

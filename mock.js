@@ -125,7 +125,8 @@
     session = window.signIn_({ idToken: 'demo' }).session;
     // A pretend ClickUp, held in memory. Nothing leaves the preview.
     props.CLICKUP_TOKEN = 'demo';
-    var demoTasks = { t1: ['Video Creation', 'ready'], t2: ['File Organization', 'ready'], t3: ['Video Shoot', 'woc'] };
+    var demoTasks = { t1: ['Video Creation', 'ready'], t2: ['File Organization', 'ready'], t3: ['Video Shoot', 'woc'],
+      t4: ['Four recap social videos, up to 30 seconds', 'ready'], t5: ['Overview video, up to 2 minutes', 'ready'], t6: ['Editing of 3 Vertical Social Media Videos', 'ready'] };
     var asTask = function (id) { return { id: id, name: demoTasks[id][0], status: { status: demoTasks[id][1] }, list: { name: 'Video' } }; };
     // A pretend client website, built from the stock pictures.
     var shots = ['2025/08/VideoDept-BTS-1.jpg', '2025/08/VideoDept-BTS-2.jpg', '2025/08/VideoDept-BTS-3.jpg', '2022/10/VidDept-2.jpg'];

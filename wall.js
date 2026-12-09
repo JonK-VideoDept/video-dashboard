@@ -477,6 +477,12 @@ window.VDWall = function (kit) {
       } });
     }
 
+    function fromClickup() {
+      return el('button', { type: 'button', class: board ? 'add' : '', text: 'Check ClickUp for deliverables', onclick: function () {
+        kit.fromClickup(live(), function () { draw(); if (onMoved) onMoved(live()); });
+      } });
+    }
+
     function where() {
       var project = live(), name = kit.nameOf(project);
       return el('div', { class: 'where' }, el('b', { text: project.client }),
@@ -486,7 +492,7 @@ window.VDWall = function (kit) {
     function drawOne() {
       var one = mine(p).filter(function (d) { return d.id === only; })[0];
       var card = only ? one && tile(one) : el('article', { class: 'dcard' }, stillColumn(),
-        el('div', { class: 'body' }, where(), stageBlock(live()), el('div', { class: 'tail' }, chips(live()), el('div', { class: 'tools' }, add()))));
+        el('div', { class: 'body' }, where(), stageBlock(live()), el('div', { class: 'tail' }, chips(live()), el('div', { class: 'tools' }, fromClickup(), add()))));
       box.replaceChildren.apply(box, card ? [card] : []);
       fetchPhotos();
     }
@@ -499,7 +505,7 @@ window.VDWall = function (kit) {
       var done = items.done.length ? el('button', { type: 'button', class: 'add', 'aria-expanded': String(!!shownDone[p.id]),
         text: (shownDone[p.id] ? 'Hide ' : 'Show ') + items.done.length + ' delivered',
         onclick: function () { shownDone[p.id] = !shownDone[p.id]; draw(); } }) : null;
-      var parts = [alone].concat(items.open.map(tile), shownDone[p.id] ? items.done.map(tile) : [], [el('div', { class: 'under' }, add(), done)]);
+      var parts = [alone].concat(items.open.map(tile), shownDone[p.id] ? items.done.map(tile) : [], [el('div', { class: 'under' }, add(), fromClickup(), done)]);
       box.replaceChildren.apply(box, parts.filter(Boolean));
       fetchPhotos();
     }
@@ -510,7 +516,8 @@ window.VDWall = function (kit) {
       var list = mine(p);
       var done = list.filter(function (d) { return d.at === 'Delivered'; }).length;
       var head = el('div', { class: 'dhead' },
-        el('span', { text: 'Deliverables' + (list.length ? ' ' + done + ' of ' + list.length + ' delivered' : '') }), add());
+        el('span', { text: 'Deliverables' + (list.length ? ' ' + done + ' of ' + list.length + ' delivered' : '') }),
+        el('span', { class: 'adds' }, fromClickup(), add()));
       box.replaceChildren(head, list.length ? el('ul', {}, list.map(row)) : el('p', { class: 'empty', text: 'No deliverables yet.' }));
     }
     draw();

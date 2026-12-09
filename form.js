@@ -107,6 +107,74 @@ window.VDForm = function (kit) {
     });
   }
 
+  // Reads the project's ClickUp tasks and adds the ones Jon leaves ticked. ClickUp is not changed.
+  function fromClickup(p, after) {
+    var body = el('div', { class: 'wide-field from-clickup' });
+    var ticks = [];
+    windowFor('From ClickUp: ' + kit.nameOf(p), 'Add to checklist', [body], function () {
+      var items = ticks.filter(function (t) { return t.box.checked; }).map(function (t) { return t.item; });
+      if (!items.length) return Promise.reject(new Error('Tick at least one.'));
+      return api('addDeliverables', { projectId: p.id, items: items }).then(function () { return kit.refresh(); })
+        .then(function () { close(); after(); say('Added'); });
+    });
+    var add = document.querySelector('dialog.sheet-window button[type=submit]');
+    add.disabled = true;
+
+    function line(text, kind) { return el('p', { class: kind || 'note', role: 'status', text: text }); }
+    function fail(error, retry) {
+      body.replaceChildren(line(error.message, 'problem'), el('button', { type: 'button', text: 'Try again', onclick: retry }));
+    }
+
+    function look() {
+      body.replaceChildren(line('Checking ClickUp'));
+      api('clickupDeliverables', { projectId: p.id }).then(function (found) {
+        if (!found.linked) return choose();
+        var already = found.already ? found.already + ' already on this project.' : '';
+        if (!found.items.length) {
+          body.replaceChildren(line(('Nothing new in ClickUp. ' + already).trim()));
+          return;
+        }
+        ticks = found.items.map(function (d) {
+          var item = { kind: d.kind, name: d.name, quantity: d.quantity, length: d.length, shape: d.shape, link: '' };
+          // The standard "Video Creation" task says nothing more once the videos have tasks of their own.
+          var spare = (found.items.length > 1 || found.already > 0) && /^video creation$/i.test(d.from);
+          return { item: item, from: d.from, box: el('input', { type: 'checkbox', checked: !spare }) };
+        });
+        body.replaceChildren(line(('Untick anything you do not want. ' + already).trim()),
+          el('ul', {}, ticks.map(function (t) {
+            var d = t.item;
+            var details = [d.quantity > 1 ? 'x' + d.quantity : '', d.length, d.shape].filter(Boolean).join(', ');
+            return el('li', {}, el('label', {}, t.box, icon(d.kind),
+              el('span', {}, el('b', { text: d.name + (details ? ' (' + details + ')' : '') }), el('span', { text: 'ClickUp: ' + t.from }))));
+          })));
+        add.disabled = false;
+      }).catch(function (error) { fail(error, look); });
+    }
+
+    // Not linked yet: pick the ClickUp project once, then look.
+    function choose() {
+      body.replaceChildren(line('Looking through ClickUp'));
+      api('clickupMatches', { projectId: p.id }).then(function (found) {
+        var picker = el('select', { 'aria-label': 'ClickUp project' },
+          el('option', { value: '', text: 'Pick the ClickUp project' }),
+          found.targets.map(function (t) { return el('option', { value: t.key, text: t.name }); }));
+        if (found.targets[0] && found.targets[0].match) picker.value = found.targets[0].key;
+        body.replaceChildren(line('Which ClickUp project is this?'), picker,
+          el('button', { type: 'button', class: 'primary', text: 'Check it', onclick: function () {
+            if (!picker.value) return;
+            var target = picker.value;
+            body.replaceChildren(line('Linking'));
+            api('linkClickup', { projectId: p.id, target: target, taskId: '' }).then(function (made) {
+              p.clickupListId = made.clickupListId;
+              p.clickupTaskId = made.clickupTaskId;
+              return kit.refresh();
+            }).then(look).catch(function (error) { fail(error, choose); });
+          } }));
+      }).catch(function (error) { fail(error, choose); });
+    }
+    look();
+  }
+
   // The website on this client's other projects, so it is typed once.
   function siteFor(client) {
     var key = String(client || '').trim().toLowerCase();
@@ -324,5 +392,5 @@ window.VDForm = function (kit) {
     });
   }
 
-  return { chooseNew: chooseNew, newProject: newProject, addDeliverable: addDeliverable, findPhoto: findPhoto, close: close };
+  return { chooseNew: chooseNew, newProject: newProject, addDeliverable: addDeliverable, fromClickup: fromClickup, findPhoto: findPhoto, close: close };
 };
