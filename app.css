@@ -541,6 +541,32 @@ svg.i.flip { transform: rotate(180deg); }
   .card .dcard .mark { width: 40px; height: 40px; }
   .dcard .body { padding: 10px; }
 }
+/* Priority: one numbered line of deliverables. The number is the handle; there is no grip icon. */
+.card.pri { display: grid; grid-template-columns: 58px minmax(0, 1fr); margin-bottom: 8px; background: var(--gray); cursor: grab; }
+.card.pri .rank { display: grid; place-items: center; background: #DFE0E1; border-right: 3px solid var(--ink); }
+.card.pri:first-child .rank { background: var(--red); color: var(--white); }
+.card.pri .number { width: 48px; height: 56px; padding: 0; border: 0; background: none; color: inherit; font-size: 26px; font-weight: 900; line-height: 1; letter-spacing: 0; font-variant-numeric: tabular-nums; cursor: grab; touch-action: none; }
+.card.pri .number:hover { background: none; color: var(--red); }
+.card.pri:first-child .number:hover { color: var(--white); }
+.card.pri .found { margin: 0; }
+.card.pri .dcard { grid-template-columns: 128px minmax(0, 1fr); margin: 0; box-shadow: none; }
+.card.pri .dcards, .card.pri .dcard { height: 100%; }
+.card.pri .co { font-size: 8px; padding: 4px 6px; letter-spacing: .5px; gap: 5px; }
+.card.pri .where { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: -8px; font-size: 12px; }
+.card.pri .where a { color: var(--slate); }
+.group.priority.sorting .card.pri { grid-template-columns: 58px minmax(0, 1fr); margin-bottom: 4px; }
+.group.priority.sorting .card.pri .number { height: 40px; font-size: 20px; }
+.group.priority.sorting .card.pri .dcard { grid-template-columns: minmax(0, 1fr); }
+.group.priority.sorting .card.pri :is(.still, .bars, .verdict, .tail, .more, .pop, .opts, .found, .phases, .call) { display: none; }
+.group.priority.sorting .card.pri .body { justify-content: center; gap: 6px; padding: 8px 12px; }
+.group.priority.sorting .card.pri .where { margin-top: -4px; }
+@media (max-width: 760px) {
+  .card.pri, .group.priority.sorting .card.pri { grid-template-columns: 42px minmax(0, 1fr); }
+  .card.pri .number { width: 40px; font-size: 20px; }
+  .card.pri .dcard { grid-template-columns: minmax(0, 1fr); }
+  .card.pri .still { display: none; }
+}
+
 /* A narrow column (project page, small windows) has no room for every step name. Only the current one shows. */
 .deliver .bars, .dcard .bars { container-type: inline-size; }
 @container (max-width: 599px) {

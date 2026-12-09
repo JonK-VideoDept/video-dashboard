@@ -119,6 +119,7 @@
 
   function complete(result) {
     result.deliverables = result.deliverables || [];
+    result.priority = result.priority || [];
     result.archived = result.archived || [];
     result.photos = result.photos || {};
     result.emails = result.emails || {};
@@ -497,6 +498,30 @@
       .catch(function (error) { say(error.message, true); return load(); });
   }
 
+  // The numbers on screen move among themselves; whatever a company filter hides keeps its place.
+  function savePriority(shownKeys) {
+    var full = wall.priorityList(data.projects, data.priority).map(function (x) { return x.key; });
+    var keys = wall.mergeOrder(full, shownKeys);
+    data.priority = wall.mergeOrder(data.priority, keys);
+    wall.renumber(document.querySelector('.group.priority'));
+    applied = ++sent;
+    ordering = ordering.then(function () { return api('prioritize', { keys: keys }); })
+      .then(function () { say('Priority saved'); return fetchAll(ask); })
+      .catch(function (error) { say(error.message, true); return load(); });
+  }
+
+  // One numbered line of deliverables, whatever project each belongs to.
+  function priorityGroup(shown) {
+    var seen = {};
+    var cards = wall.priorityList(shown, data.priority).map(function (x, i) {
+      // Anything found for a project is offered once, on its highest card.
+      var first = !seen[x.p.id];
+      seen[x.p.id] = true;
+      return wall.ranked(x, i + 1, first);
+    });
+    return cards.length ? el('div', { class: 'group priority' }, cards) : null;
+  }
+
   function projects() {
     var mine = data.projects.filter(function (p) { return !filter.company || p.company === filter.company; });
     var shown = mine.filter(function (p) { return p.stage !== 'Delivered' && p.stage !== 'Hold'; });
@@ -511,7 +536,7 @@
     var group = function (title, list) {
       // Cards are dragged within their own group.
       if (!list.length) return null;
-      return el('div', { class: 'group' }, el('h2', { text: title }), list.map(view.get() === 'items' ? wall.board : wall.card));
+      return el('div', { class: 'group' }, el('h2', { text: title }), list.map(view.get() === 'list' ? wall.card : wall.board));
     };
     var section = function (name) { return shown.filter(function (p) { return (p.section || '') === name; }); };
     var grouped = section('1X').length + section('REC').length;
@@ -523,10 +548,12 @@
         wall.viewSwitch(view.get(), function (next) { view.set(next); redraw(); })),
       data.schedulerTrouble ? el('p', { class: 'trouble', role: 'alert', text: data.schedulerTrouble }) : null,
       shown.length ? null : el('p', { class: 'empty', text: 'No projects here.' }),
-      group('1X projects', section('1X')),
-      group('REC projects', section('REC')),
-      group(grouped ? 'Other projects' : 'Active projects', section('')),
-      group('On hold', held),
+      view.get() === 'priority' ? priorityGroup(shown) : [
+        group('1X projects', section('1X')),
+        group('REC projects', section('REC')),
+        group(grouped ? 'Other projects' : 'Active projects', section('')),
+        group('On hold', held)
+      ],
       delivered.length ? [
         el('h2', {}, el('button', { type: 'button', 'aria-expanded': String(filter.delivered), text: (filter.delivered ? 'Hide' : 'Show') + ' delivered (' + delivered.length + ')',
           onclick: function () { filter.delivered = !filter.delivered; redraw(); } })),
@@ -955,7 +982,7 @@
     show: function (id) {
       filter.company = '';
       render();
-      var card = document.getElementById('card-' + id);
+      var card = document.getElementById('card-' + id) || document.querySelector('[data-project="' + id + '"]');
       if (card) card.scrollIntoView({ block: 'center' });
     }
   };
@@ -963,6 +990,7 @@
   var view = wall.viewChoice(mock ? sessionStorage : localStorage);
   kit.icon = wall.icon;
   kit.sortable = window.VDSort(saveOrder);
+  kit.sortPriority = window.VDSort(savePriority);
   kit.leadPicker = wall.leadPicker;
   var sheets = window.VDForm(kit);
   kit.find = find;

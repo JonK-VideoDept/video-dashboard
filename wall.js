@@ -311,7 +311,8 @@ window.VDWall = function (kit) {
 
   // A tap saves on its own, so the page does not reload under Jon's finger.
   // onMoved runs when the project itself may have changed. board: photo cards instead of a list.
-  function deliverables(p, removable, onMoved, board) {
+  // only: one card of the board on its own, a deliverable id, or '' for a project standing in for itself.
+  function deliverables(p, removable, onMoved, board, only) {
     var box = el('div', { class: board ? 'dcards' : 'deliver' });
 
     function live() {
@@ -466,7 +467,7 @@ window.VDWall = function (kit) {
         hasScript(d) ? scriptLink(d, 'button') || el('button', { type: 'button', text: 'Start script', onclick: function () { pop(d, 'Script Writing'); } }) : null,
         openLink(d, 'button'));
       return el('article', { class: 'dcard' }, stillColumn(),
-        el('div', { class: 'body' }, heading(d), work(d), opened[d.id] ? options(d) : null,
+        el('div', { class: 'body' }, heading(d), only === undefined ? null : where(), work(d), opened[d.id] ? options(d) : null,
           el('div', { class: 'tail' }, chips(live()), tools)));
     }
 
@@ -474,6 +475,20 @@ window.VDWall = function (kit) {
       return el('button', { type: 'button', class: board ? 'add' : '', text: 'Add deliverable', onclick: function () {
         kit.addDeliverable(live(), function () { draw(); if (onMoved) onMoved(live()); });
       } });
+    }
+
+    function where() {
+      var project = live(), name = kit.nameOf(project);
+      return el('div', { class: 'where' }, el('b', { text: project.client }),
+        name === project.client ? el('a', { href: '#p/' + p.id, text: 'Open project' }) : el('a', { href: '#p/' + p.id, text: name }));
+    }
+
+    function drawOne() {
+      var one = mine(p).filter(function (d) { return d.id === only; })[0];
+      var card = only ? one && tile(one) : el('article', { class: 'dcard' }, stillColumn(),
+        el('div', { class: 'body' }, where(), stageBlock(live()), el('div', { class: 'tail' }, chips(live()), el('div', { class: 'tools' }, add()))));
+      box.replaceChildren.apply(box, card ? [card] : []);
+      fetchPhotos();
     }
 
     function drawBoard() {
@@ -490,6 +505,7 @@ window.VDWall = function (kit) {
     }
 
     function draw() {
+      if (only !== undefined) return drawOne();
       if (board) return drawBoard();
       var list = mine(p);
       var done = list.filter(function (d) { return d.at === 'Delivered'; }).length;
@@ -603,7 +619,7 @@ window.VDWall = function (kit) {
   function viewChoice(storage) {
     var now = 'list';
     // Large cards were replaced by the board.
-    var known = function (view) { return view === 'cards' || view === 'items' ? 'items' : 'list'; };
+    var known = function (view) { return view === 'cards' || view === 'items' ? 'items' : view === 'priority' ? view : 'list'; };
     try { now = known(storage.getItem('vd.view')); } catch (e) { /* no store */ }
     return {
       get: function () { return now; },
@@ -619,7 +635,7 @@ window.VDWall = function (kit) {
       return el('button', { type: 'button', 'aria-pressed': String(now === view), onclick: function () { if (now !== view) pick(view); } },
         icon(drawing), text);
     };
-    return el('div', { class: 'views', role: 'group', 'aria-label': 'View' }, one('list', 'List', 'rows'), one('items', 'Deliverables', 'wide'));
+    return el('div', { class: 'views', role: 'group', 'aria-label': 'View' }, one('list', 'List', 'rows'), one('items', 'By project', 'wide'), one('priority', 'Priority', 'due'));
   }
 
   function boardItems(p) {
@@ -628,6 +644,52 @@ window.VDWall = function (kit) {
       open: all.filter(function (d) { return d.at !== 'Delivered'; }),
       done: all.filter(function (d) { return d.at === 'Delivered'; })
     };
+  }
+
+  // Every unfinished deliverable of the running projects, in Jon's order. A project with nothing
+  // left to list stands in for itself, so none goes missing. New ones join at the bottom.
+  function priorityList(projects, order) {
+    var out = [];
+    projects.forEach(function (p) {
+      if (p.stage === 'Delivered' || p.stage === 'Hold') return;
+      var open = boardItems(p).open;
+      if (!open.length) return out.push({ key: 'p:' + p.id, p: p, d: null });
+      open.forEach(function (d) { out.push({ key: d.id, p: p, d: d }); });
+    });
+    var place = function (x) { var i = order.indexOf(x.key); return i < 0 ? order.length : i; };
+    return out.map(function (x, i) { return { x: x, i: i }; })
+      .sort(function (a, b) { return place(a.x) - place(b.x) || a.i - b.i; })
+      .map(function (a) { return a.x; });
+  }
+
+  // The keys that moved trade places among themselves; the rest stay put. The sheet does the same.
+  function mergeOrder(order, keys) {
+    var all = order.concat(keys.filter(function (key) { return order.indexOf(key) < 0; })), next = 0;
+    return all.map(function (key) { return keys.indexOf(key) < 0 ? key : keys[next++]; });
+  }
+
+  function priorityName(x) { return x.d ? label(x.d) + ', ' + x.p.client : kit.nameOf(x.p); }
+
+  // One numbered card. The number is what you drag; so is the rest of the card.
+  function ranked(x, number, found) {
+    var handle = el('button', { type: 'button', class: 'number', title: 'Drag to change priority', text: String(number),
+      'data-name': priorityName(x), 'aria-label': rankLabel(number, priorityName(x)) });
+    var section = el('section', { class: 'card pri', id: 'card-' + x.key, 'data-project': x.p.id },
+      el('div', { class: 'rank' }, handle),
+      el('div', {}, found ? kit.foundBox(x.p) : null,
+        deliverables(x.p, false, function () { kit.redraw(); }, true, x.d ? x.d.id : '')));
+    kit.sortPriority(handle, section);
+    return section;
+  }
+
+  function rankLabel(number, name) { return 'Priority ' + number + ', ' + name + '. Drag, or use the up and down arrow keys.'; }
+
+  // After a move, without drawing everything again, so the keyboard stays where it was.
+  function renumber(group) {
+    Array.prototype.forEach.call(group.querySelectorAll('.number'), function (handle, i) {
+      handle.textContent = String(i + 1);
+      handle.setAttribute('aria-label', rankLabel(i + 1, handle.getAttribute('data-name')));
+    });
   }
 
   function outside(url, text, kind, name) {
@@ -747,7 +809,7 @@ window.VDWall = function (kit) {
   }
 
   return { card: card, hero: hero, icon: icon, label: label, deliverables: deliverables,
-    board: board, boardItems: boardItems, projectStep: projectStep, projectSteps: projectSteps, approved: approved, stepSave: stepSave,
+    board: board, boardItems: boardItems, priorityList: priorityList, mergeOrder: mergeOrder, ranked: ranked, renumber: renumber, projectStep: projectStep, projectSteps: projectSteps, approved: approved, stepSave: stepSave,
     shootSave: shootSave, calendarText: calendarText, deliverableBar: deliverableBar, verdict: verdict, moveProject: moveProject,
     tapToOpen: tapToOpen, viewChoice: viewChoice, viewSwitch: viewSwitch, leadChip: leadChip, leadPicker: leadPicker, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
     projectPhases: projectPhases, stageName: stageName, confirmMove: confirmMove, shoots: shoots };
