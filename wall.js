@@ -642,7 +642,7 @@ window.VDWall = function (kit) {
       return el('button', { type: 'button', 'aria-pressed': String(now === view), onclick: function () { if (now !== view) pick(view); } },
         icon(drawing), text);
     };
-    return el('div', { class: 'views', role: 'group', 'aria-label': 'View' }, one('list', 'List', 'rows'), one('items', 'By project', 'wide'), one('priority', 'Priority', 'due'));
+    return el('div', { class: 'views', role: 'group', 'aria-label': 'View' }, one('priority', 'Priority', 'due'), one('list', 'List', 'rows'), one('items', 'By project', 'wide'));
   }
 
   function boardItems(p) {
