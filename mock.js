@@ -210,10 +210,12 @@
     booked.past = { status: 'confirmed', attachments: [{ title: 'Kickoff - Transcript', fileUrl: 'https://docs.google.com/', mimeType: 'application/vnd.google-apps.document' }] };
     window.writeTab_('Bookings', [{ id: 'Bdemo', projectId: idOf('Harbor Dental'), type: 'kickoff', start: ago(1) + 'T15:00:00.000Z', end: ago(1) + 'T15:45:00.000Z',
       date: ago(1), time: '10:00 AM', name: 'Priya Shah', email: 'priya@example.com', company: 'Harbor Dental', eventId: 'past', meet: 'https://meet.google.com/demo-meet-link', madeOn: ago(6) }]);
+    // A shoot link for the booking page demo: book.html?shoot=demo&mock=1
+    window.writeTab_('ShootLinks', [{ token: 'demo', projectId: idOf('Harbor Dental'), hours: 4, madeOn: day, bookedOn: '' }]);
     window.writeTab_('Review', [{ row: 8, projectId: willow.id, client: willow.client, reason: 'No company (Video Dept. or Company 119)' }]);
   }
 
-  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Website', 'Kickoff', 'Calendar', 'Scheduler', 'Transcripts', 'Shoots', 'Scripts'].reduce(function (chain, name) {
+  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Website', 'Kickoff', 'Calendar', 'Scheduler', 'Transcripts', 'Shoots', 'Scripts', 'Costing', 'ShootBooking'].reduce(function (chain, name) {
     return chain.then(function () {
       return fetch('../src/' + name + '.gs').then(function (r) {
         if (!r.ok) throw new Error('Demo mode only works in the local preview.');
@@ -231,6 +233,11 @@
     if (action === 'makeKickoffDoc') return Promise.resolve({ url: 'https://docs.google.com/', shared: [], notShared: [] });
     return ready.then(function () {
       window.transcriptDoc_ = function () { return 'https://docs.google.com/'; };
+      // Invented lines and prices: the real ones are only in Jon's sheet.
+      var lines = [['Kickoff meeting', 1], ['- Prep time', 0], ['- Drive time', 0.5], ['Script', 2], ['Filming', 4], ['Editing', 6], ['File organization', 0.5]]
+        .map(function (l, i) { return { row: i + 3, name: l[0], on: true, hours: l[1] }; });
+      window.getCosting_ = function () { return { lines: lines, rate: 100, tax: 1.25, extras: 5 }; };
+      window.makeCosting_ = function () { return { url: 'https://docs.google.com/' }; };
       return call(action, payload);
     });
   };

@@ -589,3 +589,66 @@ svg.i.flip { transform: rotate(180deg); }
   .bars .name { visibility: hidden; width: 0; display: flex; justify-content: center; white-space: nowrap; }
   .bars .now .name { visibility: visible; }
 }
+
+/* Home */
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+button.tile { display: flex; align-items: center; gap: 18px; padding: 22px; border: 0; background: var(--gray); color: var(--ink); text-align: left; text-transform: none; letter-spacing: 0; box-shadow: 0 14px 30px rgba(0, 0, 0, .45); }
+button.tile svg.i { width: 40px; height: 40px; stroke-width: 1.7; color: var(--red); }
+button.tile b { display: block; font-size: 18px; font-weight: 800; line-height: 1.25; text-transform: uppercase; }
+button.tile span span { display: block; margin-top: 3px; font-size: 13px; font-weight: 500; color: var(--slate); }
+button.tile:hover { background: var(--white); color: var(--ink); outline: 3px solid var(--red); }
+button.tile.big { grid-column: 1 / -1; padding: 30px 26px; background: var(--red); color: var(--white); }
+button.tile.big svg.i, button.tile.big span span { color: var(--white); }
+button.tile.big svg.i { width: 54px; height: 54px; }
+button.tile.big b { font-size: clamp(22px, 4vw, 32px); }
+button.tile.big:hover { background: #A81B22; outline-color: var(--paper); }
+.next-up { margin-top: 28px; }
+.next-up .rows { margin: 0; padding: 0; }
+.next-up .rows a { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.next-up i { font-style: normal; font-weight: 900; font-size: 20px; color: var(--red); }
+@media (max-width: 560px) {
+  .tiles { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  button.tile { padding: 16px; gap: 14px; }
+  button.tile svg.i { width: 30px; height: 30px; }
+  button.tile.big { padding: 22px 16px; }
+  .next-up .rows a { grid-template-columns: 26px minmax(0, 1fr); }
+  .next-up .rows a span { grid-column: 2; }
+}
+
+/* Home windows */
+.sheet-form .lengths { display: flex; }
+.sheet-form .lengths button { flex: 1; }
+.sheet-form .lengths button + button { border-left: 0; }
+.sheet-form .lengths button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+.linkbox input { color: var(--ink); font-size: 13px; }
+.link-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.script-list { margin: 0; padding: 0; list-style: none; max-height: 55vh; overflow-y: auto; }
+.script-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.script-list li > span:first-child { min-width: 0; }
+.script-list b { display: block; font-size: 14px; }
+.script-list li > span:first-child > span { display: block; font-size: 12px; color: var(--slate); }
+
+/* Cost calculator */
+.quote { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; max-width: 1000px; }
+.quote aside { position: sticky; top: 12px; }
+.quote-client { display: block; font-size: 12px; font-weight: 500; color: var(--slate); }
+.quote-client input { margin-top: 3px; color: var(--ink); font-size: 16px; }
+.quote-head { display: flex; justify-content: space-between; margin-top: 18px; padding-bottom: 6px; border-bottom: 2px solid var(--ink); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; }
+.quote-lines { margin: 0; padding: 0; list-style: none; }
+.quote-lines li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.quote-lines li.sub { padding-left: 26px; }
+.quote-lines li.off span, .quote-lines li.off input[type="number"] { opacity: .45; }
+.quote-lines label { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; font-size: 14px; cursor: pointer; }
+.quote-lines input[type="checkbox"] { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--red); }
+.quote-lines input[type="number"] { width: 84px; flex: none; padding: 5px 8px; text-align: right; color: var(--ink); }
+.panel .quote-head + .quote-lines + h2 { margin-top: 24px; }
+.quote-extra { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto; gap: 8px; margin-bottom: 8px; }
+.quote-extra input { color: var(--ink); }
+.quote-sum p { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 8px; font-size: 13px; }
+.quote-sum p.big { padding-top: 8px; border-top: 2px solid var(--ink); font-size: 18px; text-transform: uppercase; }
+.quote-out { display: grid; gap: 8px; margin-top: 14px; }
+.quote-out > * { text-align: center; }
+@media (max-width: 800px) {
+  .quote { grid-template-columns: minmax(0, 1fr); }
+  .quote aside { position: static; }
+}

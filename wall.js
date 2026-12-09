@@ -38,7 +38,8 @@ window.VDWall = function (kit) {
     tall: 'M7 2h10v20H7zM10.5 9.5l4 2.5-4 2.5z',
     square: 'M4 4h16v16H4zM10 9l5 3-5 3z',
     photo: 'M3 7h4l2-3h6l2 3h4v13H3zM12 9a4 4 0 1 0 0 8a4 4 0 1 0 0-8',
-    library: 'M3 8h14v12H3zM7 8V4h14v12h-4M8.5 11.5l4.5 2.5-4.5 2.5z'
+    library: 'M3 8h14v12H3zM7 8V4h14v12h-4M8.5 11.5l4.5 2.5-4.5 2.5z',
+    cost: 'M12 3v18M16.5 7.5C15.5 6 14 5.5 12 5.5c-2.5 0-4.3 1.2-4.3 3.2 0 4.6 8.8 2.2 8.8 6.8 0 2-2 3.2-4.5 3.2-2.2 0-3.8-.7-4.8-2.2'
   };
 
   function icon(name) {
@@ -793,7 +794,7 @@ window.VDWall = function (kit) {
 
   // ---------- Banner ----------
 
-  function hero(list, actions) {
+  function hero(list, actions, heading) {
     var today = data().today;
     var first = shoots(list)[0], next = first && first.p;
     var long = function (date, options) { return new Date(date + 'T12:00:00').toLocaleDateString('en-US', options); };
@@ -806,9 +807,9 @@ window.VDWall = function (kit) {
         next.client !== kit.nameOf(next) ? el('p', { class: 'who', text: next.client }) : null
       ];
     } else {
-      words = [el('p', { class: 'when', text: long(today, { weekday: 'long', month: 'long', day: 'numeric' }) }), el('h1', { text: 'Projects' })];
+      words = [el('p', { class: 'when', text: long(today, { weekday: 'long', month: 'long', day: 'numeric' }) }), el('h1', { text: heading || 'Projects' })];
     }
-    var box = el('div', { class: 'hero' }, el('div', {}, words), el('div', { class: 'band-actions' }, actions));
+    var box = el('div', { class: 'hero' }, el('div', {}, words), actions ? el('div', { class: 'band-actions' }, actions) : null);
     paint(box, '');
     box.style.setProperty('--stock', 'url("' + STOCK + '")');
     if (next) showPhoto(box, next.id);

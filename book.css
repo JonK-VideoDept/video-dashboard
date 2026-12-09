@@ -18,6 +18,8 @@ button { font: inherit; cursor: pointer; border: 2px solid var(--ink); backgroun
 #kinds button span { font-size: 13px; }
 #kinds button[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: var(--white); }
 
+#about { margin: 0; font-size: 16px; font-weight: 600; color: var(--gold); }
+#about:empty { display: none; }
 #notice { margin: 16px 0 0; padding: 12px 14px; background: var(--gold); color: var(--ink); font-weight: 500; }
 .sheet { margin-top: 16px; padding: 18px; background: var(--paper); color: var(--ink); }
 #days, #times { display: grid; grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); gap: 8px; margin-bottom: 18px; }

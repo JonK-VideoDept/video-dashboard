@@ -7,10 +7,14 @@
     ALREADY_BOOKED: 'You already have a meeting booked. Reply to your calendar invite to change it.',
     TRY_TOMORROW: 'Online booking is full for today. Try again tomorrow, or email jon@videodept.com.',
     BAD_BOOKING: 'Check your name, email and company, then try again.',
+    LINK_GONE: 'This link no longer works. Email jon@videodept.com for a new one.',
     UNAVAILABLE: 'Online booking is not available right now. Email jon@videodept.com.'
   };
   var $ = function (id) { return document.getElementById(id); };
   var form = $('details'), kind = '', times = [], day = '', time = '', asked = 0;
+  var query = new URLSearchParams(location.search);
+  // A shoot link from Jon: book.html?shoot=... It sets the length, and books once.
+  var shoot = query.get('shoot');
 
   function call(action, payload) {
     if (mock) return window.mockCall(action, payload);
@@ -23,6 +27,7 @@
 
   function notice(text) { $('notice').textContent = text; $('notice').hidden = !text; }
   function explain(error) { notice(SAY[error.message] || SAY.UNAVAILABLE); }
+  function length(minutes) { return minutes === 240 ? 'half day' : minutes === 480 ? 'full day' : minutes / 60 + ' hours'; }
 
   // Shown in the visitor's own time zone, and labeled.
   function show(iso, options) { return new Date(iso).toLocaleString('en-US', options); }
@@ -62,10 +67,11 @@
     time = '';
     draw();
     notice('Finding open times');
-    return call('openTimes', { type: kind }).then(function (found) {
+    return call('openTimes', shoot ? { shoot: shoot } : { type: kind }).then(function (found) {
       if (mine !== asked) return;
       times = found.times;
-      notice(times.length ? '' : 'No open times in the next three weeks. Email jon@videodept.com.');
+      if (shoot) $('about').textContent = found.client + ', ' + length(found.minutes) + ' shoot.';
+      notice(times.length ? '' : 'No open times in the next ' + (shoot ? 'eight' : 'three') + ' weeks. Email jon@videodept.com.');
       draw();
     }).catch(function (error) { if (mine === asked) explain(error); });
   }
@@ -87,7 +93,7 @@
       return p;
     };
     var parts = [line('You are booked, ' + booked.name + '.', 'big'),
-      line(dayOf(booked.start) + ' at ' + clock(booked.start) + ' (' + zoneName(booked.start) + '), ' + booked.minutes + ' minutes.'),
+      line(dayOf(booked.start) + ' at ' + clock(booked.start) + ' (' + zoneName(booked.start) + '), ' + (shoot ? length(booked.minutes) : booked.minutes + ' minutes') + '.'),
       line('A calendar invite is on its way to ' + form.elements.email.value.trim() + '. Reply to it to change the time.')];
     if (/^https:\/\/meet\.google\.com\//.test(booked.meet)) {
       var link = document.createElement('a');
@@ -106,8 +112,10 @@
     go.disabled = true;
     go.textContent = 'Booking';
     notice('');
-    call('book', { type: kind, start: wanted, name: fields.name.value, email: fields.email.value,
-      company: fields.company.value, note: fields.note.value, website: fields.website.value })
+    var sent = { start: wanted, name: fields.name.value, email: fields.email.value, note: fields.note.value, website: fields.website.value };
+    if (shoot) { sent.shoot = shoot; sent.place = fields.place.value; }
+    else { sent.type = kind; sent.company = fields.company.value; }
+    call('book', sent)
       .then(finished)
       .catch(function (error) {
         if (error.message === 'TIME_TAKEN') return load().then(function () { explain(error); });
@@ -121,6 +129,18 @@
     button.addEventListener('click', function () { pickKind(button.dataset.type); });
   });
   // A link can go straight to one kind: book.html?type=kickoff
-  var asking = new URLSearchParams(location.search).get('type');
-  if (asking === 'intro' || asking === 'kickoff') pickKind(asking);
+  var asking = query.get('type');
+  if (shoot !== null) {
+    document.title = 'Book your shoot | Video Dept.';
+    document.querySelector('h1').textContent = 'Book your shoot';
+    SAY.ALREADY_BOOKED = 'This shoot is already booked. Reply to your calendar invite to change it.';
+    SAY.BAD_BOOKING = 'Check your name, email and shoot address, then try again.';
+    $('kinds').hidden = true;
+    $('company-field').hidden = true;
+    fields('company').required = false;
+    $('place-field').hidden = false;
+    fields('place').required = true;
+    load();
+  } else if (asking === 'intro' || asking === 'kickoff') pickKind(asking);
+  function fields(name) { return form.elements[name]; }
 })();

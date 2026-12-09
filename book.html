@@ -9,12 +9,13 @@
 <title>Book a meeting | Video Dept.</title>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="book.css?v=1">
+<link rel="stylesheet" href="book.css?v=2">
 </head>
 <body>
 <main>
   <img src="https://eadn-wc01-16226300.nxedge.io/wp-content/uploads/2025/07/VideoDept-LogoVersion-Light-Oct25.png.webp" alt="Video Dept." width="220">
   <h1>Book a meeting</h1>
+  <p id="about"></p>
 
   <section id="kinds" aria-label="What is this meeting for?">
     <button type="button" data-type="intro" aria-pressed="false"><b>New project</b><span>20 minute intro call. Tell us what you have in mind.</span></button>
@@ -35,7 +36,8 @@
     <h2>Your details</h2>
     <label>Name <input name="name" autocomplete="name" maxlength="80" required></label>
     <label>Email <input name="email" type="email" autocomplete="email" maxlength="120" required></label>
-    <label>Company <input name="company" autocomplete="organization" maxlength="80" required></label>
+    <label id="company-field">Company <input name="company" autocomplete="organization" maxlength="80" required></label>
+    <label id="place-field" hidden>Where are we filming? <input name="place" autocomplete="street-address" maxlength="200"></label>
     <label>What should we know? <textarea name="note" rows="4" maxlength="1000"></textarea></label>
     <label class="trap" aria-hidden="true">Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label>
     <button type="submit" id="go"></button>
@@ -44,7 +46,7 @@
   <section id="done" class="sheet" hidden></section>
 </main>
 <script src="config.js?v=5"></script>
-<script src="mock.js?v=10"></script>
-<script src="book.js?v=1"></script>
+<script src="mock.js?v=17"></script>
+<script src="book.js?v=2"></script>
 </body>
 </html>

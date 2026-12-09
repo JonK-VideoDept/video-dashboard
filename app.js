@@ -31,6 +31,11 @@
     CLICKUP_ERROR: 'ClickUp did not answer. Nothing was changed.',
     CLICKUP_CHANGED: 'Something changed since you looked, so nothing was sent. Check the new status below.',
     CLICKUP_BAD_LINK: 'That ClickUp link could not be saved.',
+    BAD_TEMPLATE: 'Your costing template has changed shape. It needs Hourly Rate, PASS THROUGH COSTS and Total w/ Tax rows.',
+    NEEDS_CLIENT: 'Type the client name first.',
+    NOTHING_TICKED: 'Tick at least one line first.',
+    BAD_COSTING: 'Check the hours and costs. If the template changed, refresh and try again.',
+    BAD_LENGTH: 'Pick 2 hours, half day or full day.',
     UNKNOWN_ACTION: 'Your Google script is an older version. It needs the update before this works.'
   };
 
@@ -89,7 +94,7 @@
 
   // Photos arrive quietly behind the page. Everything else shows the loading icon if it drags.
   var QUIET = ['getPhotos', 'saveKickoff', 'bookings', 'findTranscripts']; // each shows its own waiting line
-  var READS = ['getAll', 'getDraft', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView', 'clickupDeliverables', 'clickupNewTasks', 'getKickoff'];
+  var READS = ['getAll', 'getDraft', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView', 'clickupDeliverables', 'clickupNewTasks', 'getKickoff', 'getCosting'];
 
   function api(action, payload) {
     var answer = ask(action, payload);
@@ -152,7 +157,7 @@
   // Once a visit: if a booked meeting is over with no transcript, ask the script to go and look.
   var looked = false;
   function lacking(b) {
-    return Date.parse(b.end) < Date.now() && !data.transcripts.some(function (t) { return t.bookingId === b.id; });
+    return b.type !== 'shoot' && Date.parse(b.end) < Date.now() && !data.transcripts.some(function (t) { return t.bookingId === b.id; });
   }
   function lookForTranscripts() {
     if (looked || !data.bookings.some(lacking)) return;
@@ -271,7 +276,7 @@
 
   // The list a project was opened from, and how far down it was scrolled.
   var from = null;
-  var LISTS = { '': 'projects', '#projects': 'projects', '#board': 'projects', '#today': 'today', '#prospects': 'prospects' };
+  var LISTS = { '': 'home', '#home': 'home', '#projects': 'projects', '#board': 'projects', '#today': 'today', '#prospects': 'prospects' };
 
   function backTo(kind) {
     var hash = from ? from.hash : kind === 'prospect' ? '#prospects' : '#projects';
@@ -818,7 +823,7 @@
     if (!list.length) return null;
     return el('section', { class: 'panel' }, el('h2', { text: 'Booked meetings' }), list.map(function (b) {
       return el('div', { class: 'meeting' },
-        el('strong', { text: (b.type === 'kickoff' ? 'Kickoff' : 'Intro call') + ', ' + shortDate(b.date) + ' at ' + b.time }),
+        el('strong', { text: (b.type === 'kickoff' ? 'Kickoff' : b.type === 'shoot' ? 'Shoot' : 'Intro call') + ', ' + shortDate(b.date) + ' at ' + b.time }),
         el('span', { text: b.name + ', ' + b.company + ', ' + b.email }),
         b.note ? el('span', { class: 'said', text: b.note }) : null,
         /^https:\/\/meet\.google\.com\//.test(b.meet)
@@ -923,7 +928,7 @@
 
   function render() {
     typed = false;
-    var parts = location.hash.replace('#', '').split('/'), view = parts[0] || 'projects';
+    var parts = location.hash.replace('#', '').split('/'), view = parts[0] || 'home';
     if (view === 'board') view = 'projects';
     Array.prototype.forEach.call(nav.querySelectorAll('a'), function (a) {
       if (a.dataset.view === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -935,7 +940,9 @@
       seen = location.hash;
       view = 'projects';
     }
-    if (view === 'today') today();
+    if (view === 'home') home.show(app);
+    else if (view === 'cost') costing.show();
+    else if (view === 'today') today();
     else if (view === 'prospects') prospects();
     // The project form saves every field, so it is never filled from an old list.
     else if (view === 'p' && stale) return holding();
@@ -998,6 +1005,9 @@
   kit.page = page;
   kit.deliverables = function (p, onMoved) { return wall.deliverables(p, true, onMoved); };
   var kickoffs = window.VDKickoff(kit);
+  kit.showPriority = function () { filter.company = ''; view.set('priority'); };
+  var home = window.VDHome(kit, wall, sheets);
+  var costing = window.VDCost(kit);
   window.addEventListener('online', function () { kickoffs.flushAll(); });
 
   // The icon at the top right brings in new data and any new version of the page.
@@ -1013,19 +1023,19 @@
   window.addEventListener('hashchange', function () {
     if (location.hash === seen) return;
     var left = seen;
-    if (left in LISTS) from = { hash: left || '#projects', y: window.scrollY };
+    if (left in LISTS) from = { hash: left || '#home', y: window.scrollY };
     seen = location.hash;
     sheets.close();
     if (!data) return;
     render();
     // Going back to the list lands where it was left.
-    var returning = from && (seen || '#projects') === from.hash && /^#[pk]\//.test(left);
+    var returning = from && (seen || '#home') === from.hash && /^#[pk]\//.test(left);
     window.scrollTo(0, returning ? from.y : 0);
   });
   // Coming back from Gmail or ClickUp: pick up anything that changed.
   document.addEventListener('visibilitychange', function () {
     if (data) kickoffs.flushAll(); // leaving or coming back, send anything still waiting
-    if (!document.hidden && data && !/^#(p\/|k\/|new)/.test(location.hash)) load();
+    if (!document.hidden && data && !/^#(p\/|k\/|new|cost)/.test(location.hash)) load();
   });
 
   // Earlier builds kept an app link and a PIN on the device.
