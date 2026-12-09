@@ -652,3 +652,10 @@ button.tile.big:hover { background: #A81B22; outline-color: var(--paper); }
   .quote { grid-template-columns: minmax(0, 1fr); }
   .quote aside { position: static; }
 }
+
+/* A shoot is an item of its own. */
+.dcard.shoot { box-shadow: inset 6px 0 0 var(--ink); }
+.dcard.shoot .body { background: var(--white); }
+.shoot-facts { margin: 0; font-size: 12px; color: var(--slate); }
+.shoot-wait { align-self: flex-start; display: inline-block; margin: 0; padding: 1px 9px; background: var(--gold); color: var(--ink); font-size: 11px; font-weight: 600; }
+.shoot-next { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -2,7 +2,7 @@
 window.VDForm = function (kit) {
   var el = kit.el, api = kit.api, say = kit.say, data = kit.data, icon = kit.icon;
   var QUICK = [['wide', 'Widescreen video', '16:9'], ['tall', 'Vertical video', '9:16'], ['square', 'Square video', '1:1'], ['photo', 'Photos', ''],
-    ['library', 'Clip library', '']];
+    ['library', 'Clip library', ''], ['shoot', 'Shoot', '']];
   var KIND_OF = { '16:9': 'wide', '9:16': 'tall', '4:5': 'tall', '1:1': 'square' };
 
   function close() {
@@ -15,7 +15,7 @@ window.VDForm = function (kit) {
     function add(q) {
       var isPhoto = q[0] === 'photo';
       // Photos and clip libraries have no one length or shape.
-      var plain = isPhoto || q[0] === 'library';
+      var plain = isPhoto || q[0] === 'library' || q[0] === 'shoot';
       var row = el('div', { class: 'drow' });
       var kind = q[0], mark = el('span', { class: 'kind' }, icon(kind));
       var name = el('input', { value: q[1], required: true, maxlength: 120 });

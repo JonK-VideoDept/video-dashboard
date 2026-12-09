@@ -58,9 +58,10 @@ window.VDHome = function (kit, wall, sheets) {
         el('a', { class: 'button', href: mail, target: '_blank', rel: 'noopener noreferrer', text: 'Email it' })));
   }
 
-  function shootWindow() {
+  function shootWindow(chosen) {
     if (!openProjects().length) return win('Schedule a shoot', el('p', { class: 'wide-field', text: 'Add a project first.' }));
     var pick = projectPicker(), hours = 4, out = el('div', { class: 'wide-field' });
+    if (chosen) pick.value = chosen.id;
     var lengths = el('div', { class: 'lengths wide-field', role: 'group', 'aria-label': 'Shoot length' }, HOURS.map(function (h) {
       return el('button', { type: 'button', 'aria-pressed': String(h[0] === hours), text: h[1], onclick: function () {
         hours = h[0];
@@ -76,6 +77,8 @@ window.VDHome = function (kit, wall, sheets) {
         var url = bookingPage('shoot=' + result.token);
         out.replaceChildren(linkBox(url, compose(p, 'Pick your shoot day',
           ['Pick the day and time that works for your shoot here:', url, 'It goes straight on both our calendars.'])));
+        // Making a link can add a shoot card to the project.
+        kit.refresh().then(kit.redraw);
       }).catch(failed).then(function () { make.disabled = false; });
     } });
     win('Schedule a shoot', [
@@ -142,12 +145,12 @@ window.VDHome = function (kit, wall, sheets) {
   function show(app) {
     var running = data().projects.filter(function (p) { return p.stage !== 'Delivered' && p.stage !== 'Hold'; });
     var list = wall.priorityList(running, data().priority);
-    var count = list.filter(function (x) { return x.d; }).length;
+    var count = list.filter(function (x) { return x.d && x.d.kind !== 'shoot'; }).length;
     app.replaceChildren(wall.hero(running, null, 'Video Dept.'), el('main', { class: 'wall home' },
       data().schedulerTrouble ? el('p', { class: 'trouble', role: 'alert', text: data().schedulerTrouble }) : null,
       el('div', { class: 'tiles' },
         tile('Deliverables', count ? count + ' to deliver, in priority order' : 'Your priority list', 'rows', openList, true),
-        tile('Schedule a shoot', 'The client picks the time', 'camera', shootWindow),
+        tile('Schedule a shoot', 'The client picks the time', 'camera', function () { shootWindow(); }),
         tile('Schedule a kickoff', 'Copy or email your link', 'kickoff', kickoffWindow),
         tile('Cost a project', 'Build it, then export the sheet', 'cost', function () { location.hash = '#cost'; }),
         tile('Start a script', 'Pick a video', 'script', scriptWindow)),
@@ -159,5 +162,5 @@ window.VDHome = function (kit, wall, sheets) {
     wall.fetchPhotos();
   }
 
-  return { show: show };
+  return { show: show, shootWindow: shootWindow };
 };

@@ -210,12 +210,13 @@
     booked.past = { status: 'confirmed', attachments: [{ title: 'Kickoff - Transcript', fileUrl: 'https://docs.google.com/', mimeType: 'application/vnd.google-apps.document' }] };
     window.writeTab_('Bookings', [{ id: 'Bdemo', projectId: idOf('Harbor Dental'), type: 'kickoff', start: ago(1) + 'T15:00:00.000Z', end: ago(1) + 'T15:45:00.000Z',
       date: ago(1), time: '10:00 AM', name: 'Priya Shah', email: 'priya@example.com', company: 'Harbor Dental', eventId: 'past', meet: 'https://meet.google.com/demo-meet-link', madeOn: ago(6) }]);
+    call('addShootCards');
     // A shoot link for the booking page demo: book.html?shoot=demo&mock=1
     window.writeTab_('ShootLinks', [{ token: 'demo', projectId: idOf('Harbor Dental'), hours: 4, madeOn: day, bookedOn: '' }]);
     window.writeTab_('Review', [{ row: 8, projectId: willow.id, client: willow.client, reason: 'No company (Video Dept. or Company 119)' }]);
   }
 
-  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Website', 'Kickoff', 'Calendar', 'Scheduler', 'Transcripts', 'Shoots', 'Scripts', 'Costing', 'ShootBooking'].reduce(function (chain, name) {
+  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Website', 'Kickoff', 'Calendar', 'Scheduler', 'Transcripts', 'Shoots', 'Scripts', 'Costing', 'ShootBooking', 'DaysOff', 'ShootItems'].reduce(function (chain, name) {
     return chain.then(function () {
       return fetch('../src/' + name + '.gs').then(function (r) {
         if (!r.ok) throw new Error('Demo mode only works in the local preview.');

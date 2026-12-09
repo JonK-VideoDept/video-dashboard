@@ -1007,6 +1007,7 @@
   var kickoffs = window.VDKickoff(kit);
   kit.showPriority = function () { filter.company = ''; view.set('priority'); };
   var home = window.VDHome(kit, wall, sheets);
+  kit.shootLink = function (p) { home.shootWindow(p); };
   var costing = window.VDCost(kit);
   window.addEventListener('online', function () { kickoffs.flushAll(); });
 
