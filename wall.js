@@ -697,11 +697,10 @@ window.VDWall = function (kit) {
       leadChip(p.lead));
   }
 
-  // The dashboard opens on Priority. Another view stays only for this visit.
+  // The priority page opens on Priority. List stays only for this visit.
   function viewChoice(storage) {
     var now = 'priority';
-    // Large cards were replaced by the board.
-    var known = function (view) { return view === 'cards' || view === 'items' ? 'items' : view === 'list' ? view : 'priority'; };
+    var known = function (view) { return view === 'list' ? view : 'priority'; };
     try { now = known(storage.getItem('vd.view')); } catch (e) { /* no store */ }
     return {
       get: function () { return now; },
@@ -717,7 +716,7 @@ window.VDWall = function (kit) {
       return el('button', { type: 'button', 'aria-pressed': String(now === view), onclick: function () { if (now !== view) pick(view); } },
         icon(drawing), text);
     };
-    return el('div', { class: 'views', role: 'group', 'aria-label': 'View' }, one('priority', 'Priority', 'due'), one('list', 'List', 'rows'), one('items', 'By project', 'wide'));
+    return el('div', { class: 'views', role: 'group', 'aria-label': 'View' }, one('priority', 'Priority', 'due'), one('list', 'List', 'rows'));
   }
 
   function boardItems(p) {

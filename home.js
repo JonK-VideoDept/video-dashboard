@@ -134,7 +134,7 @@ window.VDHome = function (kit, wall, sheets) {
 
   function openList() {
     kit.showPriority();
-    location.hash = '#projects';
+    location.hash = '#priority';
   }
 
   function tile(name, words, drawing, go, big) {
@@ -149,12 +149,12 @@ window.VDHome = function (kit, wall, sheets) {
     app.replaceChildren(wall.hero(running, null, 'Video Dept.'), el('main', { class: 'wall home' },
       data().schedulerTrouble ? el('p', { class: 'trouble', role: 'alert', text: data().schedulerTrouble }) : null,
       el('div', { class: 'tiles' },
-        tile('Deliverables', count ? count + ' to deliver, in priority order' : 'Your priority list', 'rows', openList, true),
+        tile('Priority', count ? count + ' to deliver, in priority order' : 'Your priority list', 'rows', openList, true),
         tile('Schedule a shoot', 'The client picks the time', 'camera', function () { shootWindow(); }),
         tile('Schedule a kickoff', 'Copy or email your link', 'kickoff', kickoffWindow),
         tile('Cost a project', 'Build it, then export the sheet', 'cost', function () { location.hash = '#cost'; }),
         tile('Start a script', 'Pick a video', 'script', scriptWindow),
-        tile('Workload', 'When your list will get done', 'schedule', function () { location.hash = '#workload'; })),
+        tile('Workload Calendar', 'When your list will get done', 'schedule', function () { location.hash = '#workload'; })),
       list.length ? el('section', { class: 'next-up' }, el('h2', { text: 'Top of your list' }),
         el('ol', { class: 'rows' }, list.slice(0, 3).map(function (x, i) {
           return el('li', {}, el('a', { href: '#p/' + x.p.id }, el('i', { text: String(i + 1) }),

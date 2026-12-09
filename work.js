@@ -129,7 +129,7 @@ window.VDWork = function (kit) {
     var box = el('div', { class: 'wk' });
     if (plan) draw(box);
     else box.appendChild(el('p', { class: 'wk-wait', text: 'Reading your calendars…' }));
-    kit.page('Workload', 'When your list will get done', box);
+    kit.page('Workload Calendar', 'When your list will get done', box);
     load(box);
   }
 

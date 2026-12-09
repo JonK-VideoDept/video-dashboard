@@ -278,7 +278,7 @@
 
   // The list a project was opened from, and how far down it was scrolled.
   var from = null;
-  var LISTS = { '': 'home', '#home': 'home', '#workload': 'workload', '#projects': 'projects', '#board': 'projects', '#today': 'today', '#prospects': 'prospects' };
+  var LISTS = { '': 'home', '#home': 'home', '#workload': 'workload calendar', '#priority': 'priority', '#projects': 'projects', '#board': 'projects', '#prospects': 'prospects' };
 
   function backTo(kind) {
     var hash = from ? from.hash : kind === 'prospect' ? '#prospects' : '#projects';
@@ -301,65 +301,7 @@
     });
   }
 
-  // ---------- Today ----------
-
-  function alertRow(alert) {
-    var p = find(alert.projectId);
-    if (!p) return null;
-    var late = dayCount(alert.due, data.today);
-    var draft = data.drafts[alert.id];
-    var snooze = el('select', {
-      class: 'small', 'aria-label': 'Snooze this notification',
-      onchange: function () {
-        var until = new Date(Date.parse(data.today) + Number(this.value) * 86400000).toISOString().slice(0, 10);
-        change('setAlert', { id: alert.id, state: 'snoozed', snoozeUntil: until }, 'Snoozed until ' + shortDate(until));
-      }
-    }, el('option', { value: '', text: 'Snooze', disabled: true }), el('option', { value: '1', text: '1 day' }),
-      el('option', { value: '3', text: '3 days' }), el('option', { value: '7', text: '1 week' }));
-    snooze.value = '';
-    return el('li', { class: 'call' + (late > 0 ? ' late' : '') },
-      el('div', { class: 'when' },
-        el('span', { text: shortDate(alert.due).split(' ')[0] }),
-        el('b', { text: shortDate(alert.due).split(' ')[1] }),
-        late > 0 ? el('span', { text: late + (late === 1 ? ' day late' : ' days late') }) : late === 0 ? el('span', { text: 'Today' }) : null),
-      el('div', { class: 'what' }, el('strong', { text: alert.label }),
-        el('a', { href: '#p/' + p.id, text: nameOf(p) }), wall.projectPhases(p, true)),
-      el('div', { class: 'actions' },
-        alert.type !== 'email' ? el('a', { class: 'button', href: '#p/' + p.id, text: 'Open project' })
-          : !draft || !draft.url ? el('a', { class: 'button primary', href: '#p/' + p.id, text: 'Pick account' })
-            : p.emails ? emailLink(draft) : el('a', { class: 'button primary', href: '#p/' + p.id, text: 'Add client email' }),
-        el('button', { type: 'button', text: 'Done', onclick: function () { change('setAlert', { id: alert.id, state: 'done' }, 'Done'); } }),
-        snooze,
-        el('button', { type: 'button', class: 'quiet', text: 'Dismiss', onclick: function () { change('setAlert', { id: alert.id, state: 'dismissed' }, 'Dismissed'); } })));
-  }
-
-  function today() {
-    var open = data.alerts.filter(function (a) { return a.state === 'open' && find(a.projectId); })
-      .sort(function (a, b) { return a.due < b.due ? -1 : 1; });
-    var due = open.filter(function (a) { return a.due <= data.today; });
-    var soon = open.filter(function (a) { return a.due > data.today && dayCount(data.today, a.due) <= 14; });
-    var shoots = wall.shoots(data.projects.filter(function (p) { return p.stage !== 'Delivered'; }))
-      .filter(function (x) { return dayCount(data.today, x.date) <= 21; });
-    var waiting = data.projects.filter(function (p) { return p.waiting && p.stage !== 'Delivered'; }).length;
-    var review = data.review.filter(function (r) { var p = find(r.projectId); return p && !p.archivedOn; });
-
-    var when = new Date(data.today + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-    page('Today', when + ': ' + due.length + ' due, ' + shoots.length + (shoots.length === 1 ? ' shoot' : ' shoots') + ' ahead, ' + waiting + ' waiting on clients',
-      el('div', { class: 'narrow' },
-        el('h2', { text: 'Due now' }),
-        due.length ? el('ul', { class: 'sheet' }, due.map(alertRow)) : el('p', { class: 'empty', text: 'Nothing is due.' }),
-        soon.length ? [el('h2', { text: 'Next two weeks' }), el('ul', { class: 'sheet' }, soon.map(alertRow))] : null,
-        shoots.length ? [el('h2', { text: 'Upcoming shoots' }), el('ul', { class: 'rows' }, shoots.map(function (x) {
-          return el('li', {}, el('a', { href: '#p/' + x.p.id }, el('strong', { text: x.name }),
-            el('span', { text: x.p.statusNote }), el('span', { text: shortDate(x.date) })));
-        }))] : null,
-        review.length ? [el('h2', { text: 'Needs your review (' + review.length + ')' }), el('ul', { class: 'rows' }, review.map(function (r) {
-          return el('li', {}, el('a', { href: '#p/' + r.projectId }, el('strong', { text: r.client }),
-            el('span', { text: r.reason }), el('span', { text: 'Fix' })));
-        }))] : null));
-  }
-
-  // ---------- Projects (home) ----------
+  // ---------- Priority and Projects ----------
 
   // Phone photos and big artwork are shrunk until they fit in a sheet cell.
   function shrink(file, done, fail) {
@@ -529,7 +471,10 @@
     return cards.length ? el('div', { class: 'group priority' }, cards) : null;
   }
 
+  // One page for both: Priority (or its list) ranks the deliverables, Projects shows each project's own.
   function projects() {
+    var ranked = location.hash === '#priority';
+    var shape = ranked ? view.get() : 'items';
     var mine = data.projects.filter(function (p) { return !filter.company || p.company === filter.company; });
     var shown = mine.filter(function (p) { return p.stage !== 'Delivered' && p.stage !== 'Hold'; });
     var held = mine.filter(function (p) { return p.stage === 'Hold'; });
@@ -543,19 +488,19 @@
     var group = function (title, list) {
       // Cards are dragged within their own group.
       if (!list.length) return null;
-      return el('div', { class: 'group' }, el('h2', { text: title }), list.map(view.get() === 'list' ? wall.card : wall.board));
+      return el('div', { class: 'group' }, el('h2', { text: title }), list.map(shape === 'list' ? wall.card : wall.board));
     };
     var section = function (name) { return shown.filter(function (p) { return (p.section || '') === name; }); };
     var grouped = section('1X').length + section('REC').length;
 
     app.replaceChildren(wall.hero(shown, [
       el('button', { type: 'button', text: 'Check ClickUp for new videos', onclick: function () { sheets.newFromClickup(); } })
-    ]), el('main', { class: view.get() === 'list' ? 'wall list' : 'wall' },
+    ], ranked ? 'Priority' : 'Projects'), el('main', { class: shape === 'list' ? 'wall list' : 'wall' },
       el('div', { class: 'filters' }, choose('', 'All'), choose('VD', 'Video Dept.'), choose('C119', 'Company 119'),
-        wall.viewSwitch(view.get(), function (next) { view.set(next); redraw(); })),
+        ranked ? wall.viewSwitch(shape, function (next) { view.set(next); redraw(); }) : null),
       data.schedulerTrouble ? el('p', { class: 'trouble', role: 'alert', text: data.schedulerTrouble }) : null,
       shown.length ? null : el('p', { class: 'empty', text: 'No projects here.' }),
-      view.get() === 'priority' ? priorityGroup(shown) : [
+      shape === 'priority' ? priorityGroup(shown) : [
         group('1X projects', section('1X')),
         group('REC projects', section('REC')),
         group(grouped ? 'Other projects' : 'Active projects', section('')),
@@ -932,6 +877,12 @@
     typed = false;
     var parts = location.hash.replace('#', '').split('/'), view = parts[0] || 'home';
     if (view === 'board') view = 'projects';
+    // The Today page is gone; an old link to it lands on Priority.
+    if (view === 'today') {
+      history.replaceState(null, '', '#priority');
+      seen = location.hash;
+      view = 'priority';
+    }
     Array.prototype.forEach.call(nav.querySelectorAll('a'), function (a) {
       if (a.dataset.view === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
@@ -945,7 +896,6 @@
     if (view === 'home') home.show(app);
     else if (view === 'cost') costing.show();
     else if (view === 'workload') workload.show();
-    else if (view === 'today') today();
     else if (view === 'prospects') prospects();
     // The project form saves every field, so it is never filled from an old list.
     else if (view === 'p' && stale) return holding();
