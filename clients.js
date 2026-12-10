@@ -1,0 +1,178 @@
+// The Clients page. A client is every job that carries the same client name; the jobs are still
+// stored one by one, so booking links and history keep working. All text goes on screen with textContent.
+
+// The list on the left, worked out from the data.
+window.VDClientList = function (data) {
+  var found = {}, order = [];
+  data.projects.concat(data.prospects, data.archived).forEach(function (job) {
+    var name = String(job.client || job.title || '').trim(), key = name.toLowerCase();
+    if (!found[key]) { found[key] = { key: key, name: name, jobs: [] }; order.push(key); }
+    found[key].jobs.push(job);
+  });
+  var day = function (date) { return new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }); };
+  return order.map(function (key) {
+    var client = found[key];
+    var here = client.jobs.filter(function (j) { return !j.archivedOn; });
+    var running = here.filter(function (j) { return j.kind !== 'prospect' && j.stage !== 'Delivered'; });
+    var maybe = here.filter(function (j) { return j.kind === 'prospect'; });
+    client.state = running.length ? 'active' : maybe.length ? 'prospect' : 'past';
+    client.alert = false;
+    // The job to show first: one being worked on, else a possible one, else the newest.
+    var first = running[0] || maybe[0] || here[0] || client.jobs[0];
+    client.jobs = [first].concat(client.jobs.filter(function (j) { return j !== first; }));
+    if (client.state === 'prospect') client.line = 'Prospect';
+    else if (client.state === 'past') client.line = here.length ? 'Delivered' : 'Archived';
+    else {
+      var waiting = running.filter(function (j) { return j.waiting; })[0];
+      var ids = running.map(function (j) { return j.id; });
+      var open = data.deliverables.filter(function (d) { return ids.indexOf(d.projectId) >= 0 && d.kind !== 'shoot' && d.at !== 'Delivered'; });
+      var due = open.map(function (d) { return d.dueOn; }).filter(Boolean).sort()[0];
+      if (waiting) {
+        var days = waiting.waitingSince ? Math.round((Date.parse(data.today) - Date.parse(waiting.waitingSince)) / 864e5) : 0;
+        client.line = 'Waiting on them' + (days > 0 ? ' ' + days + (days === 1 ? ' day' : ' days') : '');
+        client.alert = true;
+      } else {
+        client.line = open.length ? open.length + (open.length === 1 ? ' deliverable' : ' deliverables') : 'No deliverables yet';
+        if (due) client.line += ', next due ' + day(due);
+        client.alert = !!(due && due < data.today);
+      }
+    }
+    return client;
+  }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+};
+
+window.VDClients = function (kit, wall) {
+  var el = kit.el, data = kit.data;
+  var FILTERS = [['', 'All'], ['active', 'Active'], ['prospect', 'Prospects'], ['past', 'Past']];
+  var filter = '';
+
+  function all() { return window.VDClientList(data()); }
+
+  function hashOf(job) {
+    return '#c/' + encodeURIComponent(String(job.client || job.title || '').trim().toLowerCase());
+  }
+
+  function row(client, chosen) {
+    var line = el('span', { class: client.alert ? 'line alert' : 'line', text: client.line });
+    var link = el('a', { href: '#c/' + encodeURIComponent(client.key), 'aria-current': chosen ? 'page' : false },
+      el('strong', { text: client.name }), line);
+    return el('li', {}, link);
+  }
+
+  function side(list, chosen) {
+    var shown = list.filter(function (c) { return !filter || c.state === filter; });
+    var rows = el('ul', {}, shown.map(function (c) { return row(c, chosen && c.key === chosen.key); }));
+    return el('aside', {},
+      el('div', { class: 'filters' }, FILTERS.map(function (f) {
+        return el('button', { type: 'button', 'aria-pressed': String(filter === f[0]), text: f[1], onclick: function () { filter = f[0]; kit.redraw(); } });
+      })),
+      shown.length ? rows : el('p', { class: 'empty', text: 'Nobody here.' }),
+      el('div', { class: 'under' },
+        el('a', { class: 'button', href: '#new/prospect', text: 'New prospect' }),
+        el('button', { type: 'button', text: 'Check ClickUp for new videos', onclick: kit.newFromClickup })));
+  }
+
+  function head(client, job) {
+    var email = (data().emails || {})[job.id];
+    var press = function (text, run, kind) { return el('button', { type: 'button', class: kind || '', text: text, onclick: run }); };
+    var site = /^https?:\/\//.test(job.website || '') ? job.website : job.website ? 'https://' + job.website : '';
+    var contact = [job.contactName, job.emails, kit.contactAge(job)].filter(Boolean).join(', ');
+    var prospect = client.state === 'prospect';
+    return el('div', { class: 'client-head' },
+      el('div', { class: 'title' }, wall.mark(job), el('h2', { text: client.name }), wall.badge(job.company),
+        el('button', { type: 'button', class: 'gear', 'aria-label': 'Edit ' + client.name, title: 'Edit client', onclick: function () {
+          kit.editClient(job, client.jobs.length === 1);
+        } }, wall.icon('gear'))),
+      el('p', { class: 'contact', text: contact }),
+      site ? el('p', { class: 'contact' }, el('a', { href: site, target: '_blank', rel: 'noopener noreferrer', text: job.website })) : null,
+      el('div', { class: 'actions' },
+        prospect ? press('Send intro call link', function () { kit.introLink(job); }, 'primary')
+          : press('Add deliverable', function () { kit.addDeliverable(job, kit.redraw); }, 'primary'),
+        prospect ? press('Add deliverable', function () { kit.addDeliverable(job, kit.redraw); }) : press('Schedule a shoot', function () { kit.shootLink(job); }),
+        prospect ? null : press('Kickoff link', function () { kit.kickoffLink(job); }),
+        el('a', { class: 'button', href: '#k/' + job.id, text: 'Kickoff notes' }),
+        email ? kit.emailLink(email) : null));
+  }
+
+  // Every deliverable they have had, delivered ones too, with what happened to each.
+  function history(jobs) {
+    var ids = jobs.map(function (j) { return j.id; });
+    var items = data().deliverables.filter(function (d) { return ids.indexOf(d.projectId) >= 0; }).map(function (d) {
+      return { d: d, lines: data().history.filter(function (h) { return h.deliverableId === d.id; }).reverse() };
+    });
+    if (!items.length) return null;
+    // The one that changed most recently comes first.
+    items.sort(function (a, b) { return ((b.lines[0] || {}).date || '').localeCompare((a.lines[0] || {}).date || ''); });
+    return el('section', { class: 'delivery-history' }, el('h3', { text: 'Deliverable history' }), items.map(function (x) {
+      var done = x.d.at === 'Delivered';
+      var when = done && x.lines.filter(function (h) { return h.what === 'Delivered'; })[0];
+      var now = done ? 'Delivered' + (when ? ' ' + kit.shortDate(when.date) : '') : x.d.at || 'Not started';
+      return el('details', { 'data-id': x.d.id }, el('summary', {}, el('strong', { text: wall.label(x.d) }), el('span', { class: done ? 'now done' : 'now', text: now })),
+        x.lines.length ? el('ul', { class: 'history' }, x.lines.map(function (h) {
+          return el('li', {}, el('time', { text: kit.shortDate(h.date) }), el('span', { text: h.what }));
+        })) : el('p', { class: 'note', text: 'Nothing recorded yet. Changes show here from now on.' }));
+    }));
+  }
+
+  var onScreen = null, timer = null;
+
+  // Only the list and the history are redrawn, so nothing half typed in the form is lost.
+  function update() {
+    if (!onScreen || !onScreen.main.isConnected) return;
+    var list = all();
+    var client = list.filter(function (c) { return c.jobs.some(function (j) { return j.id === onScreen.job; }); })[0];
+    if (!client) return;
+    onScreen.layout.replaceChild(side(list, client), onScreen.layout.firstChild);
+    var old = onScreen.main.querySelector('.delivery-history'), next = history(client.jobs);
+    if (!old || !next) return;
+    Array.prototype.forEach.call(old.querySelectorAll('details[open]'), function (d) {
+      var same = next.querySelector('details[data-id="' + d.getAttribute('data-id') + '"]');
+      if (same) same.open = true;
+    });
+    old.replaceWith(next);
+  }
+
+  function saved() {
+    if (!onScreen || !onScreen.main.isConnected) return;
+    clearTimeout(timer);
+    // A failed read only means the list catches up on the next visit.
+    timer = setTimeout(function () { kit.refresh().then(update).catch(function () {}); }, 400);
+  }
+
+  // key: the client in the address. jobId: which of their jobs the details below are for.
+  function show(key, jobId) {
+    var list = all();
+    var client = list.filter(function (c) { return c.key === key || c.jobs.some(function (j) { return j.id === jobId; }); })[0];
+    var picked = !!client;
+    if (!client) client = list.filter(function (c) { return !filter || c.state === filter; })[0];
+    var main = el('section', { class: 'client' });
+    var layout = el('div', { class: picked ? 'clients picked' : 'clients' }, side(list, client), main);
+    kit.page('Clients', '', layout);
+    if (!client) return;
+
+    var job = client.jobs.filter(function (j) { return j.id === jobId; })[0] || client.jobs[0];
+    onScreen = { layout: layout, main: main, job: job.id };
+    var many = client.jobs.length > 1;
+    var block = kit.jobBlock(job, !many);
+    var work = client.jobs.filter(function (j) { return !j.archivedOn || j.id === job.id; });
+
+    main.append(el('a', { class: 'button back', href: '#clients', text: '‹ All clients' }), head(client, job),
+      el('h3', { text: 'Deliverables' }));
+    work.forEach(function (j) {
+      if (many) main.append(el('h4', { text: kit.nameOf(j) }));
+      main.append(wall.deliverables(j, true, j.id === job.id ? block.moved : null, true));
+    });
+    var past = history(client.jobs);
+    if (past) main.append(past);
+    if (many) {
+      main.append(el('h3', { text: 'Details for' }), el('div', { class: 'jobs' }, client.jobs.map(function (j) {
+        return el('a', { class: 'button', href: '#c/' + encodeURIComponent(client.key) + '/' + j.id,
+          'aria-current': j.id === job.id ? 'true' : false, text: kit.nameOf(j) + (j.archivedOn ? ' (archived)' : '') });
+      })));
+    } else main.append(el('h3', { text: 'Status and details' }));
+    block.nodes.forEach(function (node) { if (node) main.append(node); });
+    wall.fetchPhotos();
+  }
+
+  return { show: show, hashOf: hashOf, saved: saved };
+};

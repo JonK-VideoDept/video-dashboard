@@ -120,7 +120,7 @@ window.VDCost = function (kit) {
 
   function show() {
     var box = el('div', {});
-    kit.page('Cost a project', 'Video Dept. rates, from your costing template', box);
+    kit.page('Cost a job', 'Video Dept. rates, from your costing template', box);
     if (template) return draw(box);
     box.replaceChildren(el('p', { class: 'empty', text: 'Reading your costing template' }));
     api('getCosting').then(function (found) {

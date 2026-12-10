@@ -92,7 +92,20 @@ window.VDWall = function (kit) {
     return 'https://videodept.com/wp-content/uploads/' + STOCK_STILLS[sum % STOCK_STILLS.length];
   }
 
+  // A job with no photo of its own borrows one from another job of the same client.
+  function photoKey(id) {
+    var photos = data().photos || {};
+    if (photos[id]) return id;
+    var jobs = (data().projects || []).concat(data().prospects || []);
+    var job = jobs.filter(function (p) { return p.id === id; })[0];
+    if (!job) return id;
+    var name = String(job.client).trim().toLowerCase();
+    var other = name && jobs.filter(function (p) { return photos[p.id] && String(p.client).trim().toLowerCase() === name; })[0];
+    return other ? other.id : id;
+  }
+
   function showPhoto(node, id) {
+    id = photoKey(id);
     node.setAttribute('data-photo', id);
     if (!(data().photos || {})[id]) node.style.setProperty('--fallback', 'url("' + stockStill(id) + '")');
     paint(node, current(id));
@@ -121,14 +134,14 @@ window.VDWall = function (kit) {
       close();
       kit.shrinkPhoto(file, function (image) {
         say('Saving photo');
-        api('savePhoto', { projectId: p.id, image: image }).then(function () { return kit.refresh(); })
+        api('savePhoto', { projectId: p.id, image: image, wholeClient: true }).then(function () { return kit.refresh(); })
           .then(function () { say('Photo saved'); after(); })
           .catch(function (error) { say(error.message, true); });
       });
     } });
-    box = el('dialog', { class: 'logo-window', 'aria-label': 'Photo for ' + kit.nameOf(p), onclose: close },
-      el('h2', { text: 'Project photo' }),
-      el('p', { class: 'note', text: kit.nameOf(p) }),
+    box = el('dialog', { class: 'logo-window', 'aria-label': 'Photo for ' + p.client, onclose: close },
+      el('h2', { text: 'Background photo' }),
+      el('p', { class: 'note', text: 'Used on every card for ' + p.client + '.' }),
       el('button', { type: 'button', class: 'primary', text: 'Upload a photo', onclick: function () { picker.click(); } }),
       el('button', { type: 'button', text: 'Select from client website', onclick: function () { close(); kit.findPhoto(p, after, siteInput); } }),
       el('button', { type: 'button', class: 'quiet', text: 'Cancel', onclick: close }),
@@ -279,9 +292,9 @@ window.VDWall = function (kit) {
   function confirmMove(p, stage) {
     var set = mine(p).filter(function (d) { return !d.own && d.stage && d.stage !== 'Delivered'; });
     if (stage !== 'Hold' && p.stage !== 'Hold' && set.length) {
-      return window.confirm('Move the whole project to ' + stage + '? Deliverables not yet delivered move with it.');
+      return window.confirm('Move the whole job to ' + stage + '? Deliverables not yet delivered move with it.');
     }
-    return stage !== 'Delivered' || window.confirm('Mark the whole project Delivered?');
+    return stage !== 'Delivered' || window.confirm('Mark the whole job Delivered?');
   }
 
   function moveProject(p, stage) {
@@ -409,14 +422,14 @@ window.VDWall = function (kit) {
       var project = live(), step = stepSave(project, d, stage);
       if (step.action === 'saveProject') {
         var name = stage === 'Shoot Booked' ? 'Shoot' : stage;
-        if (project.stage === 'Hold' ? !window.confirm('Take this project off hold and move it to ' + name + '?')
-          : stageIndex(project.stage) >= stageIndex('Edit') ? !window.confirm('Move the whole project back to ' + name + '?')
+        if (project.stage === 'Hold' ? !window.confirm('Take this job off hold and move it to ' + name + '?')
+          : stageIndex(project.stage) >= stageIndex('Edit') ? !window.confirm('Move the whole job back to ' + name + '?')
           : !confirmMove(project, stage)) return;
         return whole(step.action, step.payload, function () { return 'Moved to ' + name; });
       }
       var rest = mine(p).filter(function (x) { return x.id !== d.id; });
       if (stage === 'Delivered' && project.stage !== 'Hold' && rest.every(function (x) { return x.at === 'Delivered'; })
-        && !window.confirm('That is the last one. Mark the whole project Delivered?')) return;
+        && !window.confirm('That is the last one. Mark the whole job Delivered?')) return;
       d.at = d.stage = stage;
       draw();
       save(d, { stage: stage });
@@ -452,7 +465,7 @@ window.VDWall = function (kit) {
         popped[d.id] = '';
         whole(step.action, step.payload, function (result) { return calendarText(result.calendar); });
       } });
-      return el('div', { class: 'editor pop' }, el('span', { text: d.own ? 'Shoot date' : 'Shoot date for the project' }), input,
+      return el('div', { class: 'editor pop' }, el('span', { text: d.own ? 'Shoot date' : 'Shoot date for the whole job' }), input,
         popButtons(d, 'Shoot Booked', saveDate));
     }
 
@@ -564,9 +577,9 @@ window.VDWall = function (kit) {
       return el('li', {}, heading(d), work(d));
     }
 
-    function stillColumn() {
+    function stillColumn(d) {
       var project = live(), still = el('div', { class: 'still' });
-      showPhoto(still, p.id);
+      showPhoto(still, d && (data().photos || {})[d.id] ? d.id : p.id);
       still.append(badge(project.company), photoButton(project, kit.redraw), mark(project));
       return still;
     }
@@ -575,7 +588,7 @@ window.VDWall = function (kit) {
       var tools = el('div', { class: 'tools' },
         hasScript(d) ? scriptLink(d, 'button') || el('button', { type: 'button', text: 'Start script', onclick: function () { pop(d, 'Script Writing'); } }) : null,
         openLink(d, 'button'));
-      return el('article', { class: d.kind === 'shoot' ? 'dcard shoot' : 'dcard' }, stillColumn(),
+      return el('article', { class: d.kind === 'shoot' ? 'dcard shoot' : 'dcard' }, stillColumn(d),
         // In the priority list the client and project lead, with the deliverable under them.
         el('div', { class: 'body' }, only === undefined ? null : where(), heading(d), work(d),
           el('div', { class: 'tail' }, chips(live()), tools)));
@@ -596,7 +609,7 @@ window.VDWall = function (kit) {
     function where() {
       var project = live(), name = kit.nameOf(project);
       return el('div', { class: 'where' }, el('b', { text: project.client }),
-        name === project.client ? el('a', { href: '#p/' + p.id, text: 'Open project' }) : el('a', { href: '#p/' + p.id, text: name }));
+        name === project.client ? el('a', { href: '#p/' + p.id, text: 'Open client' }) : el('a', { href: '#p/' + p.id, text: name }));
     }
 
     function drawOne() {
@@ -857,7 +870,7 @@ window.VDWall = function (kit) {
       el('div', { class: 'actions' },
         el('button', { type: 'button', class: 'quiet', text: 'Archive', 'aria-label': 'Archive ' + kit.nameOf(p), onclick: function () { kit.archive(p, true); } }),
         el('button', { type: 'button', text: 'Check for updates', onclick: function () { kit.check(p); } }),
-        el('a', { class: 'button', href: '#p/' + p.id, text: 'Open project' }),
+        el('a', { class: 'button', href: '#p/' + p.id, text: 'Open client' }),
         emailButton(p))
     ].forEach(function (node) { if (node) body.appendChild(node); });
 
@@ -925,7 +938,7 @@ window.VDWall = function (kit) {
     return box;
   }
 
-  return { card: card, hero: hero, icon: icon, label: label, deliverables: deliverables, clickupState: clickupState,
+  return { card: card, hero: hero, mark: mark, badge: badge, icon: icon, label: label, deliverables: deliverables, clickupState: clickupState,
     board: board, boardItems: boardItems, priorityList: priorityList, mergeOrder: mergeOrder, ranked: ranked, renumber: renumber, projectStep: projectStep, projectSteps: projectSteps, approved: approved, stepSave: stepSave,
     shootSave: shootSave, calendarText: calendarText, deliverableBar: deliverableBar, verdict: verdict, moveProject: moveProject,
     tapToOpen: tapToOpen, viewChoice: viewChoice, viewSwitch: viewSwitch, leadChip: leadChip, leadPicker: leadPicker, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,

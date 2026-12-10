@@ -104,7 +104,7 @@ window.VDWork = function (kit) {
     };
     return el('section', { class: 'wk-projects' }, el('h2', { text: 'When each one will be done' }),
       plan.projects.length ? [
-        el('div', { class: 'wk-titles', 'aria-hidden': 'true' }, el('span', { text: 'Project' }), el('span', { text: 'Work left' }),
+        el('div', { class: 'wk-titles', 'aria-hidden': 'true' }, el('span', { text: 'Client' }), el('span', { text: 'Work left' }),
           el('span', { text: 'First cut ready' }), el('span', { text: 'Likely delivered' })),
         el('ul', {}, plan.projects.map(line))
       ] : el('p', { text: 'Nothing running right now.' }));

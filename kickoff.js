@@ -101,7 +101,7 @@ window.VDKickoff = function (kit) {
 
   function show(id) {
     var p = kit.find(id);
-    if (!p) return kit.page('Not found', '', el('p', {}, el('a', { href: '#projects', text: 'Back to projects' })));
+    if (!p) return kit.page('Not found', '', el('p', {}, el('a', { href: '#clients', text: 'Back to clients' })));
     var saver = saverFor(id), boxes = [];
     Object.assign(p, saver.pending().project);
     var status = el('p', { class: 'kick-status', role: 'status', text: 'Loading' });
@@ -164,8 +164,8 @@ window.VDKickoff = function (kit) {
 
     kit.page(kit.nameOf(p), p.client === kit.nameOf(p) ? 'Kickoff' : p.client + ', kickoff', el('div', { class: 'kickoff' },
       status, questions,
-      el('div', { class: 'kick-done' }, make, link, el('a', { class: 'button', href: '#p/' + id, text: 'Back to project' })),
-      shared), null, el('a', { class: 'button back', href: '#p/' + id, text: '‹ Back to project' }));
+      el('div', { class: 'kick-done' }, make, link, el('a', { class: 'button', href: '#p/' + id, text: 'Back to client' })),
+      shared), null, el('a', { class: 'button back', href: '#p/' + id, text: '‹ Back to client' }));
 
     function fill(saved) {
       var pending = saver.pending();

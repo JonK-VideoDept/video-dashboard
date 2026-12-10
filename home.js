@@ -59,7 +59,7 @@ window.VDHome = function (kit, wall, sheets) {
   }
 
   function shootWindow(chosen) {
-    if (!openProjects().length) return win('Schedule a shoot', el('p', { class: 'wide-field', text: 'Add a project first.' }));
+    if (!openProjects().length) return win('Schedule a shoot', el('p', { class: 'wide-field', text: 'Add a client first.' }));
     var pick = projectPicker(), hours = 4, out = el('div', { class: 'wide-field' });
     if (chosen) pick.value = chosen.id;
     var lengths = el('div', { class: 'lengths wide-field', role: 'group', 'aria-label': 'Shoot length' }, HOURS.map(function (h) {
@@ -82,15 +82,16 @@ window.VDHome = function (kit, wall, sheets) {
       }).catch(failed).then(function () { make.disabled = false; });
     } });
     win('Schedule a shoot', [
-      el('label', { class: 'wide-field' }, 'Project', pick), lengths,
+      el('label', { class: 'wide-field' }, 'Client', pick), lengths,
       el('p', { class: 'note wide-field', text: 'They pick a weekday at least a week out, when both your calendars are free. The link books one shoot.' }),
       out
     ], make);
   }
 
   // For someone who has not signed yet. The link only books an intro call.
-  function introWindow() {
+  function introWindow(chosen) {
     var url = bookingPage('type=intro'), pick = projectPicker('Someone new', data().prospects), out = el('div', { class: 'wide-field' });
+    if (chosen) pick.value = chosen.id;
     var draw = function () {
       out.replaceChildren(linkBox(url, compose(pick.chosen(), 'Let us talk about your project',
         ['Pick a time to tell us about your project here:', url, 'It is 20 minutes.'])));
@@ -100,8 +101,9 @@ window.VDHome = function (kit, wall, sheets) {
     win('New project call', [el('label', { class: 'wide-field' }, 'Who is the email for?', pick), out]);
   }
 
-  function kickoffWindow() {
+  function kickoffWindow(chosen) {
     var url = bookingPage('type=kickoff'), pick = projectPicker('Nobody yet'), out = el('div', { class: 'wide-field' });
+    if (chosen) pick.value = chosen.id;
     var draw = function () {
       out.replaceChildren(linkBox(url, compose(pick.chosen(), 'Schedule our kickoff meeting',
         ['Pick a time for our kickoff here:', url, 'It is 45 minutes.'])));
@@ -141,7 +143,7 @@ window.VDHome = function (kit, wall, sheets) {
     var done = videos.filter(function (x) { return x.d.scriptUrl; });
     win('Start a script', videos.length
       ? el('ul', { class: 'script-list wide-field' }, waiting.concat(done).map(row))
-      : el('p', { class: 'wide-field', text: 'No videos on the list yet. Add a video to a project first.' }));
+      : el('p', { class: 'wide-field', text: 'No videos on the list yet. Add a video to a client first.' }));
   }
 
   function openList() {
@@ -162,10 +164,10 @@ window.VDHome = function (kit, wall, sheets) {
       data().schedulerTrouble ? el('p', { class: 'trouble', role: 'alert', text: data().schedulerTrouble }) : null,
       el('div', { class: 'tiles' },
         tile('Priority', count ? count + ' to deliver, in priority order' : 'Your priority list', 'rows', openList, true),
-        tile('New project call', 'Link for someone new, 20 minutes', 'client', introWindow),
-        tile('Schedule a kickoff', 'Link for signed clients, 45 minutes', 'kickoff', kickoffWindow),
+        tile('New project call', 'Link for someone new, 20 minutes', 'client', function () { introWindow(); }),
+        tile('Schedule a kickoff', 'Link for signed clients, 45 minutes', 'kickoff', function () { kickoffWindow(); }),
         tile('Schedule a shoot', 'The client picks the time', 'camera', function () { shootWindow(); }),
-        tile('Cost a project', 'Build it, then export the sheet', 'cost', function () { location.hash = '#cost'; }),
+        tile('Cost a job', 'Build it, then export the sheet', 'cost', function () { location.hash = '#cost'; }),
         tile('Start a script', 'Pick a video', 'script', scriptWindow),
         tile('Workload Calendar', 'When your list will get done', 'schedule', function () { location.hash = '#workload'; })),
       list.length ? el('section', { class: 'next-up' }, el('h2', { text: 'Top of your list' }),
@@ -176,5 +178,5 @@ window.VDHome = function (kit, wall, sheets) {
     wall.fetchPhotos();
   }
 
-  return { show: show, shootWindow: shootWindow };
+  return { show: show, shootWindow: shootWindow, kickoffWindow: kickoffWindow, introWindow: introWindow };
 };

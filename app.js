@@ -103,6 +103,8 @@
 
   function api(action, payload) {
     var answer = ask(action, payload);
+    // After a save, the client page brings its list and history up to date.
+    if (READS.indexOf(action) < 0) answer.then(function () { if (clients) clients.saved(); }, function () {});
     // The first load already has the icon in the middle of the page.
     if (QUIET.indexOf(action) >= 0 || app.querySelector('.loader')) return answer;
     return track(answer, READS.indexOf(action) >= 0 ? 'Loading' : 'Saving');
@@ -281,10 +283,10 @@
 
   // The list a project was opened from, and how far down it was scrolled.
   var from = null;
-  var LISTS = { '': 'home', '#home': 'home', '#workload': 'workload calendar', '#priority': 'priority', '#projects': 'projects', '#board': 'projects', '#prospects': 'prospects' };
+  var LISTS = { '': 'home', '#home': 'home', '#workload': 'workload calendar', '#priority': 'priority', '#clients': 'clients' };
 
   function backTo(kind) {
-    var hash = from ? from.hash : kind === 'prospect' ? '#prospects' : '#projects';
+    var hash = from ? from.hash : '#clients';
     return el('a', { class: 'button back', href: hash, text: '‹ Back to ' + LISTS[hash] });
   }
 
@@ -416,7 +418,7 @@
     if (!found) return null;
     return el('div', { class: 'found' },
       el('span', { text: found.text + (found.stage ? ' Stage would become ' + found.stage + '.' : '') }),
-      found.none ? null : el('button', { type: 'button', class: 'primary', text: 'Update project', onclick: function () {
+      found.none ? null : el('button', { type: 'button', class: 'primary', text: 'Update', onclick: function () {
         var out = { id: p.id, shootOn: found.shootOn };
         if (found.stage) out.stage = found.stage;
         delete findings[p.id];
@@ -433,10 +435,10 @@
   // Archiving hides a project without deleting anything, so it needs no "are you sure".
   function archive(p, away) {
     change('saveProject', { id: p.id, archivedOn: away ? data.today : '' },
-      away ? 'Archived. Find it at the bottom of Projects.' : 'Restored');
+      away ? 'Archived. Find it under Past in Clients.' : 'Restored');
   }
 
-  function redraw() { projects(); footer(); }
+  function redraw() { priority(); footer(); }
 
   var ordering = Promise.resolve();
   function saveOrder(ids) {
@@ -474,81 +476,38 @@
     return cards.length ? el('div', { class: compact ? 'group priority compact' : 'group priority' }, cards) : null;
   }
 
-  // One page for both: Priority ranks the deliverables, as cards or slim rows; Projects shows each project's own.
-  function projects() {
-    var ranked = location.hash === '#priority';
-    var shape = ranked ? view.get() : 'items';
-    var mine = data.projects.filter(function (p) { return !filter.company || p.company === filter.company; });
-    var shown = mine.filter(function (p) { return p.stage !== 'Delivered' && p.stage !== 'Hold'; });
-    var held = mine.filter(function (p) { return p.stage === 'Hold'; });
-    var delivered = mine.filter(function (p) { return p.stage === 'Delivered'; });
-    var archived = data.archived.filter(function (p) { return !filter.company || p.company === filter.company; });
-
+  // Every open deliverable in one ranked list, as cards or slim rows.
+  function priority() {
+    var shape = view.get();
+    var shown = data.projects.filter(function (p) {
+      return (!filter.company || p.company === filter.company) && p.stage !== 'Delivered' && p.stage !== 'Hold';
+    });
     var choose = function (company, label) {
       return el('button', { type: 'button', 'aria-pressed': String(filter.company === company), text: label,
         onclick: function () { filter.company = company; redraw(); } });
     };
-    var group = function (title, list) {
-      // Cards are dragged within their own group.
-      if (!list.length) return null;
-      return el('div', { class: 'group' }, el('h2', { text: title }), list.map(wall.board));
-    };
-    var section = function (name) { return shown.filter(function (p) { return (p.section || '') === name; }); };
-    var grouped = section('1X').length + section('REC').length;
-
     app.replaceChildren(wall.hero(shown, [
       el('button', { type: 'button', text: 'Check ClickUp for new videos', onclick: function () { sheets.newFromClickup(); } })
-    ], ranked ? 'Priority' : 'Projects'), el('main', { class: 'wall' },
+    ], 'Priority'), el('main', { class: 'wall' },
       el('div', { class: 'filters' }, choose('', 'All'), choose('VD', 'Video Dept.'), choose('C119', 'Company 119'),
-        ranked ? wall.viewSwitch(shape, function (next) { view.set(next); redraw(); }) : null),
+        wall.viewSwitch(shape, function (next) { view.set(next); redraw(); })),
       data.schedulerTrouble ? el('p', { class: 'trouble', role: 'alert', text: data.schedulerTrouble }) : null,
-      shown.length ? null : el('p', { class: 'empty', text: 'No projects here.' }),
-      ranked ? priorityGroup(shown, shape === 'list') : [
-        group('1X projects', section('1X')),
-        group('REC projects', section('REC')),
-        group(grouped ? 'Other projects' : 'Active projects', section('')),
-        group('On hold', held)
-      ],
-      delivered.length ? [
-        el('h2', {}, el('button', { type: 'button', 'aria-expanded': String(filter.delivered), text: (filter.delivered ? 'Hide' : 'Show') + ' delivered (' + delivered.length + ')',
-          onclick: function () { filter.delivered = !filter.delivered; redraw(); } })),
-        filter.delivered ? el('ul', { class: 'rows' }, delivered.map(function (p) {
-          return el('li', {}, el('a', { href: '#p/' + p.id }, el('strong', { text: nameOf(p) }),
-            el('span', { text: p.statusNote }), el('span', { text: p.deliveredOn ? shortDate(p.deliveredOn) : '' })));
-        })) : null
-      ] : null,
-      archived.length ? [
-        el('h2', {}, el('button', { type: 'button', 'aria-expanded': String(filter.archived), text: (filter.archived ? 'Hide' : 'Show') + ' archived (' + archived.length + ')',
-          onclick: function () { filter.archived = !filter.archived; redraw(); } })),
-        filter.archived ? el('ul', { class: 'rows put-away' }, archived.map(function (p) {
-          return el('li', {}, el('a', { href: '#p/' + p.id }, el('strong', { text: nameOf(p) }),
-            el('span', { text: p.kind === 'prospect' ? 'Prospect' : p.stage }), el('span', { text: shortDate(p.archivedOn) })),
-            el('button', { type: 'button', text: 'Restore', 'aria-label': 'Restore ' + nameOf(p), onclick: function () { archive(p, false); } }));
-        })) : null
-      ] : null
-    ));
+      shown.length ? null : el('p', { class: 'empty', text: 'Nothing on the list.' }),
+      priorityGroup(shown, shape === 'list')));
     wall.fetchPhotos();
-  }
-
-  // ---------- Prospects ----------
-
-  function prospects() {
-    var list = data.prospects.slice().sort(function (a, b) { return a.lastContact < b.lastContact ? 1 : -1; });
-    page('Prospects', list.length + ' possible ' + (list.length === 1 ? 'job' : 'jobs'),
-      el('div', { class: 'narrow' },
-        el('p', {}, el('a', { class: 'button', href: '#new/prospect', text: 'New prospect' })),
-        list.length ? el('ul', { class: 'rows' }, list.map(function (p) {
-          return el('li', {}, el('a', { href: '#p/' + p.id }, el('strong', { text: nameOf(p) }),
-            el('span', { text: p.stage === 'Hold' ? 'On hold. ' + p.statusNote : p.statusNote }),
-            el('span', { text: contactAge(p) })));
-        })) : el('p', { class: 'empty', text: 'No prospects yet.' })));
   }
 
   // ---------- One project ----------
 
-  function form(p, isNew) {
+  // onClient: this form sits on the client's page, where the gear holds what is true of the client.
+  // single: the client has only this job, so the gear holds its cost and comments too.
+  function form(p, isNew, onClient, single) {
     var inputs = {};
+    var inGear = onClient ? ['client', 'company', 'contactName', 'emails', 'website', 'fromOverride'].concat(single ? ['cost', 'comments'] : []) : [];
+    // Due dates are on each deliverable now. An old deadline stays editable until it is cleared.
+    if (onClient && !p.deadline) inGear.push('deadline');
     function field(key, label, kind, options, wide) {
+      if (inGear.indexOf(key) >= 0) return null;
       var input;
       if (kind === 'select') {
         input = el('select', {}, options.map(function (o) { return el('option', { value: o[0], text: o[1] }); }));
@@ -573,8 +532,8 @@
     },
       el('h2', { text: 'Details' }),
       el('div', { class: 'fields' },
-        field('client', 'Client'), field('title', 'Project name'),
-        field('kind', 'Type', 'select', [['project', 'Project'], ['prospect', 'Prospect']]),
+        field('client', 'Client'), field('title', onClient ? 'Label' : 'Job name'),
+        field('kind', 'Type', 'select', [['project', 'Signed work'], ['prospect', 'Prospect']]),
         field('company', 'Whose client', 'select', [['', 'Not set'], ['VD', 'Video Dept.'], ['C119', 'Company 119']]),
         field('stage', 'Stage', 'select', [['', 'Not set']].concat(ALL_STAGES.map(function (s) { return [s, s]; }))),
         field('section', 'Group', 'select', [['', 'Not set'], ['1X', '1X'], ['REC', 'REC']]),
@@ -592,7 +551,7 @@
         field('fromOverride', 'Send email from', 'select',
           [['', 'Follow whose client it is'], ['jon@videodept.com', 'jon@videodept.com'], ['jon@company119.com', 'jon@company119.com']], true),
         field('comments', 'Internal comments', 'area', null, true)),
-      el('div', { class: 'savebar' }, el('button', { class: 'primary', type: 'submit', text: isNew ? 'Add project' : 'Save changes' })));
+      el('div', { class: 'savebar' }, el('button', { class: 'primary', type: 'submit', text: isNew ? 'Add' : 'Save changes' })));
     node.inputs = inputs;
     return node;
   }
@@ -617,12 +576,12 @@
     function choose() {
       box.replaceChildren(say_('Looking through ClickUp'));
       api('clickupMatches', { projectId: p.id }).then(function (found) {
-        var picker = el('select', { 'aria-label': 'ClickUp project' },
-          el('option', { value: '', text: 'Pick the ClickUp project' }),
+        var picker = el('select', { 'aria-label': 'ClickUp list' },
+          el('option', { value: '', text: 'Pick the ClickUp list' }),
           found.targets.map(function (t) { return el('option', { value: t.key, text: t.name }); }));
         if (found.targets[0] && found.targets[0].match) picker.value = found.targets[0].key;
         box.replaceChildren(picker, el('div', { class: 'actions' },
-          button('Link this project', function () { if (picker.value) link(picker.value, ''); }, 'primary')));
+          button('Link it', function () { if (picker.value) link(picker.value, ''); }, 'primary')));
       }).catch(function (error) { fail(error, choose); });
     }
     function show(warning) {
@@ -706,7 +665,7 @@
     return box;
   }
 
-  function sendPanels(p, onMoved, siteInput) {
+  function sendPanels(p) {
     var openSlot = el('span', {}), noteText = '';
     // ClickUp takes no draft from outside, so one click copies the note and opens the task for pasting.
     function drawOpen() {
@@ -747,19 +706,12 @@
     fetchDraft(first);
 
     var history = data.history.filter(function (h) { return h.projectId === p.id; }).reverse();
-    var still = el('div', { class: 'still small' });
-    function drawPhoto() {
-      wall.showPhoto(still, p.id);
-      still.replaceChildren(wall.photoButton(p, drawPhoto, siteInput));
-      wall.fetchPhotos();
-    }
-    drawPhoto();
     return el('div', {},
       meetingsPanel(p),
       transcriptsPanel(p),
-      el('section', { class: 'panel' }, el('h2', { text: 'Photo and deliverables' }), still, wall.deliverables(p, true, onMoved)),
       el('section', { class: 'panel' }, el('h2', { text: 'Email the client' }), bookingBox(p), picker, preview),
-      el('section', { class: 'panel' }, el('h2', { text: 'ClickUp' }), clickupPanel(p, drawOpen), note),
+      // Deliverables connect to ClickUp on their own, so this only shows where a job was already linked.
+      p.clickupListId ? el('section', { class: 'panel' }, el('h2', { text: 'ClickUp' }), clickupPanel(p, drawOpen), note) : null,
       history.length ? el('section', { class: 'panel' }, el('h2', { text: 'History' }),
         el('ul', { class: 'history' }, history.map(function (h) {
           return el('li', {}, el('time', { text: h.date }), el('span', { text: h.what }));
@@ -808,7 +760,7 @@
           el('a', { href: /^https:\/\//.test(t.url) ? t.url : '#', target: '_blank', rel: 'noopener noreferrer',
             text: (TRANSCRIPT_SOURCES[t.source] || 'Transcript') + ', ' + shortDate(t.date) }),
           el('button', { type: 'button', class: 'quiet', text: 'Remove', onclick: function () {
-            if (window.confirm('Take this transcript off the project? The document itself is not deleted.')) send('removeTranscript', { id: t.id }, 'Removed');
+            if (window.confirm('Take this transcript off? The document itself is not deleted.')) send('removeTranscript', { id: t.id }, 'Removed');
           } }));
       }).concat(missing.map(function (b) {
         return el('p', { class: 'note', text: 'No transcript yet for the ' + (b.type === 'kickoff' ? 'kickoff' : 'intro call') + ' on ' + shortDate(b.date) + '.' });
@@ -819,11 +771,15 @@
     return el('section', { class: 'panel' }, el('h2', { text: 'Transcripts' }), list, byHand);
   }
 
-  function project(id, kind) {
-    var isNew = !id;
-    var p = isNew ? { kind: kind || 'project', stage: kind === 'prospect' ? '' : 'Kickoff', company: '', section: kind === 'prospect' ? '' : '1X' } : find(id);
-    if (!p) return page('Not found', '', el('p', {}, el('a', { href: '#projects', text: 'Back to projects' })));
-    var details = form(p, isNew);
+  function newProspect() {
+    var p = { kind: 'prospect', stage: '', company: '', section: '' };
+    page('New prospect', '', el('div', { class: 'narrow' }, form(p, true)), null, backTo());
+  }
+
+  // Everything about one job, for the bottom of the client's page.
+  // moved: call it when a deliverable changed the job, so the form does not save the old stage back.
+  function jobBlock(p, single) {
+    var details = form(p, false, true, single);
 
     // With deliverables, the four project steps. Without, the full bar: a click only fills in the form,
     // so unsaved typing is not lost.
@@ -838,7 +794,7 @@
         el('div', { class: 'stage' },
           el('b', { text: wall.stageName(marked) }),
           // Only for the saved phase: a phase picked but not saved has nothing to mark yet.
-          !many && !isNew && stage === now.stage ? wall.verdict(marked, stage, function () { set(wall.approved(stage, marked)); }, revise) : null,
+          !many && stage === now.stage ? wall.verdict(marked, stage, function () { set(wall.approved(stage, marked)); }, revise) : null,
           el('button', { type: 'button', 'aria-pressed': String(stage === 'Hold'), text: 'Hold', onclick: function () { set('Hold'); } })));
     }
     var progress = el('div', { class: 'panel progress' });
@@ -856,13 +812,12 @@
     var shootWas = p.shootOn || '';
 
     var link = /^https?:\/\//.test(p.link || '')
-      ? el('p', {}, el('a', { class: 'button', href: p.link, target: '_blank', rel: 'noopener noreferrer', text: 'Open project link' })) : null;
-    var shelf = isNew ? null : el('p', { class: 'shelf' }, el('a', { class: 'button', href: '#k/' + p.id, text: 'Kickoff notes' }), el('button', { type: 'button', text: p.archivedOn ? 'Restore from archive' : 'Archive project',
+      ? el('p', {}, el('a', { class: 'button', href: p.link, target: '_blank', rel: 'noopener noreferrer', text: 'Open job link' })) : null;
+    var shelf = el('p', { class: 'shelf' }, el('button', { type: 'button', text: p.archivedOn ? 'Restore from archive' : 'Archive',
       onclick: function () { archive(p, !p.archivedOn); } }));
-    var sub = isNew ? '' : (COMPANY[p.company] || 'No company set') + ', ' + (p.stage || 'no stage') + (p.waiting ? ', waiting on client' : '');
-    page(isNew ? (p.kind === 'prospect' ? 'New prospect' : 'New project') : nameOf(p), sub, [
-      progress, link, shelf,
-      el('div', { class: 'project' }, details, isNew ? el('div', {}) : sendPanels(p, function (now) {
+    return {
+      nodes: [progress, link, el('div', { class: 'project' }, details, sendPanels(p)), shelf],
+      moved: function (now) {
         // The form must hold the new stage, or Save changes would put the old one back.
         details.inputs.stage.value = now.stage;
         details.inputs.deliveredOn.value = now.deliveredOn;
@@ -870,8 +825,8 @@
         // Only a date saved from a bar replaces what is in the box.
         if ((now.shootOn || '') !== shootWas) details.inputs.shootOn.value = shootWas = now.shootOn || '';
         drawTrack();
-      }, details.inputs.website))
-    ], null, backTo(p.kind));
+      }
+    };
   }
 
   // ---------- Routing ----------
@@ -879,34 +834,43 @@
   function render() {
     typed = false;
     var parts = location.hash.replace('#', '').split('/'), view = parts[0] || 'home';
-    if (view === 'board') view = 'projects';
+    // Projects and Prospects are now Clients; old links land there.
+    if (view === 'board' || view === 'projects' || view === 'prospects') {
+      history.replaceState(null, '', '#clients');
+      seen = location.hash;
+      view = 'clients';
+      parts = [view];
+    }
     // The Today page is gone; an old link to it lands on Priority.
     if (view === 'today') {
       history.replaceState(null, '', '#priority');
       seen = location.hash;
       view = 'priority';
     }
+    var tab = view === 'c' || view === 'p' || view === 'k' ? 'clients' : view;
     Array.prototype.forEach.call(nav.querySelectorAll('a'), function (a) {
-      if (a.dataset.view === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      if (a.dataset.view === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     // New project opens as a window over the wall. New prospect keeps the full page.
     var adding = view === 'new' && parts[1] !== 'prospect';
     if (adding) {
-      history.replaceState(null, '', '#projects');
+      history.replaceState(null, '', '#clients');
       seen = location.hash;
-      view = 'projects';
+      view = 'clients';
     }
     if (view === 'home') home.show(app);
     else if (view === 'cost') costing.show();
     else if (view === 'workload') workload.show();
-    else if (view === 'prospects') prospects();
-    // The project form saves every field, so it is never filled from an old list.
-    else if (view === 'p' && stale) return holding();
-    else if (view === 'p') project(parts[1]);
+    // The job form saves every field, so it is never filled from an old list.
+    else if ((view === 'c' || view === 'p') && stale) return holding();
+    else if (view === 'c') clients.show(decodeURIComponent(parts[1] || ''), parts[2]);
+    // A link to one job opens its client with that job picked.
+    else if (view === 'p') clients.show('', parts[1]);
+    else if (view === 'clients') clients.show('');
     else if (view === 'k' && stale) return holding();
     else if (view === 'k') kickoffs.show(parts[1]);
-    else if (view === 'new') project('', parts[1]);
-    else projects();
+    else if (view === 'new') newProspect();
+    else priority();
     footer();
     if (adding) sheets.chooseNew();
   }
@@ -948,8 +912,12 @@
     commentPill: function (d) { return talk.pill(d); },
     commentsChanged: function (taskId) { talk.changed(taskId); },
     findPhoto: function (p, after, siteInput) { sheets.findPhoto(p, after, siteInput); },
+    editClient: function (p, single) { sheets.editClient(p, single); },
+    newFromClickup: function () { sheets.newFromClickup(); },
+    jobBlock: function (p, single) { return jobBlock(p, single); },
     show: function (id) {
       filter.company = '';
+      if (location.hash !== '#priority') location.hash = '#p/' + id;
       render();
       var card = document.getElementById('card-' + id) || document.querySelector('[data-project="' + id + '"]');
       if (card) card.scrollIntoView({ block: 'center' });
@@ -970,6 +938,10 @@
   kit.showPriority = function () { filter.company = ''; view.set('priority'); };
   var home = window.VDHome(kit, wall, sheets);
   kit.shootLink = function (p) { home.shootWindow(p); };
+  kit.kickoffLink = function (p) { home.kickoffWindow(p); };
+  kit.introLink = function (p) { home.introWindow(p); };
+  var clients = window.VDClients(kit, wall);
+  kit.clientHash = clients.hashOf;
   var costing = window.VDCost(kit);
   var workload = window.VDWork(kit);
   window.addEventListener('online', function () { kickoffs.flushAll(); });
@@ -993,13 +965,13 @@
     if (!data) return;
     render();
     // Going back to the list lands where it was left.
-    var returning = from && (seen || '#home') === from.hash && /^#[pk]\//.test(left);
+    var returning = from && (seen || '#home') === from.hash && /^#[pkc]\//.test(left);
     window.scrollTo(0, returning ? from.y : 0);
   });
   // Coming back from Gmail or ClickUp: pick up anything that changed.
   document.addEventListener('visibilitychange', function () {
     if (data) kickoffs.flushAll(); // leaving or coming back, send anything still waiting
-    if (!document.hidden && data && !/^#(p\/|k\/|new|cost)/.test(location.hash)) load();
+    if (!document.hidden && data && !/^#(c\/|p\/|k\/|new|cost)/.test(location.hash)) load();
   });
 
   // Earlier builds kept an app link and a PIN on the device.

@@ -97,6 +97,71 @@ window.VDForm = function (kit) {
     box.showModal();
   }
 
+  // What you set once for a client. It applies to every job of theirs.
+  // single: they have one job, so its cost and comments are edited here too.
+  function editClient(p, single) {
+    var inputs = {};
+    var put = function (key, words, input, wide) {
+      input.value = p[key] || '';
+      inputs[key] = input;
+      return el('label', { class: wide ? 'wide-field' : '' }, words, input);
+    };
+    var line = function (max) { return el('input', { maxlength: max, autocomplete: 'off' }); };
+    var choice = function (options) {
+      return el('select', {}, options.map(function (o) { return el('option', { value: o[0], text: o[1] }); }));
+    };
+    var logo = drop('Client logo', 'Tap, drag or paste', 'client', kit.shrinkLogo);
+    logo.show((data().logos || {})[String(p.client).trim().toLowerCase()] || '');
+    var cover = drop('Background photo', 'New photo for all their cards', 'photo', kit.shrinkPhoto);
+
+    function store() {
+      var out = { projectId: p.id };
+      Object.keys(inputs).forEach(function (key) { out[key] = inputs[key].value.trim(); });
+      if (!out.client) return Promise.reject(new Error('Add the client name.'));
+      return api('saveClient', out).then(function () {
+        // The details are saved. A picture that fails is reported on its own.
+        var failed = '';
+        var photo = cover.image ? api('savePhoto', { projectId: p.id, image: cover.image, wholeClient: true }) : Promise.resolve();
+        return photo.catch(function (error) { failed = error.message; })
+          .then(function () { return logo.image ? api('saveLogo', { client: out.client, image: logo.image }) : null; })
+          .catch(function (error) { failed = error.message; })
+          .then(function () { return kit.refresh(); })
+          .then(function () { return failed; });
+      });
+    }
+    function done(failed) {
+      close();
+      if (location.hash === '#p/' + p.id) kit.redraw(); else location.hash = '#p/' + p.id;
+      say(failed ? 'Saved, but a picture did not. ' + failed : 'Saved', !!failed);
+    }
+
+    var website = put('website', 'Client website', line(500), true);
+    var fromSite = el('button', { type: 'button', text: 'Pick a photo from their website', onclick: function () {
+      var button = this;
+      button.disabled = true;
+      store().then(function () { close(); kit.findPhoto(kit.find(p.id), kit.redraw); })
+        .catch(function (error) { button.disabled = false; say(error.message, true); });
+    } });
+    var fields = [
+      put('client', 'Client name', line(120)),
+      put('company', 'Whose client', choice([['', 'Not set'], ['VD', 'Video Dept.'], ['C119', 'Company 119']])),
+      logo.node, cover.node,
+      website,
+      el('div', { class: 'edit-extra wide-field' }, fromSite),
+      put('contactName', 'Contact name', line(120)),
+      put('emails', 'Contact email', line(500)),
+      put('fromOverride', 'Send email from', choice([['', 'Follow whose client it is'], ['jon@videodept.com', 'jon@videodept.com'], ['jon@company119.com', 'jon@company119.com']]), true),
+      single ? put('cost', 'Cost', line(120), true) : null,
+      single ? put('comments', 'Internal comments', el('textarea', {}), true) : null
+    ];
+    windowFor('Edit ' + p.client, 'Save', fields, function () { return store().then(done); }, function (event) {
+      var file = event.clipboardData.files[0];
+      if (!file) return;
+      event.preventDefault();
+      logo.use(file);
+    });
+  }
+
   function addDeliverable(p, after) {
     var rows = deliverableRows();
     windowFor('Add to ' + kit.nameOf(p), 'Add to checklist', [rows.node], function () {
@@ -133,7 +198,7 @@ window.VDForm = function (kit) {
         return kit.refresh().then(function () {
           close();
           kit.redraw();
-          var projects = done.projects ? ' and ' + done.projects + (done.projects === 1 ? ' new project' : ' new projects') : '';
+          var projects = done.projects ? ' and ' + done.projects + (done.projects === 1 ? ' new job' : ' new jobs') : '';
           say(done.added ? 'Added ' + done.added + (done.added === 1 ? ' deliverable' : ' deliverables') + projects : 'Saved');
         });
       });
@@ -149,7 +214,7 @@ window.VDForm = function (kit) {
     function section(g) {
       var mine = data().projects.filter(function (p) { return !p.archivedOn; });
       g.where = el('select', { 'aria-label': 'Where ' + g.name + ' goes' },
-        el('option', { value: '', text: 'New project: ' + (g.title === g.client ? g.client : g.client + ', ' + g.title) }),
+        el('option', { value: '', text: 'New job: ' + (g.title === g.client ? g.client : g.client + ', ' + g.title) }),
         mine.map(function (p) {
           var name = kit.nameOf(p);
           return el('option', { value: p.id, text: 'Add to: ' + (name === p.client ? name : p.client + ', ' + name) });
@@ -340,6 +405,10 @@ window.VDForm = function (kit) {
     var own = tick('Different schedule from the rest', d.own), ad = tick('Will be broadcast', d.ad);
     var off = tick('No ClickUp task needed', d.clickupOff);
     var shapeField = field('Shape', shape), lengthField = field('Length', length);
+    var cover = drop('Its own photo', 'Only if this one needs a different look', 'photo', kit.shrinkPhoto);
+    cover.node.className += ' wide-field';
+    var hasOwn = !!(data().photos || {})[d.id];
+    var plain = tick('Go back to the client photo', false);
     type.onchange = function () { shapeField.hidden = lengthField.hidden = type.value !== 'video'; };
     shapeField.hidden = !shoot && type.value !== 'video';
     lengthField.hidden = !shoot && type.value !== 'video';
@@ -347,7 +416,7 @@ window.VDForm = function (kit) {
     var fields = shoot ? [field('Name', name, true), field('Length', length), field('Link', link, true)]
       : [field('Name', name, true), field('Type', type), field('How many', count), lengthField, shapeField,
         field('Due date', due), field('Hours of work', hours), field('Link', link, true), own.node, ad.node,
-        company ? off.node : null];
+        company ? off.node : null, cover.node, hasOwn ? plain.node : null];
     var extra = el('div', { class: 'edit-extra wide-field' },
       company && !d.clickupOff ? el('button', { type: 'button', text: d.clickupTaskId ? 'Change ClickUp task' : 'Connect to ClickUp',
         onclick: function () { close(); how.connect(); } }) : null,
@@ -375,10 +444,13 @@ window.VDForm = function (kit) {
         put('ad', ad.box.checked, !!d.ad);
         if (company) put('clickupOff', off.box.checked, !!d.clickupOff);
       }
-      if (!Object.keys(changes).length) { close(); return Promise.resolve(); }
+      var picture = cover.image || (plain.box.checked ? '' : null);
+      if (!Object.keys(changes).length && picture === null) { close(); return Promise.resolve(); }
       // Only the name and due date have a place on the ClickUp task.
       var tell = company && d.clickupTaskId && !off.box.checked && ('name' in changes || 'dueOn' in changes);
-      return api('setDeliverable', Object.assign({ id: d.id }, changes)).then(function () { return kit.refresh(); })
+      var saved = Object.keys(changes).length ? api('setDeliverable', Object.assign({ id: d.id }, changes)) : Promise.resolve();
+      return saved.then(function () { return picture === null ? null : api('savePhoto', { deliverableId: d.id, image: picture }); })
+        .then(function () { return kit.refresh(); })
         .then(function () {
           close();
           after();
@@ -461,7 +533,7 @@ window.VDForm = function (kit) {
       body.replaceChildren(line('Checking ClickUp'));
       api('clickupDeliverables', { projectId: p.id }).then(function (found) {
         if (!found.linked) return choose();
-        var already = found.already ? found.already + ' already on this project.' : '';
+        var already = found.already ? found.already + ' already here.' : '';
         if (!found.items.length) {
           body.replaceChildren(line(('Nothing new in ClickUp. ' + already).trim()));
           return;
@@ -540,7 +612,7 @@ window.VDForm = function (kit) {
         .then(function (response) { return response.blob(); })
         .then(function (blob) {
           kit.shrinkPhoto(blob, function (image) {
-            api('savePhoto', { projectId: p.id, image: image }).then(function () { return kit.refresh(); })
+            api('savePhoto', { projectId: p.id, image: image, wholeClient: true }).then(function () { return kit.refresh(); })
               .then(function () { close(); after(); say('Photo saved'); }).catch(fail);
           }, function () { fail(); });
         }).catch(fail);
@@ -604,10 +676,10 @@ window.VDForm = function (kit) {
     var pick = function (name, words, go) {
       return el('button', { type: 'button', onclick: go }, el('b', { text: name }), el('span', { text: words }));
     };
-    var box = el('dialog', { class: 'sheet-window choose', 'aria-label': 'New project', onclose: close },
-      el('h2', { text: 'New project' }),
+    var box = el('dialog', { class: 'sheet-window choose', 'aria-label': 'New client', onclose: close },
+      el('h2', { text: 'New client' }),
       el('div', { class: 'choices' },
-        pick('Quick project', 'Add it to the board now.', newProject),
+        pick('Quick add', 'Add them to the board now.', newProject),
         pick('Kickoff', 'Fill in the kickoff during the meeting.', startKickoff)),
       el('div', { class: 'foot' }, el('button', { type: 'button', text: 'Cancel', onclick: close })));
     document.body.appendChild(box);
@@ -617,7 +689,7 @@ window.VDForm = function (kit) {
   // Just enough to put the project on the board; the kickoff page asks the rest.
   function startKickoff() {
     var client = el('input', { required: true, list: 'clients', autocomplete: 'off', maxlength: 120 });
-    var title = el('input', { required: true, autocomplete: 'off', maxlength: 160 });
+    var title = el('input', { autocomplete: 'off', maxlength: 160, placeholder: 'Such as Recruiting' });
     var company = ['VD', 'C119'].map(function (value) {
       return el('input', { type: 'radio', name: 'company', value: value, checked: value === 'VD' });
     });
@@ -626,7 +698,7 @@ window.VDForm = function (kit) {
       .filter(function (c, i, all) { return c && all.indexOf(c) === i; }).sort();
     windowFor('Kickoff', 'Start kickoff', [
       el('label', {}, 'Client name', client),
-      el('label', {}, 'Project name', title),
+      el('label', {}, 'Job name (optional)', title),
       el('div', { class: 'who-pick wide-field', role: 'radiogroup', 'aria-label': 'Whose client' },
         el('label', {}, company[0], 'Video Dept.'), el('label', {}, company[1], 'Company 119')),
       lead.node,
@@ -634,7 +706,7 @@ window.VDForm = function (kit) {
     ], function () {
       var out = { kind: 'project', client: client.value.trim(), title: title.value.trim(), company: company[0].checked ? 'VD' : 'C119',
         lead: lead.value, stage: 'Kickoff', kickoffOn: data().today };
-      if (!out.client || !out.title) return Promise.reject(new Error('Add a client name and a project name.'));
+      if (!out.client) return Promise.reject(new Error('Add a client name.'));
       return api('saveProject', out).then(function (made) {
         return kit.refresh().then(function () { close(); location.hash = '#k/' + made.id; });
       });
@@ -654,7 +726,7 @@ window.VDForm = function (kit) {
     var company = ['VD', 'C119'].map(function (value) {
       return el('input', { type: 'radio', name: 'company', value: value, checked: value === 'VD' });
     });
-    var cover = drop('Project photo', 'Tap, drag or paste', 'photo', kit.shrinkPhoto);
+    var cover = drop('Background photo', 'Tap, drag or paste', 'photo', kit.shrinkPhoto);
     var logo = drop('Client logo', 'Reused for this client', 'client', kit.shrinkLogo);
     var rows = deliverableRows();
 
@@ -662,7 +734,7 @@ window.VDForm = function (kit) {
     var client = field('client', 'Client name', { required: true, list: 'clients', autocomplete: 'off', maxlength: 120 });
     var fields = [
       client,
-      field('title', 'Project name', { required: true, autocomplete: 'off', maxlength: 160 }),
+      field('title', 'Job name (optional)', { autocomplete: 'off', maxlength: 160, placeholder: 'Such as Recruiting' }),
       el('div', { class: 'who-pick wide-field', role: 'radiogroup', 'aria-label': 'Whose client' },
         el('label', {}, company[0], 'Video Dept.'), el('label', {}, company[1], 'Company 119')),
       lead.node,
@@ -670,7 +742,6 @@ window.VDForm = function (kit) {
       field('website', 'Client website', { wide: true, autocomplete: 'off', placeholder: 'Lets you pick a photo from their site' }),
       field('stage', 'Stage', null, kit.stages.map(function (s) { return [s, s]; })),
       field('shootOn', 'Shoot date', { type: 'date' }),
-      field('deadline', 'Deadline', { type: 'date' }),
       field('contactName', 'Contact name', { autocomplete: 'off' }),
       field('emails', 'Contact email', { wide: true, autocomplete: 'off', placeholder: 'Fills the Email Client button' }),
       field('statusNote', 'Where it stands', { area: true, wide: true, placeholder: 'One line shown on the card' }),
@@ -693,13 +764,13 @@ window.VDForm = function (kit) {
       logo.show((data().logos || {})[inputs.client.value.trim().toLowerCase()] || '');
     });
 
-    windowFor('New project', 'Add project', fields, function () {
+    windowFor('New client', 'Add client', fields, function () {
       var out = { kind: 'project', deliverables: rows.read() };
       Object.keys(inputs).forEach(function (key) { out[key] = inputs[key].value.trim(); });
       out.company = company[0].checked ? 'VD' : 'C119';
-      if (!out.client || !out.title) return Promise.reject(new Error('Add a client name and a project name.'));
+      if (!out.client) return Promise.reject(new Error('Add a client name.'));
       return api('saveProject', out).then(function (made) {
-        // The project is saved. A picture that fails is reported, never saved as a second project.
+        // The job is saved. A picture that fails is reported, never saved as a second one.
         var failed = '';
         var photo = cover.image ? api('savePhoto', { projectId: made.id, image: cover.image }) : Promise.resolve();
         return photo.catch(function (error) { failed = error.message; })
@@ -708,7 +779,7 @@ window.VDForm = function (kit) {
           .then(function () { close(); return kit.refresh(); })
           .then(function () {
             kit.show(made.id);
-            say(failed ? 'Project added, but a picture did not save. ' + failed : 'Added', !!failed);
+            say(failed ? 'Added, but a picture did not save. ' + failed : 'Added', !!failed);
           });
       });
     }, function (event) {
@@ -719,5 +790,5 @@ window.VDForm = function (kit) {
     });
   }
 
-  return { chooseNew: chooseNew, newProject: newProject, addDeliverable: addDeliverable, fromClickup: fromClickup, updateClickup: updateClickup, connectClickup: connectClickup, editDeliverable: editDeliverable, newFromClickup: newFromClickup, findPhoto: findPhoto, close: close };
+  return { chooseNew: chooseNew, newProject: newProject, addDeliverable: addDeliverable, fromClickup: fromClickup, updateClickup: updateClickup, connectClickup: connectClickup, editDeliverable: editDeliverable, newFromClickup: newFromClickup, findPhoto: findPhoto, editClient: editClient, close: close };
 };

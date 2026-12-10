@@ -11,6 +11,8 @@
       appendRow: function (line) { rows.push(line.map(String)); },
       getDataRange: function () { return s.getRange(1, 1, Math.max(rows.length, 1), rows[0] ? rows[0].length : 1); },
       getRange: function (r, c, nr, nc) {
+        nr = nr || 1;
+        nc = nc || 1;
         var range = {
           getDisplayValues: function () {
             return Array.from({ length: nr }, function (_, i) {
@@ -19,7 +21,10 @@
           },
           setNumberFormat: function () { return range; },
           setValues: function (values) {
-            values.forEach(function (line, i) { rows[r - 1 + i] = line.slice(); });
+            values.forEach(function (line, i) {
+              var row = rows[r - 1 + i] = rows[r - 1 + i] || [];
+              line.forEach(function (v, j) { row[c - 1 + j] = v; });
+            });
             return range;
           }
         };
