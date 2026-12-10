@@ -1,0 +1,122 @@
+// The comment pill on a connected deliverable: who commented last and how many there are.
+// A click shows them all. Read only: replying happens in ClickUp.
+window.VDComments = function (kit) {
+  var el = kit.el;
+  var known = {}, wanted = {}, timer = null;
+  var FRESH = 5 * 60 * 1000;
+  var memory = {};
+  // Which comments have been opened is remembered on this device. The demo forgets.
+  var store = kit.mock
+    ? { getItem: function (k) { return memory[k] || null; }, setItem: function (k, v) { memory[k] = v; } }
+    : window.localStorage;
+
+  function unread(id, latest) {
+    return !latest.mine && latest.at > Number(store.getItem('vd.seen.' + id) || 0);
+  }
+
+  function when(at) {
+    var mins = Math.round((Date.now() - at) / 60000);
+    if (mins < 1) return 'just now';
+    if (mins < 60) return mins + ' min ago';
+    if (mins < 24 * 60) return Math.round(mins / 60) + (mins < 90 ? ' hour ago' : ' hours ago');
+    return new Date(at).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' });
+  }
+
+  // Their ClickUp picture, or their initials when there is none.
+  function face(c) {
+    var circle = el('span', { class: 'cu-face', 'aria-hidden': 'true' },
+      c.initials || c.who.split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase());
+    if (/^#[0-9a-f]{3,8}$/i.test(c.color)) circle.style.background = c.color;
+    if (c.photo) {
+      var picture = el('img', { src: c.photo, alt: '', referrerpolicy: 'no-referrer' });
+      picture.onerror = function () { picture.remove(); };
+      circle.appendChild(picture);
+    }
+    return circle;
+  }
+
+  function paint(holder) {
+    var id = holder.getAttribute('data-task'), found = known[id] && known[id].data;
+    if (!found || !found.count) { holder.replaceChildren(); return; }
+    var latest = found.latest, fresh = unread(id, latest);
+    var said = found.count + (found.count === 1 ? ' comment' : ' comments') + ', latest from ' + latest.who + (fresh ? ', new' : '');
+    holder.replaceChildren(el('button', {
+      type: 'button', class: 'cu-pill' + (fresh ? ' new' : ''), 'aria-label': said, title: said,
+      onclick: function (event) { event.stopPropagation(); open(id, holder.getAttribute('data-name')); }
+    }, face(latest), kit.icon('comment'), el('span', { text: String(found.count) })));
+  }
+
+  function paintAll(id) {
+    Array.prototype.forEach.call(document.querySelectorAll('.cu-talk[data-task="' + id + '"]'), paint);
+  }
+
+  // Every card on the page asks at once, so they go to ClickUp as one request.
+  function load() {
+    timer = null;
+    var ids = Object.keys(wanted);
+    wanted = {};
+    if (!ids.length) return;
+    ids.forEach(function (id) { known[id] = { data: known[id] && known[id].data, at: Date.now() }; });
+    kit.api('clickupComments', { taskIds: ids }).then(function (result) {
+      ids.forEach(function (id) {
+        known[id] = { data: result[id], at: Date.now() };
+        paintAll(id);
+      });
+    }).catch(function () {
+      // Try again the next time the page is drawn.
+      ids.forEach(function (id) { if (known[id]) known[id].at = 0; });
+    });
+  }
+
+  function want(id) {
+    if (known[id] && Date.now() - known[id].at < FRESH) return;
+    wanted[id] = true;
+    if (!timer) timer = setTimeout(load, 50);
+  }
+
+  function pill(d) {
+    var holder = el('span', { class: 'cu-talk', 'data-task': d.clickupTaskId, 'data-name': d.name });
+    paint(holder);
+    want(d.clickupTaskId);
+    return holder;
+  }
+
+  function open(id, name) {
+    var body = el('div', { class: 'cu-thread' }, el('p', { class: 'note', role: 'status', text: 'Loading comments' }));
+    var shut = function () { box.remove(); };
+    var box = el('dialog', { class: 'sheet-window', 'aria-label': 'Comments on ' + name, onclose: shut },
+      el('h2', { text: 'Comments: ' + name }), body,
+      el('div', { class: 'cu-thread-foot' },
+        el('a', { href: 'https://app.clickup.com/t/' + encodeURIComponent(id), target: '_blank', rel: 'noopener noreferrer', text: 'Reply in ClickUp' }),
+        el('button', { type: 'button', text: 'Close', onclick: shut })));
+    document.body.appendChild(box);
+    box.showModal();
+
+    function look() {
+      kit.api('clickupThread', { taskId: id }).then(function (result) {
+        var list = result.comments;
+        body.replaceChildren.apply(body, list.length ? list.map(function (c) {
+          return el('div', { class: 'cu-remark' + (c.reply ? ' reply' : '') }, face(c),
+            el('div', {},
+              el('p', { class: 'cu-by' }, el('strong', { text: c.who }), ' ' + when(c.at) + (c.reply ? ', reply' : '')),
+              el('p', { class: 'cu-words', text: c.text || '(no text, open it in ClickUp)' })));
+        }) : [el('p', { class: 'note', text: 'No comments yet.' })]);
+        known[id] = { data: { count: list.length, latest: list[0] || null }, at: Date.now() };
+        if (list.length) store.setItem('vd.seen.' + id, String(list[0].at));
+        paintAll(id);
+      }).catch(function (error) {
+        body.replaceChildren(el('p', { class: 'problem', text: error.message }),
+          el('button', { type: 'button', text: 'Try again', onclick: look }));
+      });
+    }
+    look();
+  }
+
+  // After the dashboard posts a comment, the count is read again.
+  function changed(id) {
+    if (known[id]) known[id].at = 0;
+    want(id);
+  }
+
+  return { pill: pill, changed: changed };
+};

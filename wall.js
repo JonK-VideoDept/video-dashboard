@@ -19,6 +19,7 @@ window.VDWall = function (kit) {
   var ICONS = {
     clickup: 'M4 16l3.500-2.700c1.200 1.600 2.700 2.400 4.500 2.400s3.300-.8 4.500-2.400L20 16c-2 2.700-4.700 4-8 4s-6-1.3-8-4M5 10.500L12 4.500l7 6',
     sync: 'M20 12a8 8 0 1 1-2.600-5.900M20 3v5h-5',
+    comment: 'M4 5h16v11H11l-5 4v-4H4z',
     client: 'M4 21V5l8-2v18M12 8h8v13H4M7 8h2M7 12h2M7 16h2M15 12h2M15 16h2',
     camera: 'M3 7h12v10H3zM15 11l6-4v10l-6-4',
     mail: 'M3 6h18v12H3zM3 7l9 7 9-7',
@@ -512,6 +513,7 @@ window.VDWall = function (kit) {
       return el('div', { class: 'what' }, icon(d.kind), el('span', { text: label(d) }),
         d.own && d.kind !== 'shoot' ? el('em', { text: 'Own schedule' }) : null,
         clickupMarks(d),
+        kit.commentPill && d.clickupTaskId && d.kind !== 'shoot' && live().company === 'C119' ? kit.commentPill(d) : null,
         board ? null : scriptLink(d, 'open-link'),
         board ? null : openLink(d),
         el('button', { type: 'button', class: 'more', 'aria-expanded': String(!!opened[d.id]), 'aria-label': 'Options for ' + label(d),

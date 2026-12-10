@@ -98,7 +98,7 @@
   // ---------- Talking to the script ----------
 
   // Photos arrive quietly behind the page. Everything else shows the loading icon if it drags.
-  var QUIET = ['getPhotos', 'saveKickoff', 'bookings', 'findTranscripts']; // each shows its own waiting line
+  var QUIET = ['getPhotos', 'saveKickoff', 'bookings', 'findTranscripts', 'clickupComments', 'clickupThread']; // each shows its own waiting line
   var READS = ['getAll', 'getDraft', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView', 'clickupDeliverables', 'clickupNewTasks', 'clickupDraft', 'getKickoff', 'getCosting', 'getWorkload'];
 
   function api(action, payload) {
@@ -944,6 +944,8 @@
     fromClickup: function (p, after) { sheets.fromClickup(p, after); },
     updateClickup: function (p, d, after) { sheets.updateClickup(p, d, after); },
     connectClickup: function (p, d, after) { sheets.connectClickup(p, d, after); },
+    commentPill: function (d) { return talk.pill(d); },
+    commentsChanged: function (taskId) { talk.changed(taskId); },
     findPhoto: function (p, after, siteInput) { sheets.findPhoto(p, after, siteInput); },
     show: function (id) {
       filter.company = '';
@@ -953,6 +955,7 @@
     }
   };
   var wall = window.VDWall(kit);
+  var talk = window.VDComments({ el: el, api: api, icon: wall.icon, mock: mock });
   var view = wall.viewChoice(sessionStorage);
   kit.icon = wall.icon;
   kit.sortable = window.VDSort(saveOrder);

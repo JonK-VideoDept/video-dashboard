@@ -230,7 +230,7 @@ window.VDForm = function (kit) {
       var task = chosen();
       if (!task) return Promise.reject(new Error('Pick the ClickUp task first.'));
       return api('clickupSend', { deliverableId: d.id, taskId: task.id, from: task.status, phase: draft.phase, comment: words.value })
-        .then(function () { return done('ClickUp updated'); });
+        .then(function () { kit.commentsChanged(task.id); return done('ClickUp updated'); });
     });
     var send = document.querySelector('dialog.sheet-window button[type=submit]');
     send.disabled = true;

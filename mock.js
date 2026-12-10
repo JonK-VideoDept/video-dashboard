@@ -159,6 +159,16 @@
         ] };
       }
       else if (/\/team\//.test(path)) body = { tasks: Object.keys(demoTasks).map(asTask), last_page: true };
+      else if (/\/comment/.test(path) && options.method === 'get') {
+        var note = function (n, hours, userId, name, color, text) {
+          return { id: 'c' + n, date: String(Date.now() - hours * 36e5), comment_text: text, user: { id: userId, username: name, color: color } };
+        };
+        body = { comments: /\/task\/t6\//.test(path) ? [
+          note(3, 2, 7, 'Alex Rivera', '#534AB7', 'Client loved the first cut. They want the logo to hold a beat longer at the end.'),
+          note(2, 26, 1, 'Jon Klein', '#0F6E56', 'This deliverable is now in the editing phase. We are selecting, refining and polishing the content.'),
+          note(1, 120, 8, 'Sam Moore', '#993C1D', 'Shot list and interview questions are in the project folder.')
+        ] : [] };
+      }
       else {
         var id = path.split('/')[2];
         if (options.method === 'put') demoTasks[id][1] = JSON.parse(options.payload).status;
@@ -218,7 +228,7 @@
     window.writeTab_('Review', [{ row: 8, projectId: willow.id, client: willow.client, reason: 'No company (Video Dept. or Company 119)' }]);
   }
 
-  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Website', 'Kickoff', 'Calendar', 'Scheduler', 'Transcripts', 'Shoots', 'Scripts', 'Costing', 'ShootBooking', 'DaysOff', 'ShootItems', 'Workload', 'ClickUpUpdate'].reduce(function (chain, name) {
+  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Website', 'Kickoff', 'Calendar', 'Scheduler', 'Transcripts', 'Shoots', 'Scripts', 'Costing', 'ShootBooking', 'DaysOff', 'ShootItems', 'Workload', 'ClickUpUpdate', 'ClickUpComments'].reduce(function (chain, name) {
     return chain.then(function () {
       return fetch('../src/' + name + '.gs').then(function (r) {
         if (!r.ok) throw new Error('Demo mode only works in the local preview.');
