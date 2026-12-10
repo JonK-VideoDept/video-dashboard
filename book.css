@@ -12,12 +12,6 @@ h2 { margin: 0 0 10px; color: var(--red); font-size: 13px; font-weight: 700; let
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 button { font: inherit; cursor: pointer; border: 2px solid var(--ink); background: var(--white); color: var(--ink); }
 
-#kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-#kinds button { display: grid; align-content: start; gap: 6px; padding: 18px; border-color: var(--paper); background: transparent; color: var(--paper); text-align: left; }
-#kinds button b { font-size: 18px; text-transform: uppercase; letter-spacing: 1px; }
-#kinds button span { font-size: 13px; }
-#kinds button[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: var(--white); }
-
 #about { margin: 0; font-size: 16px; font-weight: 600; color: var(--gold); }
 #about:empty { display: none; }
 #notice { margin: 16px 0 0; padding: 12px 14px; background: var(--gold); color: var(--ink); font-weight: 500; }
@@ -53,7 +47,6 @@ input, textarea { display: block; width: 100%; margin-top: 4px; padding: 10px; b
 #done a { margin-top: 14px; }
 
 @media (max-width: 520px) {
-  #kinds { grid-template-columns: 1fr; }
   #when { grid-template-columns: minmax(0, 1fr); }
   .cal { padding: 14px 10px; }
   #times { grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); flex: none; min-height: 0; overflow: visible; }

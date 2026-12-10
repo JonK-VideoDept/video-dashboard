@@ -865,3 +865,15 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 .cu-words { margin-top: 3px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .cu-thread-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; border-top: 1px solid #D5D9DB; }
 .cu-thread-foot a { font-size: 13px; color: #0C4C87; }
+
+/* The gear on each deliverable, and the window it opens */
+.what button.gear { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; margin: 0 0 0 auto; padding: 0; border: 2px solid transparent; background: none; color: var(--slate); }
+.what button.gear:hover { border-color: var(--ink); color: var(--ink); }
+.what button.gear .i { width: 19px; height: 19px; margin: 0; }
+.what em.due.late { background: var(--red); color: var(--white); }
+.sheet-form label.tick, .cu-change label.tick { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.sheet-form label.tick input, .cu-change label.tick input { width: 17px; height: 17px; margin: 0; flex: none; }
+.edit-extra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.edit-extra .remove { margin-left: auto; color: var(--red); }
+.cu-change { display: grid; gap: 4px; }
+.cu-change p { margin: 0; }

@@ -245,9 +245,9 @@ window.VDForm = function (kit) {
       body.replaceChildren(line('Checking ClickUp'));
       api('clickupDraft', { deliverableId: d.id }).then(function (found) {
         draft = found;
-        if (!draft.linked) {
-          body.replaceChildren(line(kit.nameOf(p) + ' is not linked to ClickUp yet. Link it in the ClickUp box on its project page.'),
-            el('a', { class: 'button', href: '#p/' + p.id, text: 'Open the project', onclick: close }), skip);
+        if (!draft.tasks.length) {
+          body.replaceChildren(line('I found no ClickUp tasks for ' + p.client + '. Connect it to one first.'),
+            el('button', { type: 'button', class: 'primary', text: 'Connect a task', onclick: function () { connectClickup(p, d, after); } }), skip);
           return;
         }
         var status = line('');
@@ -274,10 +274,13 @@ window.VDForm = function (kit) {
   // Says which ClickUp task it thinks this is, and links them once Jon agrees. ClickUp is not changed.
   function connectClickup(p, d, after) {
     var body = el('div', { class: 'wide-field cu-form' });
-    var picker;
+    var picker, pasted;
     windowFor('Connect to ClickUp: ' + d.name, 'Yes, connect', [body], function () {
-      if (!picker.value) return Promise.reject(new Error('Pick the ClickUp task first.'));
-      return api('clickupConnect', { deliverableId: d.id, taskId: picker.value })
+      var link = pasted.value.trim(), found = link.match(/clickup\.com\/t\/(?:\d+\/)?([A-Za-z0-9]+)\/?(?:\?.*)?$/);
+      if (link && !found) return Promise.reject(new Error('That is not a ClickUp task link.'));
+      var taskId = found ? found[1] : picker.value;
+      if (!taskId) return Promise.reject(new Error('Pick the ClickUp task, or paste its link.'));
+      return api('clickupConnect', { deliverableId: d.id, taskId: taskId })
         .then(function () { return kit.refresh(); })
         .then(function () { close(); after(); say('Connected to ClickUp'); });
     });
@@ -288,22 +291,146 @@ window.VDForm = function (kit) {
     function look() {
       body.replaceChildren(line('Looking in ClickUp'));
       api('clickupDraft', { deliverableId: d.id }).then(function (found) {
-        if (!found.linked) {
-          body.replaceChildren(line(kit.nameOf(p) + ' is not linked to ClickUp yet. Link it in the ClickUp box on its project page.'),
-            el('a', { class: 'button', href: '#p/' + p.id, text: 'Open the project', onclick: close }));
-          return;
-        }
         var pick = taskPicker(p, found);
         picker = pick.picker;
+        pasted = el('input', { inputmode: 'url', maxlength: 300, placeholder: 'https://app.clickup.com/t/...' });
+        var none = el('button', { type: 'button', class: 'quiet', text: 'No ClickUp task needed', onclick: function () {
+          api('setDeliverable', { id: d.id, clickupOff: true }).then(function () { return kit.refresh(); })
+            .then(function () { close(); after(); say('ClickUp hidden for this one'); })
+            .catch(function (error) { say(error.message, true); });
+        } });
         body.replaceChildren.apply(body, [
-          line(!found.tasks.length ? 'I found no open tasks in this ClickUp project.'
+          line(!found.tasks.length ? 'I found no ClickUp tasks for ' + p.client + '. Paste the task\'s link below.'
             : found.taskId ? 'I think it is this one. If not, pick another.' : 'I could not tell which task this is. Pick it below.')
-        ].concat(pick.nodes, [
-          line('Only tasks from the ClickUp project linked to this client are listed.'),
-          el('a', { href: '#p/' + p.id, text: 'Wrong ClickUp project? Change it', onclick: close }),
-          line('Connecting only links them. Nothing changes in ClickUp.')
+        ].concat(found.tasks.length ? pick.nodes : [], [
+          el('label', {}, found.tasks.length ? 'Not listed? Paste the task link' : 'Task link', pasted),
+          line('Connecting only links them. Nothing changes in ClickUp.'),
+          none
         ]));
-        yes.disabled = !found.tasks.length;
+        yes.disabled = false;
+      }).catch(function (error) {
+        body.replaceChildren(line(error.message, 'problem'), el('button', { type: 'button', text: 'Try again', onclick: look }));
+      });
+    }
+    look();
+  }
+
+  // Everything about one deliverable. how: { removable, connect, remove }.
+  function editDeliverable(p, d, how, after) {
+    var shoot = d.kind === 'shoot', company = p.company === 'C119' && !shoot;
+    var field = function (label, input, wide) { return el('label', { class: wide ? 'wide-field' : '' }, label, input); };
+    var text = function (value, max) { var input = el('input', { maxlength: max }); input.value = value; return input; };
+    var type = el('select', {}, [['video', 'Video'], ['photo', 'Photos'], ['library', 'Clip library']].map(function (t) {
+      return el('option', { value: t[0], text: t[1] });
+    }));
+    type.value = d.kind === 'photo' || d.kind === 'library' ? d.kind : 'video';
+    var name = text(d.name, 120);
+    name.required = true;
+    var count = el('input', { type: 'number', min: 1, max: 999, step: 1, required: true, value: d.quantity });
+    var length = text(d.length || '', 40);
+    var shape = el('select', {}, Object.keys(KIND_OF).map(function (s) { return el('option', { value: s, text: s }); }));
+    shape.value = KIND_OF[d.shape] ? d.shape : '16:9';
+    var due = el('input', { type: 'date', value: d.dueOn || '' });
+    var hours = el('input', { type: 'number', min: 0, max: 500, step: 0.5, value: d.hours || '', placeholder: 'Usual' });
+    var link = el('input', { value: d.link || '', maxlength: 1000, inputmode: 'url', placeholder: 'https://' });
+    var tick = function (words, on) {
+      var box = el('input', { type: 'checkbox', checked: on });
+      return { box: box, node: el('label', { class: 'tick wide-field' }, box, words) };
+    };
+    var own = tick('Different schedule from the rest', d.own), ad = tick('Will be broadcast', d.ad);
+    var off = tick('No ClickUp task needed', d.clickupOff);
+    var shapeField = field('Shape', shape), lengthField = field('Length', length);
+    type.onchange = function () { shapeField.hidden = lengthField.hidden = type.value !== 'video'; };
+    shapeField.hidden = !shoot && type.value !== 'video';
+    lengthField.hidden = !shoot && type.value !== 'video';
+
+    var fields = shoot ? [field('Name', name, true), field('Length', length), field('Link', link, true)]
+      : [field('Name', name, true), field('Type', type), field('How many', count), lengthField, shapeField,
+        field('Due date', due), field('Hours of work', hours), field('Link', link, true), own.node, ad.node,
+        company ? off.node : null];
+    var extra = el('div', { class: 'edit-extra wide-field' },
+      company && !d.clickupOff ? el('button', { type: 'button', text: d.clickupTaskId ? 'Change ClickUp task' : 'Connect to ClickUp',
+        onclick: function () { close(); how.connect(); } }) : null,
+      how.removable ? el('button', { type: 'button', class: 'quiet remove', text: 'Remove this deliverable', onclick: function () {
+        if (!window.confirm('Remove "' + d.name + '"?')) return;
+        close();
+        how.remove();
+      } }) : null);
+
+    windowFor('Edit ' + (shoot ? 'shoot' : 'deliverable'), 'Save', fields.concat([extra]), function () {
+      var changes = {};
+      var put = function (key, value, was) { if (value !== was) changes[key] = value; };
+      put('name', name.value.trim(), d.name);
+      put('link', link.value.trim(), d.link || '');
+      if (shoot) put('length', length.value.trim(), d.length || '');
+      else {
+        var video = type.value === 'video';
+        put('quantity', Number(count.value), Number(d.quantity));
+        put('length', video ? length.value.trim() : '', d.length || '');
+        put('shape', video ? shape.value : '', d.shape || '');
+        put('kind', video ? KIND_OF[shape.value] : type.value, d.kind);
+        put('dueOn', due.value, d.dueOn || '');
+        put('hours', hours.value === '' ? '' : Number(hours.value), d.hours || '');
+        put('own', own.box.checked, !!d.own);
+        put('ad', ad.box.checked, !!d.ad);
+        if (company) put('clickupOff', off.box.checked, !!d.clickupOff);
+      }
+      if (!Object.keys(changes).length) { close(); return Promise.resolve(); }
+      // Only the name and due date have a place on the ClickUp task.
+      var tell = company && d.clickupTaskId && !off.box.checked && ('name' in changes || 'dueOn' in changes);
+      return api('setDeliverable', Object.assign({ id: d.id }, changes)).then(function () { return kit.refresh(); })
+        .then(function () {
+          close();
+          after();
+          say('Saved');
+          if (tell) askClickup(d, changes);
+        });
+    });
+  }
+
+  // Saved here. Should ClickUp get it too? Nothing is sent without a yes.
+  function askClickup(d, changes) {
+    var body = el('div', { class: 'wide-field cu-form' });
+    var seen, name, due;
+    var day = function (date) {
+      return date ? new Date(date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'No due date';
+    };
+    windowFor('Update ClickUp too?', 'Yes, update ClickUp', [body], function () {
+      var sent = { deliverableId: d.id, was: { name: seen.name, dueOn: seen.dueOn } };
+      if (name && name.box.checked) sent.name = name.input.value.trim();
+      if (due && due.box.checked) sent.dueOn = changes.dueOn;
+      if (!('name' in sent) && !('dueOn' in sent)) return Promise.reject(new Error('Tick what to update, or press No.'));
+      return api('clickupEdit', sent).then(function () { close(); say('ClickUp updated'); })
+        .catch(function (error) { look(); throw error; });
+    });
+    var yes = document.querySelector('dialog.sheet-window button[type=submit]');
+    document.querySelector('dialog.sheet-window .foot button[type=button]').textContent = 'No, just here';
+    function line(words, kind) { return el('p', { class: kind || 'note', role: 'status', text: words }); }
+    function part(title, now, next) {
+      var box = el('input', { type: 'checkbox', checked: true });
+      return { box: box, node: el('div', { class: 'cu-change' }, el('label', { class: 'tick' }, box, title),
+        line('In ClickUp now: ' + now), next) };
+    }
+    function look() {
+      yes.disabled = true;
+      body.replaceChildren(line('Checking ClickUp'));
+      api('clickupTask', { deliverableId: d.id }).then(function (found) {
+        seen = found;
+        var parts = [];
+        name = due = null;
+        if ('name' in changes) {
+          var input = el('input', { maxlength: 250, 'aria-label': 'New task name' });
+          input.value = changes.name;
+          name = part('Rename the task', found.name, input);
+          name.input = input;
+          parts.push(name.node);
+        }
+        if ('dueOn' in changes) {
+          due = part('Change the due date', day(found.dueOn), line('Will be: ' + day(changes.dueOn)));
+          parts.push(due.node);
+        }
+        body.replaceChildren.apply(body, parts.concat([line('Only the ticked items change in ClickUp.')]));
+        yes.disabled = false;
       }).catch(function (error) {
         body.replaceChildren(line(error.message, 'problem'), el('button', { type: 'button', text: 'Try again', onclick: look }));
       });
@@ -592,5 +719,5 @@ window.VDForm = function (kit) {
     });
   }
 
-  return { chooseNew: chooseNew, newProject: newProject, addDeliverable: addDeliverable, fromClickup: fromClickup, updateClickup: updateClickup, connectClickup: connectClickup, newFromClickup: newFromClickup, findPhoto: findPhoto, close: close };
+  return { chooseNew: chooseNew, newProject: newProject, addDeliverable: addDeliverable, fromClickup: fromClickup, updateClickup: updateClickup, connectClickup: connectClickup, editDeliverable: editDeliverable, newFromClickup: newFromClickup, findPhoto: findPhoto, close: close };
 };

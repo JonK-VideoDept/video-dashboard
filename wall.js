@@ -20,6 +20,7 @@ window.VDWall = function (kit) {
     clickup: 'M4 16l3.500-2.700c1.200 1.600 2.700 2.400 4.500 2.400s3.300-.8 4.500-2.400L20 16c-2 2.700-4.700 4-8 4s-6-1.3-8-4M5 10.500L12 4.500l7 6',
     sync: 'M20 12a8 8 0 1 1-2.600-5.900M20 3v5h-5',
     comment: 'M4 5h16v11H11l-5 4v-4H4z',
+    gear: 'M10.3 4.3c.4-1.7 2.9-1.7 3.4 0a1.7 1.7 0 0 0 2.5 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1.1 2.5c1.7.4 1.7 2.9 0 3.4a1.7 1.7 0 0 0-1.1 2.5c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 0 0-2.5 1.1c-.4 1.7-2.9 1.7-3.4 0a1.7 1.7 0 0 0-2.5-1.1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 0 0-1.1-2.5c-1.7-.4-1.7-2.9 0-3.4a1.7 1.7 0 0 0 1.1-2.5c-.9-1.5.8-3.3 2.4-2.4 1 .6 2.3.1 2.5-1.1zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
     client: 'M4 21V5l8-2v18M12 8h8v13H4M7 8h2M7 12h2M7 16h2M15 12h2M15 16h2',
     camera: 'M3 7h12v10H3zM15 11l6-4v10l-6-4',
     mail: 'M3 6h18v12H3zM3 7l9 7 9-7',
@@ -346,11 +347,11 @@ window.VDWall = function (kit) {
     return [d.name + (d.quantity > 1 ? ' (x' + d.quantity + ')' : ''), d.length, d.shape].filter(Boolean).join(', ');
   }
 
-  var opened = {}, popped = {}, shownDone = {}, sent = {};
+  var popped = {}, shownDone = {}, sent = {};
 
   // Company 119's work lives in ClickUp: is this one tied to a task, and has ClickUp heard the latest?
   function clickupState(d, company) {
-    if (company !== 'C119' || d.kind === 'shoot') return [];
+    if (company !== 'C119' || d.kind === 'shoot' || d.clickupOff) return [];
     var task = d.clickupTaskId || '';
     var out = [{ text: task ? 'Connected' : 'Not connected', icon: 'clickup', tone: task ? 'on' : 'off', task: task, connect: !task }];
     if (d.clickupDue) out.push({ text: 'Needs update', icon: 'sync', tone: 'due', task: '' });
@@ -473,26 +474,19 @@ window.VDWall = function (kit) {
         popButtons(d, 'Script Writing', scriptLink(d, 'button primary') || start), paste);
     }
 
-    function options(d) {
-      var tick = function (text, on, change) {
-        return el('label', {}, el('input', { type: 'checkbox', checked: on, onchange: function () { change(this.checked); } }), text);
-      };
-      var link = el('input', { value: d.link || '', maxlength: 1000, inputmode: 'url', placeholder: 'https://', 'aria-label': 'Link for ' + label(d),
-        onchange: function () { save(d, { link: this.value }); } });
-      var shoot = d.kind === 'shoot';
-      var hours = shoot ? null : el('input', { type: 'number', min: 0, max: 500, step: 0.5, value: d.hours || '', placeholder: 'Usual',
-        'aria-label': 'Hours of work for ' + label(d), onchange: function () { save(d, { hours: this.value }); } });
-      return el('div', { class: 'opts' },
-        el('label', { class: 'link' }, 'Link', link),
-        shoot ? null : el('label', { class: 'hours' }, 'Hours of work', hours),
-        shoot ? null : tick('Different schedule', d.own, function (on) { save(d, { own: on }); }),
-        shoot ? null : tick('Will be broadcast', d.ad, function (on) { save(d, { ad: on }); }),
-        d.clickupTaskId && live().company === 'C119' ? el('button', { type: 'button', class: 'quiet', text: 'Change ClickUp task',
-          onclick: function () { connect(d); } }) : null,
-        removable || board ? el('button', { type: 'button', class: 'quiet', text: 'Remove', onclick: function () {
-          if (!window.confirm('Remove "' + label(d) + '"?')) return;
-          whole('removeDeliverable', { id: d.id });
-        } }) : null);
+    function edit(d) {
+      kit.editDeliverable(live(), d, {
+        removable: removable || board,
+        connect: function () { connect(d); },
+        remove: function () { whole('removeDeliverable', { id: d.id }); }
+      }, function () { draw(); if (onMoved) onMoved(live()); });
+    }
+
+    // The date this one is promised for, red once it has passed.
+    function dueTag(d) {
+      if (!d.dueOn || d.at === 'Delivered') return null;
+      var day = new Date(d.dueOn + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      return el('em', { class: d.dueOn < data().today ? 'due late' : 'due', text: 'Due ' + day });
     }
 
     // "Connected" opens the task. "Not connected" offers to connect it.
@@ -512,12 +506,13 @@ window.VDWall = function (kit) {
     function heading(d) {
       return el('div', { class: 'what' }, icon(d.kind), el('span', { text: label(d) }),
         d.own && d.kind !== 'shoot' ? el('em', { text: 'Own schedule' }) : null,
+        dueTag(d),
         clickupMarks(d),
-        kit.commentPill && d.clickupTaskId && d.kind !== 'shoot' && live().company === 'C119' ? kit.commentPill(d) : null,
+        kit.commentPill && d.clickupTaskId && !d.clickupOff && d.kind !== 'shoot' && live().company === 'C119' ? kit.commentPill(d) : null,
         board ? null : scriptLink(d, 'open-link'),
         board ? null : openLink(d),
-        el('button', { type: 'button', class: 'more', 'aria-expanded': String(!!opened[d.id]), 'aria-label': 'Options for ' + label(d),
-          text: 'Options', onclick: function () { opened[d.id] = !opened[d.id]; draw(); } }));
+        el('button', { type: 'button', class: 'gear', 'aria-label': 'Edit ' + label(d), title: 'Edit', onclick: function () { edit(d); } },
+          icon('gear')));
     }
 
     function moveShoot(d, stage) {
@@ -566,7 +561,7 @@ window.VDWall = function (kit) {
     }
 
     function row(d) {
-      return el('li', {}, heading(d), work(d), opened[d.id] ? options(d) : null);
+      return el('li', {}, heading(d), work(d));
     }
 
     function stillColumn() {
@@ -582,7 +577,7 @@ window.VDWall = function (kit) {
         openLink(d, 'button'));
       return el('article', { class: d.kind === 'shoot' ? 'dcard shoot' : 'dcard' }, stillColumn(),
         // In the priority list the client and project lead, with the deliverable under them.
-        el('div', { class: 'body' }, only === undefined ? null : where(), heading(d), work(d), opened[d.id] ? options(d) : null,
+        el('div', { class: 'body' }, only === undefined ? null : where(), heading(d), work(d),
           el('div', { class: 'tail' }, chips(live()), tools)));
     }
 

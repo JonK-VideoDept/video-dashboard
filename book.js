@@ -112,14 +112,11 @@
     }).catch(function (error) { if (mine === asked) explain(error); });
   }
 
-  function pickKind(type) {
-    kind = type;
-    $('done').hidden = true;
-    Array.prototype.forEach.call(document.querySelectorAll('#kinds button'), function (b) {
-      b.setAttribute('aria-pressed', String(b.dataset.type === type));
-    });
-    load();
-  }
+  // Each link is for one meeting, so nobody has to choose between them.
+  var KINDS = {
+    intro: ['Book an intro call', '20 minutes. Tell us what you have in mind.'],
+    kickoff: ['Book your kickoff', '45 minutes to get your project started.']
+  };
 
   function finished(booked) {
     var line = function (text, className) {
@@ -139,7 +136,7 @@
     }
     $('done').replaceChildren.apply($('done'), parts);
     $('done').hidden = false;
-    $('kinds').hidden = $('when').hidden = form.hidden = true;
+    $('when').hidden = form.hidden = true;
   }
 
   form.addEventListener('submit', function (event) {
@@ -163,22 +160,23 @@
 
   $('prev').addEventListener('click', function () { turn(-1); });
   $('next').addEventListener('click', function () { turn(1); });
-  Array.prototype.forEach.call(document.querySelectorAll('#kinds button'), function (button) {
-    button.addEventListener('click', function () { pickKind(button.dataset.type); });
-  });
-  // A link can go straight to one kind: book.html?type=kickoff
-  var asking = query.get('type');
+  // book.html?type=kickoff for signed clients. Any other link is for someone new.
   if (shoot !== null) {
     document.title = 'Book your shoot | Video Dept.';
     document.querySelector('h1').textContent = 'Book your shoot';
     SAY.ALREADY_BOOKED = 'This shoot is already booked. Reply to your calendar invite to change it.';
     SAY.BAD_BOOKING = 'Check your name, email and shoot address, then try again.';
-    $('kinds').hidden = true;
     $('company-field').hidden = true;
     fields('company').required = false;
     $('place-field').hidden = false;
     fields('place').required = true;
     load();
-  } else if (asking === 'intro' || asking === 'kickoff') pickKind(asking);
+  } else {
+    kind = query.get('type') === 'kickoff' ? 'kickoff' : 'intro';
+    document.title = KINDS[kind][0] + ' | Video Dept.';
+    document.querySelector('h1').textContent = KINDS[kind][0];
+    $('about').textContent = KINDS[kind][1];
+    load();
+  }
   function fields(name) { return form.elements[name]; }
 })();

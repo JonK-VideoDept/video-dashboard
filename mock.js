@@ -171,7 +171,11 @@
       }
       else {
         var id = path.split('/')[2];
-        if (options.method === 'put') demoTasks[id][1] = JSON.parse(options.payload).status;
+        if (options.method === 'put') {
+          var sent = JSON.parse(options.payload);
+          if (sent.status) demoTasks[id][1] = sent.status;
+          if (sent.name) demoTasks[id][0] = sent.name;
+        }
         body = asTask(id);
       }
       return { getResponseCode: function () { return 200; }, getContentText: function () { return JSON.stringify(body); } };

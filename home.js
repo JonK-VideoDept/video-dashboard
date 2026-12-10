@@ -1,4 +1,4 @@
-// The home screen and the five things it starts. All text is put on screen with textContent.
+// The home screen and the things it starts. All text is put on screen with textContent.
 window.VDHome = function (kit, wall, sheets) {
   var el = kit.el, api = kit.api, say = kit.say, data = kit.data, icon = kit.icon;
   var HOURS = [[2, '2 hours'], [4, 'Half day'], [8, 'Full day']];
@@ -25,8 +25,8 @@ window.VDHome = function (kit, wall, sheets) {
       .sort(function (a, b) { return kit.nameOf(a).localeCompare(kit.nameOf(b)); });
   }
 
-  function projectPicker(blank) {
-    var list = openProjects();
+  function projectPicker(blank, from) {
+    var list = from || openProjects();
     var pick = el('select', {}, blank ? el('option', { value: '', text: blank }) : null, list.map(function (p) {
       var name = kit.nameOf(p);
       return el('option', { value: p.id, text: p.client && name.indexOf(p.client) < 0 ? p.client + ': ' + name : name });
@@ -86,6 +86,18 @@ window.VDHome = function (kit, wall, sheets) {
       el('p', { class: 'note wide-field', text: 'They pick a weekday at least a week out, when both your calendars are free. The link books one shoot.' }),
       out
     ], make);
+  }
+
+  // For someone who has not signed yet. The link only books an intro call.
+  function introWindow() {
+    var url = bookingPage('type=intro'), pick = projectPicker('Someone new', data().prospects), out = el('div', { class: 'wide-field' });
+    var draw = function () {
+      out.replaceChildren(linkBox(url, compose(pick.chosen(), 'Let us talk about your project',
+        ['Pick a time to tell us about your project here:', url, 'It is 20 minutes.'])));
+    };
+    pick.addEventListener('change', draw);
+    draw();
+    win('New project call', [el('label', { class: 'wide-field' }, 'Who is the email for?', pick), out]);
   }
 
   function kickoffWindow() {
@@ -150,8 +162,9 @@ window.VDHome = function (kit, wall, sheets) {
       data().schedulerTrouble ? el('p', { class: 'trouble', role: 'alert', text: data().schedulerTrouble }) : null,
       el('div', { class: 'tiles' },
         tile('Priority', count ? count + ' to deliver, in priority order' : 'Your priority list', 'rows', openList, true),
+        tile('New project call', 'Link for someone new, 20 minutes', 'client', introWindow),
+        tile('Schedule a kickoff', 'Link for signed clients, 45 minutes', 'kickoff', kickoffWindow),
         tile('Schedule a shoot', 'The client picks the time', 'camera', function () { shootWindow(); }),
-        tile('Schedule a kickoff', 'Copy or email your link', 'kickoff', kickoffWindow),
         tile('Cost a project', 'Build it, then export the sheet', 'cost', function () { location.hash = '#cost'; }),
         tile('Start a script', 'Pick a video', 'script', scriptWindow),
         tile('Workload Calendar', 'When your list will get done', 'schedule', function () { location.hash = '#workload'; })),
