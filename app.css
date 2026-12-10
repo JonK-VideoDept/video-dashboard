@@ -755,3 +755,45 @@ button.tile.big:hover { background: #A81B22; outline-color: var(--paper); }
   .group.priority.compact .card.pri .body > :is(.verdict, .shoot-wait, .shoot-next, div:not([class])), .group.priority.compact .card.pri .stage > .verdict { grid-area: 4 / 1; justify-self: start; }
   .group.priority.compact .card.pri .verdict.bad { flex-direction: row; align-items: center; gap: 8px; }
 }
+
+/* ---------- Lift: soft shadows and barely rounded corners over the same colors ---------- */
+:root {
+  --lifted: linear-gradient(180deg, rgba(255, 255, 255, .65), rgba(255, 255, 255, 0) 75%), linear-gradient(rgba(238, 238, 238, .55), rgba(238, 238, 238, .55)), var(--paper) url("https://videodept.com/wp-content/uploads/2022/10/WhiteSpeckledBackdrop-scaled.jpg");
+  --drop: 0 2px 3px rgba(0, 0, 0, .35), 0 10px 22px rgba(0, 0, 0, .4);
+}
+.top { z-index: 2; box-shadow: 0 6px 16px rgba(0, 0, 0, .35); }
+.hero { box-shadow: 0 10px 24px rgba(0, 0, 0, .4); }
+
+button, .button, nav a.button { border-radius: 4px; }
+nav a { border-radius: 0; }
+select, input, textarea { border-radius: 3px; }
+.primary { background: linear-gradient(180deg, #DA2B33, #BC1A21); border-color: transparent; box-shadow: 0 2px 5px rgba(0, 0, 0, .25); }
+.primary:hover { background: #A81B22; border-color: transparent; }
+.chip { border-radius: 3px; box-shadow: 0 1px 4px rgba(0, 0, 0, .16); }
+.card .mark, .card .dcard .mark, .shoot-wait { border-radius: 3px; }
+.bars .bar { border-radius: 1px; }
+.bars .on .bar { box-shadow: 0 1px 3px rgba(0, 0, 0, .2); }
+.dcard .tools > *, .shoot-next button:not(.primary) { box-shadow: 0 2px 4px rgba(0, 0, 0, .14); }
+
+.card, .panel, .rows li, .call, button.tile, .dcard, .kick-q { border-radius: 6px; }
+.card, .dcard, button.tile { box-shadow: var(--drop); }
+.card, .panel, .rows li, .call, button.tile, .dcard { background: var(--lifted); }
+.panel, .rows li, .call { box-shadow: 0 2px 3px rgba(0, 0, 0, .28), 0 6px 14px rgba(0, 0, 0, .28); }
+.sheet-window, .logo-window { border-radius: 8px; box-shadow: 0 20px 50px rgba(0, 0, 0, .55); }
+.editor, .found, .preview, .found-booking, .meeting, .wk-projects li, .wk-rules label { border-radius: 4px; }
+.wk-projects li, .wk-rules label { box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
+.card { overflow: hidden; }
+.dcard { overflow: hidden; }
+.dcard.shoot { box-shadow: inset 6px 0 0 var(--ink), var(--drop); }
+
+.card.pri { margin-bottom: 12px; }
+.card.pri .dcard { background: transparent; box-shadow: none; border-radius: 0; }
+.card.pri .dcard.shoot { box-shadow: inset 6px 0 0 var(--ink); }
+.card.pri .rank { background: linear-gradient(180deg, #E8E9EA, #D2D4D6); }
+.card.pri:first-child .rank { background: linear-gradient(180deg, #DC2B33, #B71A21); }
+.group.priority.compact .card.pri { margin-bottom: 6px; border-radius: 5px; }
+
+/* The logo's wordmark, with the dashboard's own name where the agency line was. */
+.brand { display: block; width: 220px; text-decoration: none; color: var(--paper); }
+.brand-mark { display: block; overflow: hidden; aspect-ratio: 220 / 29; }
+.brand-sub { display: block; margin-top: 5px; padding-left: .95em; text-align: center; font-size: 11px; line-height: 1.2; font-weight: 600; letter-spacing: .95em; text-transform: uppercase; }
