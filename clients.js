@@ -81,7 +81,7 @@ window.VDClients = function (kit, wall) {
     var found = wall.clientContact(job);
     if (!found) return null;
     // A date typed on any of their jobs counts.
-    var typed = client.jobs.map(function (j) { return j.lastContact || ''; }).sort().pop();
+    var typed = client.jobs.filter(wall.showsContact).map(function (j) { return j.lastContact || ''; }).sort().pop();
     var tag = wall.contactTag(Object.assign({}, job, { lastContact: typed }));
     var line = function (e) {
       var what = e.kind === 'met' ? 'Meeting, ' + e.who
@@ -102,7 +102,8 @@ window.VDClients = function (kit, wall) {
     var email = (data().emails || {})[job.id];
     var press = function (text, run, kind) { return el('button', { type: 'button', class: kind || '', text: text, onclick: run }); };
     var site = /^https?:\/\//.test(job.website || '') ? job.website : job.website ? 'https://' + job.website : '';
-    var contact = [job.contactName, job.emails, data().contact ? '' : wall.contactNote(job)].filter(Boolean).join(', ');
+    var mine = client.jobs.filter(wall.showsContact)[0];
+    var contact = [job.contactName, job.emails, data().contact || !mine ? '' : wall.contactNote(mine)].filter(Boolean).join(', ');
     var prospect = client.state === 'prospect';
     return el('div', { class: 'client-head' },
       el('div', { class: 'title' }, wall.mark(job), el('h2', { text: client.name }), wall.badge(job.company),
@@ -110,7 +111,7 @@ window.VDClients = function (kit, wall) {
           kit.editClient(job, client.jobs.length === 1);
         } }, wall.icon('gear'))),
       el('p', { class: 'contact', text: contact }),
-      contactBox(client, job),
+      mine ? contactBox(client, mine) : null,
       site ? el('p', { class: 'contact' }, el('a', { href: site, target: '_blank', rel: 'noopener noreferrer', text: job.website })) : null,
       el('div', { class: 'actions' },
         prospect ? press('Send intro call link', function () { kit.introLink(job); }, 'primary')

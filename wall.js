@@ -751,11 +751,13 @@ window.VDWall = function (kit) {
     } };
   }
 
-  // Jon knows when they last talked to their own clients, so those carry no note.
-  function contactNote(p) {
+  // Last contact is Jon's to watch on the projects Jon leads, or that nobody does.
+  // Someone else's client talks to someone else, so Jon's inboxes would not know.
+  function showsContact(p) {
     var lead = String(p.lead || '').trim().toUpperCase();
-    return lead === 'JEK' || lead === PEOPLE.JEK.name.toUpperCase() ? '' : kit.contactAge(p);
+    return !lead || lead === 'JEK' || lead === PEOPLE.JEK.name.toUpperCase();
   }
+  function contactNote(p) { return showsContact(p) ? kit.contactAge(p) : ''; }
 
   var WAITING_DAYS = 7;
   function dayOf(at) { return at ? new Date(at).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) : ''; }
@@ -766,12 +768,13 @@ window.VDWall = function (kit) {
 
   // Who needs to move next with this client. Until the first inbox check has run, the old note stands in.
   function contactTag(p) {
+    if (!showsContact(p)) return null;
     var today = data().today, r = clientContact(p);
     var since = function (date) { return Math.max(0, kit.dayCount(date, today)); };
     var tag = function (text, tone, drawing, owe) { return { text: text, tone: tone || '', icon: drawing || 'mail', owe: !!owe }; };
     if (!r) {
-      var note = contactNote(p), old = p.lastContact ? since(p.lastContact) : 0;
-      return note ? tag(note, old > 30 ? 'hot' : old > 20 ? 'warm' : '') : null;
+      var old = p.lastContact ? since(p.lastContact) : 0;
+      return tag(kit.contactAge(p), old > 30 ? 'hot' : old > 20 ? 'warm' : '');
     }
     var ago = function (n) { return n === 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago'; };
     var count = function (n) { return n + (n === 1 ? ' day' : ' days'); };
@@ -1013,7 +1016,7 @@ window.VDWall = function (kit) {
   }
 
   return { card: card, hero: hero, mark: mark, badge: badge, icon: icon, label: label, deliverables: deliverables, clickupState: clickupState,
-    board: board, boardItems: boardItems, priorityList: priorityList, mergeOrder: mergeOrder, ranked: ranked, renumber: renumber, splitWaiting: splitWaiting, contactNote: contactNote, contactTag: contactTag, contactChip: contactChip, clientContact: clientContact, dayOf: dayOf, projectStep: projectStep, projectSteps: projectSteps, approved: approved, stepSave: stepSave,
+    board: board, boardItems: boardItems, priorityList: priorityList, mergeOrder: mergeOrder, ranked: ranked, renumber: renumber, splitWaiting: splitWaiting, contactNote: contactNote, showsContact: showsContact, contactTag: contactTag, contactChip: contactChip, clientContact: clientContact, dayOf: dayOf, projectStep: projectStep, projectSteps: projectSteps, approved: approved, stepSave: stepSave,
     shootSave: shootSave, calendarText: calendarText, deliverableBar: deliverableBar, verdict: verdict, moveProject: moveProject,
     tapToOpen: tapToOpen, viewChoice: viewChoice, viewSwitch: viewSwitch, leadChip: leadChip, leadPicker: leadPicker, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
     projectPhases: projectPhases, stageName: stageName, confirmMove: confirmMove, shoots: shoots };
