@@ -757,15 +757,55 @@ window.VDWall = function (kit) {
     return lead === 'JEK' || lead === PEOPLE.JEK.name.toUpperCase() ? '' : kit.contactAge(p);
   }
 
+  var WAITING_DAYS = 7;
+  function dayOf(at) { return at ? new Date(at).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) : ''; }
+  function clientContact(p) {
+    var all = data().contact;
+    return all ? all.clients[String(p.client || '').trim().toLowerCase()] || { recent: [] } : null;
+  }
+
+  // Who needs to move next with this client. Until the first inbox check has run, the old note stands in.
+  function contactTag(p) {
+    var today = data().today, r = clientContact(p);
+    var since = function (date) { return Math.max(0, kit.dayCount(date, today)); };
+    var tag = function (text, tone, drawing, owe) { return { text: text, tone: tone || '', icon: drawing || 'mail', owe: !!owe }; };
+    if (!r) {
+      var note = contactNote(p), old = p.lastContact ? since(p.lastContact) : 0;
+      return note ? tag(note, old > 30 ? 'hot' : old > 20 ? 'warm' : '') : null;
+    }
+    var ago = function (n) { return n === 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago'; };
+    var count = function (n) { return n + (n === 1 ? ' day' : ' days'); };
+    var typed = p.lastContact || '';
+    var unanswered = r.inAt && [r.outAt, r.metAt, r.clearedAt].every(function (at) { return !at || at < r.inAt; });
+    if (unanswered && typed <= dayOf(r.inAt)) {
+      var waited = since(dayOf(r.inAt));
+      return tag('You owe a reply' + (waited ? ', ' + count(waited) : ''), 'hot', 'mail', true);
+    }
+    var latest = [['out', r.outAt], ['met', r.metAt], ['in', r.inAt]].filter(function (x) { return x[1]; })
+      .sort(function (a, b) { return a[1] < b[1] ? 1 : -1; })[0];
+    if (typed && (!latest || typed > dayOf(latest[1]))) return tag('Contacted ' + ago(since(typed)));
+    if (!latest) return tag(r.canMatch ? 'No recent email' : 'Add client email');
+    var days = since(dayOf(latest[1]));
+    if (latest[0] === 'met') return tag('Met ' + ago(days));
+    if (latest[0] === 'in') return tag('Heard from them ' + ago(days));
+    if (days > WAITING_DAYS) return tag('Waiting on them, ' + count(days), 'warm', 'wait');
+    var mine = (r.recent || []).some(function (e) { return e.kind === 'out' && e.at === r.outAt && e.who === 'You'; });
+    return tag((mine ? 'You' : 'We') + ' emailed ' + ago(days));
+  }
+
+  function contactChip(p) {
+    var tag = contactTag(p);
+    return tag ? chip(tag.icon, tag.text, tag.tone) : null;
+  }
+
   function chips(p, editShoot) {
     var today = data().today, shootDays = p.shootOn ? kit.dayCount(today, p.shootOn) : null;
-    var age = p.lastContact ? Math.max(0, kit.dayCount(p.lastContact, today)) : null;
-    var waited = p.waitingSince ? kit.dayCount(p.waitingSince, today) : 0, note = contactNote(p);
+    var waited = p.waitingSince ? kit.dayCount(p.waitingSince, today) : 0;
     return el('div', { class: 'chips' },
       !editShoot ? null : el('button', { type: 'button', class: 'chip' + (shootDays !== null && shootDays >= 0 && shootDays <= 7 ? ' hot' : ''), onclick: editShoot,
         'aria-label': 'Shoot date: ' + (p.shootOn || 'not set') + '. Change it' },
         icon('camera'), p.shootOn ? (shootDays < 0 ? 'Shot ' : 'Shoot ') + kit.shortDate(p.shootOn) : 'Set shoot date'),
-      note ? chip('mail', note, age > 30 ? 'hot' : age > 20 ? 'warm' : '') : null,
+      contactChip(p),
       p.deadline ? chip('due', 'Due ' + kit.shortDate(p.deadline), p.deadline < today ? 'hot' : '') : null,
       p.waiting ? chip('wait', 'Waiting on client' + (waited > 0 ? ' ' + waited + (waited === 1 ? ' day' : ' days') : ''), 'warm') : null,
       leadChip(p.lead));
@@ -973,7 +1013,7 @@ window.VDWall = function (kit) {
   }
 
   return { card: card, hero: hero, mark: mark, badge: badge, icon: icon, label: label, deliverables: deliverables, clickupState: clickupState,
-    board: board, boardItems: boardItems, priorityList: priorityList, mergeOrder: mergeOrder, ranked: ranked, renumber: renumber, splitWaiting: splitWaiting, contactNote: contactNote, projectStep: projectStep, projectSteps: projectSteps, approved: approved, stepSave: stepSave,
+    board: board, boardItems: boardItems, priorityList: priorityList, mergeOrder: mergeOrder, ranked: ranked, renumber: renumber, splitWaiting: splitWaiting, contactNote: contactNote, contactTag: contactTag, contactChip: contactChip, clientContact: clientContact, dayOf: dayOf, projectStep: projectStep, projectSteps: projectSteps, approved: approved, stepSave: stepSave,
     shootSave: shootSave, calendarText: calendarText, deliverableBar: deliverableBar, verdict: verdict, moveProject: moveProject,
     tapToOpen: tapToOpen, viewChoice: viewChoice, viewSwitch: viewSwitch, leadChip: leadChip, leadPicker: leadPicker, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
     projectPhases: projectPhases, stageName: stageName, confirmMove: confirmMove, shoots: shoots };

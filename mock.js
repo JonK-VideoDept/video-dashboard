@@ -233,6 +233,16 @@
     sky.addColorStop(0, '#0C4C87'); sky.addColorStop(1, '#FDBF4F');
     brush.fillStyle = sky; brush.fillRect(0, 0, 480, 320);
     call('savePhoto', { projectId: idOf('Maple Ridge Bakery'), image: still.toDataURL('image/jpeg', 0.7) });
+    // Made-up email and meetings, as the inbox check would have left them.
+    var said = function (days, kind, who, box) { return { at: ago(days) + 'T15:00:00.000Z', kind: kind, who: who, box: box || '' }; };
+    var contacts = [
+      ['maple ridge bakery', [said(1, 'in', 'Dana Fox', 'jon@videodept.com'), said(6, 'met', 'Script review'), said(8, 'out', 'You', 'jon@company119.com')]],
+      ['northfield machine', [said(9, 'out', 'You', 'jon@videodept.com'), said(14, 'in', 'Ray Ortiz', 'jon@videodept.com')]],
+      ['summit hvac', [said(1, 'out', 'You', 'jon@company119.com')]],
+      ['cedar valley fair', [said(9, 'out', 'You', 'jon@videodept.com'), said(12, 'met', 'Cut review')]]
+    ];
+    window.writeTab_('Contact', contacts.map(function (c) { return window.contactRecord_(c[0], c[1]); }));
+    window.PropertiesService.getScriptProperties().setProperty('CONTACT_CHECKED', new Date().toISOString());
     var willow = window.readTab_('Projects').filter(function (p) { return p.client === 'Willow Arts Center'; })[0];
     booked.past = { status: 'confirmed', attachments: [{ title: 'Kickoff - Transcript', fileUrl: 'https://docs.google.com/', mimeType: 'application/vnd.google-apps.document' }] };
     window.writeTab_('Bookings', [{ id: 'Bdemo', projectId: idOf('Harbor Dental'), type: 'kickoff', start: ago(1) + 'T15:00:00.000Z', end: ago(1) + 'T15:45:00.000Z',
@@ -243,7 +253,7 @@
     window.writeTab_('Review', [{ row: 8, projectId: willow.id, client: willow.client, reason: 'No company (Video Dept. or Company 119)' }]);
   }
 
-  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Website', 'Kickoff', 'Calendar', 'Scheduler', 'Transcripts', 'Shoots', 'Scripts', 'Costing', 'ShootBooking', 'DaysOff', 'ShootItems', 'Workload', 'ClickUpUpdate', 'ClickUpComments'].reduce(function (chain, name) {
+  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Website', 'Kickoff', 'Calendar', 'Scheduler', 'Transcripts', 'Shoots', 'Scripts', 'Costing', 'ShootBooking', 'DaysOff', 'ShootItems', 'Workload', 'ClickUpUpdate', 'ClickUpComments', 'MailScan', 'Contact'].reduce(function (chain, name) {
     return chain.then(function () {
       return fetch('../src/' + name + '.gs').then(function (r) {
         if (!r.ok) throw new Error('Demo mode only works in the local preview.');

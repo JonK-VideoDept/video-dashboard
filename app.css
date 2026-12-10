@@ -895,6 +895,7 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 .clients aside li .line { font-size: .85rem; opacity: .75; }
 .clients aside li .line.alert { color: #ff8a80; opacity: 1; font-weight: 600; }
 .clients aside .under { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.clients aside .add-client { display: block; text-align: center; margin-bottom: 12px; }
 .clients .client { min-width: 0; }
 .clients .client > .back { display: none; }
 .client-head .title { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
@@ -931,3 +932,12 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 .priority-theirs .card.pri:first-child .rank { background: linear-gradient(180deg, #E8E9EA, #D2D4D6); color: var(--ink); }
 .priority-theirs .card.pri:first-child .number:hover { color: var(--red); }
 .priority-theirs .card.pri:focus-within { position: relative; z-index: 5; }
+
+/* Client page: who needs to move next. */
+.contact-box { margin: 12px 0 0; }
+.contact-box .now { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.contact-box .chip { width: fit-content; }
+.contact-box .now button { color: #EEE; text-decoration: underline; }
+.contact-box ul { list-style: none; margin: 10px 0 0; padding: 0; font-size: 13px; color: #C9CED1; }
+.contact-box li { margin: 2px 0; overflow-wrap: anywhere; }
+.contact-box .matching { margin: 6px 0 0; font-size: 12px; color: #9AA3A8; }

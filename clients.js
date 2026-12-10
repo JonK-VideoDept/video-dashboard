@@ -66,6 +66,7 @@ window.VDClients = function (kit, wall) {
     var shown = list.filter(function (c) { return !filter || c.state === filter; });
     var rows = el('ul', {}, shown.map(function (c) { return row(c, chosen && c.key === chosen.key); }));
     return el('aside', {},
+      el('a', { class: 'button primary add-client', href: '#new', text: 'New client' }),
       el('div', { class: 'filters' }, FILTERS.map(function (f) {
         return el('button', { type: 'button', 'aria-pressed': String(filter === f[0]), text: f[1], onclick: function () { filter = f[0]; kit.redraw(); } });
       })),
@@ -75,11 +76,33 @@ window.VDClients = function (kit, wall) {
         el('button', { type: 'button', text: 'Check ClickUp for new videos', onclick: kit.newFromClickup })));
   }
 
+  // Who needs to move next, and the last few times there was contact.
+  function contactBox(client, job) {
+    var found = wall.clientContact(job);
+    if (!found) return null;
+    // A date typed on any of their jobs counts.
+    var typed = client.jobs.map(function (j) { return j.lastContact || ''; }).sort().pop();
+    var tag = wall.contactTag(Object.assign({}, job, { lastContact: typed }));
+    var line = function (e) {
+      var what = e.kind === 'met' ? 'Meeting, ' + e.who
+        : e.kind === 'in' ? e.who + ' emailed ' + e.box : (e.who === 'You' ? 'You' : e.who) + ' emailed them from ' + e.box;
+      return el('li', { text: kit.shortDate(wall.dayOf(e.at)) + ': ' + what });
+    };
+    var domains = found.domains || [];
+    return el('div', { class: 'contact-box' },
+      el('div', { class: 'now' }, wall.contactChip(Object.assign({}, job, { lastContact: typed })),
+        tag.owe ? el('button', { type: 'button', class: 'quiet', text: 'No reply needed', onclick: function () {
+          kit.change('noReply', { client: job.client }, 'Cleared');
+        } }) : null),
+      found.recent.length ? el('ul', {}, found.recent.slice(0, 4).map(line)) : null,
+      domains.length ? el('p', { class: 'matching', text: 'Also matching: anyone at ' + domains.join(', ') }) : null);
+  }
+
   function head(client, job) {
     var email = (data().emails || {})[job.id];
     var press = function (text, run, kind) { return el('button', { type: 'button', class: kind || '', text: text, onclick: run }); };
     var site = /^https?:\/\//.test(job.website || '') ? job.website : job.website ? 'https://' + job.website : '';
-    var contact = [job.contactName, job.emails, wall.contactNote(job)].filter(Boolean).join(', ');
+    var contact = [job.contactName, job.emails, data().contact ? '' : wall.contactNote(job)].filter(Boolean).join(', ');
     var prospect = client.state === 'prospect';
     return el('div', { class: 'client-head' },
       el('div', { class: 'title' }, wall.mark(job), el('h2', { text: client.name }), wall.badge(job.company),
@@ -87,6 +110,7 @@ window.VDClients = function (kit, wall) {
           kit.editClient(job, client.jobs.length === 1);
         } }, wall.icon('gear'))),
       el('p', { class: 'contact', text: contact }),
+      contactBox(client, job),
       site ? el('p', { class: 'contact' }, el('a', { href: site, target: '_blank', rel: 'noopener noreferrer', text: job.website })) : null,
       el('div', { class: 'actions' },
         prospect ? press('Send intro call link', function () { kit.introLink(job); }, 'primary')
