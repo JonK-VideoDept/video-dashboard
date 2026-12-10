@@ -912,6 +912,7 @@
     connectClickup: function (p, d, after) { sheets.connectClickup(p, d, after); },
     editDeliverable: function (p, d, how, after) { sheets.editDeliverable(p, d, how, after); },
     commentPill: function (d) { return talk.pill(d); },
+    waitingOn: function (d) { return talk.waiting(d); },
     commentsChanged: function (taskId) { talk.changed(taskId); },
     findPhoto: function (p, after, siteInput) { sheets.findPhoto(p, after, siteInput); },
     editClient: function (p, single) { sheets.editClient(p, single); },

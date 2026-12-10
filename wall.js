@@ -520,6 +520,7 @@ window.VDWall = function (kit) {
       return el('div', { class: 'what' }, icon(d.kind), el('span', { text: label(d) }),
         d.own && d.kind !== 'shoot' ? el('em', { text: 'Own schedule' }) : null,
         dueTag(d),
+        kit.waitingOn && d.clickupTaskId && !d.clickupOff && d.kind !== 'shoot' && d.at !== 'Delivered' && live().company === 'C119' ? kit.waitingOn(d) : null,
         clickupMarks(d),
         kit.commentPill && d.clickupTaskId && !d.clickupOff && d.kind !== 'shoot' && live().company === 'C119' ? kit.commentPill(d) : null,
         board ? null : scriptLink(d, 'open-link'),

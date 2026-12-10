@@ -133,7 +133,9 @@
     var demoTasks = { t1: ['Video Creation', 'ready'], t2: ['File Organization', 'ready'], t3: ['Video Shoot', 'woc'],
       t4: ['Four recap social videos, up to 30 seconds', 'ready'], t5: ['Overview video, up to 2 minutes', 'ready'], t6: ['Editing of 3 Vertical Social Media Videos', 'ready'] };
     var asTask = function (id) { return { id: id, name: demoTasks[id][0], status: { status: demoTasks[id][1] }, list: { name: 'Recruiting Video' },
-      folder: { name: 'Northfield Machine' }, parent: id === 't5' ? 't1' : null, due_date: String(Date.now() + 9 * 864e5), assignees: [{ username: 'Jon Klein' }] }; };
+      folder: { name: 'Northfield Machine' }, parent: id === 't5' ? 't1' : null, due_date: String(Date.now() + 9 * 864e5),
+      // One task is with someone else, to show the waiting label.
+      assignees: [id === 't6' ? { id: 7, username: 'Emily Bowman' } : { id: 1, username: 'Jon Klein' }] }; };
     // A pretend client website, built from the stock pictures.
     var shots = ['2025/08/VideoDept-BTS-1.jpg', '2025/08/VideoDept-BTS-2.jpg', '2025/08/VideoDept-BTS-3.jpg', '2022/10/VidDept-2.jpg'];
     var pretendSite = shots.map(function (s) { return '<img src="https://videodept.com/wp-content/uploads/' + s + '">'; }).join('');

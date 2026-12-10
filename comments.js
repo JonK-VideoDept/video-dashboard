@@ -35,8 +35,17 @@ window.VDComments = function (kit) {
     return circle;
   }
 
+  // Said in words: the task is with someone at Company 119, not with Jon.
+  function paintWaiting(holder, found) {
+    var names = (found && found.waitingOn) || [];
+    if (!names.length) return holder.replaceChildren();
+    holder.replaceChildren(el('em', { class: 'cu-waiting', title: 'Assigned to ' + names.join(', ') + ' in ClickUp',
+      text: 'Waiting on Company 119 (' + names.join(', ') + ')' }));
+  }
+
   function paint(holder) {
     var id = holder.getAttribute('data-task'), found = known[id] && known[id].data;
+    if (holder.getAttribute('data-waiting')) return paintWaiting(holder, found);
     if (!found || !found.count) { holder.replaceChildren(); return; }
     var latest = found.latest, fresh = unread(id, latest);
     var said = found.count + (found.count === 1 ? ' comment' : ' comments') + ', latest from ' + latest.who + (fresh ? ', new' : '');
@@ -47,7 +56,7 @@ window.VDComments = function (kit) {
   }
 
   function paintAll(id) {
-    Array.prototype.forEach.call(document.querySelectorAll('.cu-talk[data-task="' + id + '"]'), paint);
+    Array.prototype.forEach.call(document.querySelectorAll('.cu-talk[data-task="' + id + '"], .cu-wait[data-task="' + id + '"]'), paint);
   }
 
   // Every card on the page asks at once, so they go to ClickUp as one request.
@@ -81,6 +90,13 @@ window.VDComments = function (kit) {
     return holder;
   }
 
+  function waiting(d) {
+    var holder = el('span', { class: 'cu-wait', 'data-task': d.clickupTaskId, 'data-waiting': 'yes' });
+    paint(holder);
+    want(d.clickupTaskId);
+    return holder;
+  }
+
   function open(id, name) {
     var body = el('div', { class: 'cu-thread' }, el('p', { class: 'note', role: 'status', text: 'Loading comments' }));
     var shut = function () { box.remove(); };
@@ -101,7 +117,8 @@ window.VDComments = function (kit) {
               el('p', { class: 'cu-by' }, el('strong', { text: c.who }), ' ' + when(c.at) + (c.reply ? ', reply' : '')),
               el('p', { class: 'cu-words', text: c.text || '(no text, open it in ClickUp)' })));
         }) : [el('p', { class: 'note', text: 'No comments yet.' })]);
-        known[id] = { data: { count: list.length, latest: list[0] || null }, at: Date.now() };
+        var before = known[id] && known[id].data;
+        known[id] = { data: { count: list.length, latest: list[0] || null, waitingOn: before && before.waitingOn }, at: Date.now() };
         if (list.length) store.setItem('vd.seen.' + id, String(list[0].at));
         paintAll(id);
       }).catch(function (error) {
@@ -118,5 +135,5 @@ window.VDComments = function (kit) {
     want(id);
   }
 
-  return { pill: pill, changed: changed };
+  return { pill: pill, waiting: waiting, changed: changed };
 };

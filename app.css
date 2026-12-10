@@ -848,6 +848,9 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 /* ---------- ClickUp comments ---------- */
 .cu-talk { display: inline-flex; }
 .cu-talk:empty { display: none; }
+.cu-wait { display: inline-flex; max-width: 100%; }
+.cu-wait:empty { display: none; }
+.what em.cu-waiting { background: #FBC04D; color: #1A2125; font-style: normal; font-weight: 700; font-size: 12px; border-radius: 6px; padding: 4px 10px; white-space: normal; }
 .what button.cu-pill { display: inline-flex; align-items: center; gap: 5px; height: 28px; min-height: 0; margin: 0; padding: 0 10px 0 3px; border: 1px solid #9AA3A8; border-radius: 999px; background: #fff; box-shadow: none; color: #1A2125; font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0; cursor: pointer; position: relative; }
 .what button.cu-pill:hover { border-color: #0C4C87; background: #E6F1FB; }
 .what button.cu-pill svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
