@@ -17,6 +17,8 @@ window.VDWall = function (kit) {
     '2022/10/VidDept-2-1024x758.jpg', '2023/04/VideoDept-BehindTheCamera-Apr23-768x1024.webp',
     '2022/11/VideoDept-CameraLense-Nov22-1024x576.webp', '2022/11/VideoDept-VideoProduction-Nov22-2-1024x683.webp'];
   var ICONS = {
+    clickup: 'M4 16l3.500-2.700c1.200 1.600 2.700 2.400 4.500 2.400s3.300-.8 4.500-2.400L20 16c-2 2.700-4.700 4-8 4s-6-1.3-8-4M5 10.500L12 4.500l7 6',
+    sync: 'M20 12a8 8 0 1 1-2.600-5.900M20 3v5h-5',
     client: 'M4 21V5l8-2v18M12 8h8v13H4M7 8h2M7 12h2M7 16h2M15 12h2M15 16h2',
     camera: 'M3 7h12v10H3zM15 11l6-4v10l-6-4',
     mail: 'M3 6h18v12H3zM3 7l9 7 9-7',
@@ -345,6 +347,16 @@ window.VDWall = function (kit) {
 
   var opened = {}, popped = {}, shownDone = {}, sent = {};
 
+  // Company 119's work lives in ClickUp: is this one tied to a task, and has ClickUp heard the latest?
+  function clickupState(d, company) {
+    if (company !== 'C119' || d.kind === 'shoot') return [];
+    var task = d.clickupTaskId || '';
+    var out = [{ text: task ? 'Connected' : 'Not connected', icon: 'clickup', tone: task ? 'on' : 'off', task: task }];
+    if (d.clickupDue) out.push({ text: 'Needs update', icon: 'sync', tone: 'due', task: '' });
+    else if (task) out.push({ text: 'Up to date', icon: 'delivered', tone: 'ok', task: '' });
+    return out;
+  }
+
   // A tap saves on its own, so the page does not reload under Jon's finger.
   // onMoved runs when the project itself may have changed. board: photo cards instead of a list.
   // only: one card of the board on its own, a deliverable id, or '' for a project standing in for itself.
@@ -479,9 +491,20 @@ window.VDWall = function (kit) {
         } }) : null);
     }
 
+    // Each opens the task when there is one to open.
+    function clickupMarks(d) {
+      return clickupState(d, live().company).map(function (b) {
+        var inside = [icon(b.icon), b.text];
+        return b.task ? el('a', { class: 'cu-mark ' + b.tone, href: 'https://app.clickup.com/t/' + encodeURIComponent(b.task),
+          target: '_blank', rel: 'noopener noreferrer', title: 'Open the task in ClickUp' }, inside)
+          : el('span', { class: 'cu-mark ' + b.tone }, inside);
+      });
+    }
+
     function heading(d) {
       return el('div', { class: 'what' }, icon(d.kind), el('span', { text: label(d) }),
         d.own && d.kind !== 'shoot' ? el('em', { text: 'Own schedule' }) : null,
+        clickupMarks(d),
         board ? null : scriptLink(d, 'open-link'),
         board ? null : openLink(d),
         el('button', { type: 'button', class: 'more', 'aria-expanded': String(!!opened[d.id]), 'aria-label': 'Options for ' + label(d),
@@ -898,7 +921,7 @@ window.VDWall = function (kit) {
     return box;
   }
 
-  return { card: card, hero: hero, icon: icon, label: label, deliverables: deliverables,
+  return { card: card, hero: hero, icon: icon, label: label, deliverables: deliverables, clickupState: clickupState,
     board: board, boardItems: boardItems, priorityList: priorityList, mergeOrder: mergeOrder, ranked: ranked, renumber: renumber, projectStep: projectStep, projectSteps: projectSteps, approved: approved, stepSave: stepSave,
     shootSave: shootSave, calendarText: calendarText, deliverableBar: deliverableBar, verdict: verdict, moveProject: moveProject,
     tapToOpen: tapToOpen, viewChoice: viewChoice, viewSwitch: viewSwitch, leadChip: leadChip, leadPicker: leadPicker, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,

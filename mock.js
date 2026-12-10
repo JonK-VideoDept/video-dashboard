@@ -191,7 +191,7 @@
     call('addDeliverables', { projectId: idOf('Maple Ridge Bakery'), items: [item('wide', 'Overview video', 1, '3 min', '16:9'), item('tall', 'Vertical cut', 1, '60 sec', '9:16'), item('photo', 'Edited photos', 25, '', '')] });
     call('addDeliverables', { projectId: idOf('Bluebird Schools'), items: [item('wide', 'Donation video', 1, '3 min', '16:9'), item('tall', 'Vertical donation cut', 1, '60 sec', '9:16'), item('square', 'Square teaser', 1, '15 sec', '1:1')] });
     var rows = function (client) { return window.deliverableRows_().filter(function (d) { return d.projectId === idOf(client); }); };
-    call('addDeliverables', { projectId: idOf('Northfield Machine'), items: [item('wide', 'Recruiting video', 1, '2 min', '16:9'), item('tall', 'Social cuts', 3, '30 sec', '9:16'), item('photo', 'Edited photos', 20, '', '')] });
+    call('addDeliverables', { projectId: idOf('Northfield Machine'), items: [item('wide', 'Recruiting video', 1, '2 min', '16:9'), Object.assign(item('tall', 'Social cuts', 3, '30 sec', '9:16'), { taskId: 't6' }), item('photo', 'Edited photos', 20, '', '')] });
     call('linkClickup', { projectId: idOf('Northfield Machine'), target: 'list:1' });
     var north = rows('Northfield Machine');
     call('setDeliverable', { id: north[0].id, stage: 'External Review' });
