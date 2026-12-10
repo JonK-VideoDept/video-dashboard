@@ -351,7 +351,7 @@ window.VDWall = function (kit) {
   function clickupState(d, company) {
     if (company !== 'C119' || d.kind === 'shoot') return [];
     var task = d.clickupTaskId || '';
-    var out = [{ text: task ? 'Connected' : 'Not connected', icon: 'clickup', tone: task ? 'on' : 'off', task: task }];
+    var out = [{ text: task ? 'Connected' : 'Not connected', icon: 'clickup', tone: task ? 'on' : 'off', task: task, connect: !task }];
     if (d.clickupDue) out.push({ text: 'Needs update', icon: 'sync', tone: 'due', task: '' });
     else if (task) out.push({ text: 'Up to date', icon: 'delivered', tone: 'ok', task: '' });
     return out;
@@ -390,6 +390,7 @@ window.VDWall = function (kit) {
     }
 
     function tellClickup(d) { kit.updateClickup(live(), d, draw); }
+    function connect(d) { kit.connectClickup(live(), d, draw); }
 
     // For what changes the project itself, everything is read again.
     function whole(action, payload, message) {
@@ -485,16 +486,22 @@ window.VDWall = function (kit) {
         shoot ? null : el('label', { class: 'hours' }, 'Hours of work', hours),
         shoot ? null : tick('Different schedule', d.own, function (on) { save(d, { own: on }); }),
         shoot ? null : tick('Will be broadcast', d.ad, function (on) { save(d, { ad: on }); }),
+        d.clickupTaskId && live().company === 'C119' ? el('button', { type: 'button', class: 'quiet', text: 'Change ClickUp task',
+          onclick: function () { connect(d); } }) : null,
         removable || board ? el('button', { type: 'button', class: 'quiet', text: 'Remove', onclick: function () {
           if (!window.confirm('Remove "' + label(d) + '"?')) return;
           whole('removeDeliverable', { id: d.id });
         } }) : null);
     }
 
-    // Each opens the task when there is one to open.
+    // "Connected" opens the task. "Not connected" offers to connect it.
     function clickupMarks(d) {
       return clickupState(d, live().company).map(function (b) {
         var inside = [icon(b.icon), b.text];
+        if (b.connect) {
+          return el('button', { type: 'button', class: 'cu-mark ' + b.tone, title: 'Connect it to its ClickUp task',
+            onclick: function () { connect(d); } }, inside);
+        }
         return b.task ? el('a', { class: 'cu-mark ' + b.tone, href: 'https://app.clickup.com/t/' + encodeURIComponent(b.task),
           target: '_blank', rel: 'noopener noreferrer', title: 'Open the task in ClickUp' }, inside)
           : el('span', { class: 'cu-mark ' + b.tone }, inside);

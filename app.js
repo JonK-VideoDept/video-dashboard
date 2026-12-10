@@ -943,6 +943,7 @@
     addDeliverable: function (p, after) { sheets.addDeliverable(p, after); },
     fromClickup: function (p, after) { sheets.fromClickup(p, after); },
     updateClickup: function (p, d, after) { sheets.updateClickup(p, d, after); },
+    connectClickup: function (p, d, after) { sheets.connectClickup(p, d, after); },
     findPhoto: function (p, after, siteInput) { sheets.findPhoto(p, after, siteInput); },
     show: function (id) {
       filter.company = '';

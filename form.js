@@ -246,6 +246,44 @@ window.VDForm = function (kit) {
     look();
   }
 
+  // Says which ClickUp task it thinks this is, and links them once Jon agrees. ClickUp is not changed.
+  function connectClickup(p, d, after) {
+    var body = el('div', { class: 'wide-field cu-form' });
+    var picker;
+    windowFor('Connect to ClickUp: ' + d.name, 'Yes, connect', [body], function () {
+      if (!picker.value) return Promise.reject(new Error('Pick the ClickUp task first.'));
+      return api('clickupConnect', { deliverableId: d.id, taskId: picker.value })
+        .then(function () { return kit.refresh(); })
+        .then(function () { close(); after(); say('Connected to ClickUp'); });
+    });
+    var yes = document.querySelector('dialog.sheet-window button[type=submit]');
+    yes.disabled = true;
+    function line(text, kind) { return el('p', { class: kind || 'note', role: 'status', text: text }); }
+
+    function look() {
+      body.replaceChildren(line('Looking in ClickUp'));
+      api('clickupDraft', { deliverableId: d.id }).then(function (found) {
+        if (!found.linked) {
+          body.replaceChildren(line(kit.nameOf(p) + ' is not linked to ClickUp yet. Link it in the ClickUp box on its project page.'),
+            el('a', { class: 'button', href: '#p/' + p.id, text: 'Open the project', onclick: close }));
+          return;
+        }
+        picker = el('select', {}, el('option', { value: '', text: 'Pick the ClickUp task' }),
+          found.tasks.map(function (t) { return el('option', { value: t.id, text: t.name + ' (' + t.status + ')' }); }));
+        picker.value = found.taskId;
+        body.replaceChildren(
+          line(!found.tasks.length ? 'I found no open tasks in this ClickUp project.'
+            : found.taskId ? 'I think it is this one. If not, pick another.' : 'I could not tell which task this is. Pick it below.'),
+          el('label', {}, 'ClickUp task', picker),
+          line('This only links them. Nothing changes in ClickUp.'));
+        yes.disabled = !found.tasks.length;
+      }).catch(function (error) {
+        body.replaceChildren(line(error.message, 'problem'), el('button', { type: 'button', text: 'Try again', onclick: look }));
+      });
+    }
+    look();
+  }
+
   // Reads the project's ClickUp tasks and adds the ones Jon leaves ticked. ClickUp is not changed.
   function fromClickup(p, after) {
     var body = el('div', { class: 'wide-field from-clickup' });
@@ -527,5 +565,5 @@ window.VDForm = function (kit) {
     });
   }
 
-  return { chooseNew: chooseNew, newProject: newProject, addDeliverable: addDeliverable, fromClickup: fromClickup, updateClickup: updateClickup, newFromClickup: newFromClickup, findPhoto: findPhoto, close: close };
+  return { chooseNew: chooseNew, newProject: newProject, addDeliverable: addDeliverable, fromClickup: fromClickup, updateClickup: updateClickup, connectClickup: connectClickup, newFromClickup: newFromClickup, findPhoto: findPhoto, close: close };
 };

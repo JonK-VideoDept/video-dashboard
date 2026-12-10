@@ -832,3 +832,6 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 .what .cu-mark.off { color: #666E72; border-style: dashed; }
 .what .cu-mark.ok { color: #3F6330; }
 .what .cu-mark.due { color: #1A2125; background: var(--gold); border-color: var(--gold); }
+/* The "Not connected" badge is also the button that connects it. */
+.what button.cu-mark { background: none; box-shadow: none; text-transform: none; letter-spacing: 0; min-height: 0; margin: 0; font-family: inherit; cursor: pointer; }
+.what button.cu-mark.off:hover { color: #fff; background: #0C4C87; border-color: #0C4C87; border-style: solid; }
