@@ -751,15 +751,21 @@ window.VDWall = function (kit) {
     } };
   }
 
+  // Jon knows when they last talked to their own clients, so those carry no note.
+  function contactNote(p) {
+    var lead = String(p.lead || '').trim().toUpperCase();
+    return lead === 'JEK' || lead === PEOPLE.JEK.name.toUpperCase() ? '' : kit.contactAge(p);
+  }
+
   function chips(p, editShoot) {
     var today = data().today, shootDays = p.shootOn ? kit.dayCount(today, p.shootOn) : null;
     var age = p.lastContact ? Math.max(0, kit.dayCount(p.lastContact, today)) : null;
-    var waited = p.waitingSince ? kit.dayCount(p.waitingSince, today) : 0;
+    var waited = p.waitingSince ? kit.dayCount(p.waitingSince, today) : 0, note = contactNote(p);
     return el('div', { class: 'chips' },
       !editShoot ? null : el('button', { type: 'button', class: 'chip' + (shootDays !== null && shootDays >= 0 && shootDays <= 7 ? ' hot' : ''), onclick: editShoot,
         'aria-label': 'Shoot date: ' + (p.shootOn || 'not set') + '. Change it' },
         icon('camera'), p.shootOn ? (shootDays < 0 ? 'Shot ' : 'Shoot ') + kit.shortDate(p.shootOn) : 'Set shoot date'),
-      chip('mail', kit.contactAge(p), age > 30 ? 'hot' : age > 20 ? 'warm' : ''),
+      note ? chip('mail', note, age > 30 ? 'hot' : age > 20 ? 'warm' : '') : null,
       p.deadline ? chip('due', 'Due ' + kit.shortDate(p.deadline), p.deadline < today ? 'hot' : '') : null,
       p.waiting ? chip('wait', 'Waiting on client' + (waited > 0 ? ' ' + waited + (waited === 1 ? ' day' : ' days') : ''), 'warm') : null,
       leadChip(p.lead));
@@ -967,7 +973,7 @@ window.VDWall = function (kit) {
   }
 
   return { card: card, hero: hero, mark: mark, badge: badge, icon: icon, label: label, deliverables: deliverables, clickupState: clickupState,
-    board: board, boardItems: boardItems, priorityList: priorityList, mergeOrder: mergeOrder, ranked: ranked, renumber: renumber, splitWaiting: splitWaiting, projectStep: projectStep, projectSteps: projectSteps, approved: approved, stepSave: stepSave,
+    board: board, boardItems: boardItems, priorityList: priorityList, mergeOrder: mergeOrder, ranked: ranked, renumber: renumber, splitWaiting: splitWaiting, contactNote: contactNote, projectStep: projectStep, projectSteps: projectSteps, approved: approved, stepSave: stepSave,
     shootSave: shootSave, calendarText: calendarText, deliverableBar: deliverableBar, verdict: verdict, moveProject: moveProject,
     tapToOpen: tapToOpen, viewChoice: viewChoice, viewSwitch: viewSwitch, leadChip: leadChip, leadPicker: leadPicker, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
     projectPhases: projectPhases, stageName: stageName, confirmMove: confirmMove, shoots: shoots };

@@ -79,7 +79,7 @@ window.VDClients = function (kit, wall) {
     var email = (data().emails || {})[job.id];
     var press = function (text, run, kind) { return el('button', { type: 'button', class: kind || '', text: text, onclick: run }); };
     var site = /^https?:\/\//.test(job.website || '') ? job.website : job.website ? 'https://' + job.website : '';
-    var contact = [job.contactName, job.emails, kit.contactAge(job)].filter(Boolean).join(', ');
+    var contact = [job.contactName, job.emails, wall.contactNote(job)].filter(Boolean).join(', ');
     var prospect = client.state === 'prospect';
     return el('div', { class: 'client-head' },
       el('div', { class: 'title' }, wall.mark(job), el('h2', { text: client.name }), wall.badge(job.company),
