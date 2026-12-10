@@ -38,7 +38,10 @@ window.VDClientList = function (data) {
       }
     }
     return client;
-  }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+  }).sort(function (a, b) {
+    var rank = { active: 0, prospect: 1, past: 2 };
+    return rank[a.state] - rank[b.state] || a.name.localeCompare(b.name);
+  });
 };
 
 window.VDClients = function (kit, wall) {

@@ -152,6 +152,10 @@
       if (/\/folder\?/.test(path)) body = { folders: [] };
       else if (/\/list\?/.test(path)) body = { lists: /90060220838/.test(path) ? [{ id: '1', name: 'Northfield Machine - Recruiting' }, { id: '2', name: 'Summit HVAC - Training' }] : [] };
       else if (path === '/user') body = { user: { id: 1 } };
+      else if (path === '/team') body = { teams: [{ id: '2216065', members: [
+        ['1', 'Jon Klein', 'jon@company119.com'], ['7', 'Emily Bowman', 'ebowman@company119.com'], ['8', 'Alex Rivera', 'alex@example.com'],
+        ['9', 'Sam Moore', 'sam@example.com'], ['10', 'Jordan Lee', 'jordan@example.com']
+      ].map(function (m) { return { user: { id: Number(m[0]), username: m[1], email: m[2], role: 3 } }; }) }] };
       else if (/assignees/.test(path)) {
         var work = function (id, name, list, listName, space) {
           return { id: id, name: name, status: { status: 'ready' }, space: { id: space }, list: { id: list, name: listName }, folder: { hidden: true } };

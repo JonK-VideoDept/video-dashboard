@@ -711,6 +711,13 @@ window.VDWall = function (kit) {
     return headshot(initials, { class: 'face', role: 'img', title: person.name, 'aria-label': 'Main contact: ' + person.name });
   }
 
+  // Asked for once a visit. Without ClickUp, only the headshots are offered.
+  var everyone = null;
+  function everyoneInClickup() {
+    if (!everyone) everyone = api('clickupPeople').catch(function () { everyone = null; return []; });
+    return everyone;
+  }
+
   // Choosing the lead: a headshot and a name for each person. It reads like any other form box.
   var pickers = 0;
   function leadPicker(lead) {
@@ -720,13 +727,24 @@ window.VDWall = function (kit) {
     if (choices.indexOf(chosen) < 0) choices.push(chosen); // someone without a headshot is not lost
     var name = 'lead-' + (pickers += 1), radios = [];
     var node = el('fieldset', { class: 'leads' }, el('legend', { text: 'Client lead' }), choices.map(function (value) {
-      var radio = el('input', { type: 'radio', name: name, value: value, checked: value === chosen });
+      var radio = el('input', { type: 'radio', name: name, value: value, checked: value === chosen,
+        onchange: function () { if (more) more.value = ''; } });
       radios.push(radio);
       return el('label', {}, radio,
         PEOPLE[value] ? headshot(value, { class: 'face', 'aria-hidden': 'true' }) : null,
         el('span', { text: PEOPLE[value] ? PEOPLE[value].name : value || 'No one' }));
     }));
+    var more = el('select', { class: 'more-leads', 'aria-label': 'Someone else in ClickUp', onchange: function () {
+      var picked = this.value;
+      radios.forEach(function (radio) { radio.checked = !picked && radio.value === chosen; });
+    } }, el('option', { value: '', text: 'Someone else in ClickUp' }));
+    if (api) everyoneInClickup().then(function (people) {
+      people.filter(function (p) { return !PEOPLE[p.initials] && p.name !== chosen; })
+        .forEach(function (p) { more.appendChild(el('option', { value: p.name, text: p.name })); });
+      if (more.children.length > 1) node.appendChild(more);
+    });
     return { node: node, get value() {
+      if (more.value) return more.value;
       var on = radios.filter(function (radio) { return radio.checked; })[0];
       return on ? on.value : '';
     } };

@@ -33,6 +33,8 @@
     CLICKUP_BAD_LINK: 'That ClickUp link could not be saved.',
     CLICKUP_NO_STATUS: 'That ClickUp list does not have this status. Nothing was changed.',
     CLICKUP_NO_COMMENT: 'The status changed, but the comment did not post. Close this and try again.',
+    CLICKUP_NO_PERSON: 'That person was not found in ClickUp. Pick someone else.',
+    CLICKUP_NO_HANDOFF: 'The comment posted, but the task was not fully handed over. Check the assignee and the review tag in ClickUp.',
     NEEDS_COMMENT: 'Write a comment first.',
     BAD_TEMPLATE: 'Your costing template has changed shape. It needs Hourly Rate, PASS THROUGH COSTS and Total w/ Tax rows.',
     NEEDS_CLIENT: 'Type the client name first.',
@@ -98,8 +100,8 @@
   // ---------- Talking to the script ----------
 
   // Photos arrive quietly behind the page. Everything else shows the loading icon if it drags.
-  var QUIET = ['getPhotos', 'saveKickoff', 'bookings', 'findTranscripts', 'clickupComments', 'clickupThread']; // each shows its own waiting line
-  var READS = ['getAll', 'getDraft', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView', 'clickupDeliverables', 'clickupNewTasks', 'clickupDraft', 'clickupTask', 'getKickoff', 'getCosting', 'getWorkload'];
+  var QUIET = ['getPhotos', 'saveKickoff', 'bookings', 'findTranscripts', 'clickupComments', 'clickupThread', 'clickupPeople']; // each shows its own waiting line
+  var READS = ['getAll', 'getDraft', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView', 'clickupDeliverables', 'clickupNewTasks', 'clickupDraft', 'clickupTask', 'clickupPeople', 'getKickoff', 'getCosting', 'getWorkload'];
 
   function api(action, payload) {
     var answer = ask(action, payload);

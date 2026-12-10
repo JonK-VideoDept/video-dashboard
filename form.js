@@ -286,7 +286,7 @@ window.VDForm = function (kit) {
   // Shows what ClickUp would be told about one deliverable. Nothing is sent until Jon presses the button.
   function updateClickup(p, d, after) {
     var body = el('div', { class: 'wide-field cu-form' });
-    var draft, picker, words;
+    var draft, picker, words, over;
     function done(message) {
       return kit.refresh().then(function () { close(); after(); say(message); });
     }
@@ -294,8 +294,10 @@ window.VDForm = function (kit) {
     windowFor('Update ClickUp: ' + d.name, 'Update ClickUp', [body], function () {
       var task = chosen();
       if (!task) return Promise.reject(new Error('Pick the ClickUp task first.'));
-      return api('clickupSend', { deliverableId: d.id, taskId: task.id, from: task.status, phase: draft.phase, comment: words.value })
-        .then(function () { kit.commentsChanged(task.id); return done('ClickUp updated'); });
+      var sent = { deliverableId: d.id, taskId: task.id, from: task.status, phase: draft.phase, comment: words.value };
+      if (over && over.who.value) sent.handoff = { to: over.who.value, link: over.link.value.trim(), was: task.people || [] };
+      return api('clickupSend', sent)
+        .then(function () { kit.commentsChanged(task.id); return done(sent.handoff ? 'ClickUp updated and handed over' : 'ClickUp updated'); });
     });
     var send = document.querySelector('dialog.sheet-window button[type=submit]');
     send.disabled = true;
@@ -316,8 +318,10 @@ window.VDForm = function (kit) {
           return;
         }
         var status = line('');
+        over = draft.handoff ? handover(draft.handoff) : null;
         var show = function () {
           var task = chosen();
+          if (over) over.say(task);
           status.textContent = !task ? 'Status will be "' + draft.to + '".'
             : task.status.toLowerCase() === draft.to.toLowerCase() ? 'Status stays "' + task.status + '".'
             : 'Status changes from "' + task.status + '" to "' + draft.to + '".';
@@ -327,11 +331,35 @@ window.VDForm = function (kit) {
         words = el('textarea', { rows: 5, maxlength: 5000 });
         words.value = draft.comment;
         show();
-        body.replaceChildren.apply(body, pick.nodes.concat([status, el('label', {}, 'Comment, posted under your name', words), skip]));
+        body.replaceChildren.apply(body, pick.nodes.concat([status, el('label', {}, 'Comment, posted under your name', words)],
+          over ? over.nodes : [], [skip]));
         send.disabled = false;
       }).catch(function (error) {
         body.replaceChildren(line(error.message, 'problem'), el('button', { type: 'button', text: 'Try again', onclick: look }));
       });
+    }
+    // Company 119 internal review: tag the client lead with the link, give them the task, add the review tag.
+    function handover(offer) {
+      var who = el('select', {}, [el('option', { value: '', text: 'No one, leave it as it is' })].concat(offer.people.map(function (x) {
+        return el('option', { value: x.id, text: x.name });
+      })));
+      who.value = offer.to;
+      var link = el('input', { inputmode: 'url', maxlength: 1000, placeholder: 'https://' });
+      link.value = offer.link;
+      var linkLabel = el('label', {}, 'Link for them to review', link);
+      var will = line(''), task = null;
+      function describe() {
+        var name = who.value ? who.options[who.selectedIndex].text : '';
+        linkLabel.hidden = !name;
+        if (!name) return void (will.textContent = offer.to ? 'The task stays with whoever has it.' : 'No client lead set. Pick who should review it.');
+        var off = ((task && task.people) || []).filter(function (x) { return x !== name; });
+        will.textContent = 'The comment tags ' + name + (link.value.trim() ? ' with the link' : '') + '. The task moves to them' +
+          (off.length ? ' (off ' + off.join(', ') + ')' : '') + ' and gets the "' + offer.tag + '" tag.';
+      }
+      who.onchange = describe;
+      link.oninput = describe;
+      return { who: who, link: link, nodes: [el('label', {}, 'Hand it to', who), linkLabel, will],
+        say: function (next) { task = next; describe(); } };
     }
     look();
   }

@@ -51,6 +51,7 @@ nav a.button:hover { background: var(--paper); color: var(--ink); }
 .fields .leads label, .sheet-form .leads label, .leads label { position: relative; display: flex; flex-direction: row; align-items: center; gap: 8px; padding: 5px 12px 5px 5px; border: 2px solid transparent; border-radius: 999px; background: var(--white); color: var(--ink); font-size: 13px; font-weight: 500; cursor: pointer; }
 .leads input, .sheet-form .leads label input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
 .leads label:has(input:checked) { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red); }
+.leads select.more-leads { width: auto; max-width: 100%; border-radius: 999px; font-size: 13px; }
 .leads label:has(input:focus-visible) { outline: 3px solid var(--red); outline-offset: 2px; }
 .leads label > span:only-of-type { padding-left: 7px; line-height: 32px; }
 .leads label .face + span { padding-left: 0; line-height: normal; }
