@@ -786,7 +786,7 @@ select, input, textarea { border-radius: 3px; }
 .dcard { overflow: hidden; }
 .dcard.shoot { box-shadow: inset 6px 0 0 var(--ink), var(--drop); }
 
-.card.pri { margin-bottom: 12px; }
+.card.pri { margin-bottom: 12px; background: var(--lifted); }
 .card.pri .dcard { background: transparent; box-shadow: none; border-radius: 0; }
 .card.pri .dcard.shoot { box-shadow: inset 6px 0 0 var(--ink); }
 .card.pri .rank { background: linear-gradient(180deg, #E8E9EA, #D2D4D6); }
