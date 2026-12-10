@@ -242,7 +242,13 @@ svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
 button.chip { text-decoration: underline; }
 .chip.warm { background: var(--gold); }
 .chip.hot { background: var(--red); color: var(--white); }
-/* The main contact's headshot. */
+/* The account lead: headshot, name and role in a pill. */
+.lead-pill { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 3px 14px 3px 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--ink); line-height: 1.25; }
+.lead-pill .face { flex: none; }
+.lead-pill .who { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.lead-pill b { font-size: 12px; font-weight: 600; }
+.lead-pill small { font-size: 10px; font-weight: 500; color: var(--slate); }
+/* A headshot in a circle. */
 .face { position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--ink); color: var(--white); font-size: 11px; font-weight: 600; overflow: hidden; }
 .face i { position: absolute; inset: 0; border-radius: 50%; background-repeat: no-repeat; }
 

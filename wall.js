@@ -705,11 +705,17 @@ window.VDWall = function (kit) {
     return el('span', attrs, initials, picture);
   }
 
+  // The account lead: their picture, or initials, with their name and role beside it.
   function leadChip(lead) {
-    if (!lead) return null;
-    var initials = String(lead).trim().toUpperCase(), person = PEOPLE[initials];
-    if (!person) return chip('client', lead);
-    return headshot(initials, { class: 'face', role: 'img', title: person.name, 'aria-label': 'Main contact: ' + person.name });
+    var typed = String(lead || '').trim();
+    if (!typed) return null;
+    var initials = typed.toUpperCase(), person = PEOPLE[initials], name = person ? person.name : typed;
+    var words = typed.split(/\s+/);
+    var short = (words.length > 1 ? words[0].charAt(0) + words[words.length - 1].charAt(0) : typed.slice(0, 2)).toUpperCase();
+    var face = { class: 'face', 'aria-hidden': 'true' };
+    return el('span', { class: 'lead-pill' },
+      person ? headshot(initials, face) : el('span', face, short),
+      el('span', { class: 'who' }, el('b', { text: name }), el('small', { text: 'Account Lead' })));
   }
 
   // Asked for once a visit. Without ClickUp, only the headshots are offered.
