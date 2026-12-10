@@ -9,7 +9,7 @@
 <title>Book a meeting | Video Dept.</title>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="book.css?v=2">
+<link rel="stylesheet" href="book.css?v=3">
 </head>
 <body>
 <main>
@@ -25,11 +25,22 @@
   <p id="notice" role="status" aria-live="polite" hidden></p>
 
   <section id="when" class="sheet" hidden>
-    <h2>Pick a day</h2>
-    <div id="days"></div>
-    <h2>Pick a time</h2>
-    <div id="times"></div>
-    <p id="zone"></p>
+    <div class="cal">
+      <div class="cal-head">
+        <h2 id="month" aria-live="polite"></h2>
+        <span>
+          <button type="button" id="prev" aria-label="Earlier month">&#8249;</button>
+          <button type="button" id="next" aria-label="Later month">&#8250;</button>
+        </span>
+      </div>
+      <div class="weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+      <div id="days"></div>
+      <p id="zone"></p>
+    </div>
+    <div class="slots">
+      <h2 id="picked"></h2>
+      <div id="times"></div>
+    </div>
   </section>
 
   <form id="details" class="sheet" hidden>
@@ -47,6 +58,7 @@
 </main>
 <script src="config.js?v=5"></script>
 <script src="mock.js?v=19"></script>
-<script src="book.js?v=2"></script>
+<script src="month.js?v=1"></script>
+<script src="book.js?v=3"></script>
 </body>
 </html>

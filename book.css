@@ -22,10 +22,27 @@ button { font: inherit; cursor: pointer; border: 2px solid var(--ink); backgroun
 #about:empty { display: none; }
 #notice { margin: 16px 0 0; padding: 12px 14px; background: var(--gold); color: var(--ink); font-weight: 500; }
 .sheet { margin-top: 16px; padding: 18px; background: var(--paper); color: var(--ink); }
-#days, #times { display: grid; grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); gap: 8px; margin-bottom: 18px; }
-#days button, #times button { padding: 10px 6px; font-weight: 600; font-size: 13px; }
-#days button[aria-pressed="true"], #times button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
-#zone { margin: 0; color: var(--slate); font-size: 12px; }
+#when { display: grid; grid-template-columns: minmax(0, 1fr) 170px; padding: 0; }
+.cal { padding: 18px; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.cal-head h2 { margin: 0; color: var(--ink); font-size: 18px; letter-spacing: 1px; }
+.cal-head span { display: flex; gap: 6px; }
+.cal-head button { width: 36px; height: 36px; padding: 0; font-size: 22px; line-height: 1; }
+.cal-head button:disabled { opacity: .3; cursor: default; }
+.weekdays, #days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.weekdays { margin-bottom: 4px; color: var(--slate); font-size: 11px; font-weight: 600; text-transform: uppercase; }
+#days > * { display: flex; align-items: center; justify-content: center; height: 46px; padding: 0; font-size: 14px; }
+#days .shut { border: 1px solid #D3D6D8; color: #8B959B; }
+#days button { font-weight: 700; }
+#days button:hover, #times button:hover { background: var(--gold); }
+#days button[aria-pressed="true"], #times button[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: var(--white); }
+#days .today { box-shadow: inset 0 0 0 3px var(--gold); }
+#zone { margin: 12px 0 0; color: var(--slate); font-size: 12px; }
+.slots { display: flex; flex-direction: column; padding: 18px 14px; background: var(--white); }
+.slots h2 { margin-bottom: 12px; line-height: 1.4; letter-spacing: 0; text-transform: none; font-size: 15px; }
+/* A day with many open times scrolls beside the calendar instead of stretching the page. */
+#times { display: grid; align-content: start; gap: 8px; flex: 1 1 0; min-height: 260px; overflow-y: auto; padding: 3px; margin: -3px; }
+#times button { padding: 10px 6px; font-weight: 600; font-size: 13px; }
 
 label { display: block; margin-bottom: 12px; color: var(--slate); font-size: 12px; font-weight: 500; }
 input, textarea { display: block; width: 100%; margin-top: 4px; padding: 10px; border: 2px solid var(--ink); background: var(--white); color: var(--ink); font: 16px/1.4 Poppins, system-ui, sans-serif; }
@@ -35,4 +52,9 @@ input, textarea { display: block; width: 100%; margin-top: 4px; padding: 10px; b
 #done .big { margin: 0 0 8px; font-size: 22px; font-weight: 800; line-height: 1.25; }
 #done a { margin-top: 14px; }
 
-@media (max-width: 480px) { #kinds { grid-template-columns: 1fr; } }
+@media (max-width: 520px) {
+  #kinds { grid-template-columns: 1fr; }
+  #when { grid-template-columns: minmax(0, 1fr); }
+  .cal { padding: 14px 10px; }
+  #times { grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); flex: none; min-height: 0; overflow: visible; }
+}

@@ -11,7 +11,8 @@
     UNAVAILABLE: 'Online booking is not available right now. Email jon@videodept.com.'
   };
   var $ = function (id) { return document.getElementById(id); };
-  var form = $('details'), kind = '', times = [], day = '', time = '', asked = 0;
+  var form = $('details'), kind = '', times = [], day = '', time = '', month = '', asked = 0;
+  var calendar = window.VDMonth;
   var query = new URLSearchParams(location.search);
   // A shoot link from Jon: book.html?shoot=... It sets the length, and books once.
   var shoot = query.get('shoot');
@@ -46,16 +47,51 @@
     return button;
   }
 
+  // An open day is a button. Any other day is just its number.
+  function square(cell) {
+    if (!cell) return document.createElement('span');
+    var box;
+    if (cell.open) {
+      box = choice(String(cell.day), cell.key === day, function () {
+        day = cell.key;
+        time = '';
+        draw();
+        $('days').querySelector('[aria-pressed="true"]').focus();
+      });
+      box.setAttribute('aria-label', calendar.say(cell.key, { weekday: 'long', month: 'long', day: 'numeric' }));
+    } else {
+      box = document.createElement('span');
+      box.textContent = cell.day;
+      box.className = 'shut';
+    }
+    if (cell.today) box.classList.add('today');
+    return box;
+  }
+
+  function turn(step) {
+    var open = times.map(calendar.key), all = calendar.months(open);
+    month = all[all.indexOf(month) + step] || month;
+    // Jump to the first open day of the month now showing, if it has one.
+    var first = open.filter(function (k) { return k.indexOf(month) === 0; })[0];
+    if (first) { day = first; time = ''; }
+    draw();
+  }
+
   function draw() {
-    var days = times.map(dayOf).filter(function (d, i, all) { return all.indexOf(d) === i; });
-    if (days.indexOf(day) < 0) day = days[0] || '';
-    $('days').replaceChildren.apply($('days'), days.map(function (d) {
-      return choice(d, d === day, function () { day = d; time = ''; draw(); });
-    }));
-    $('times').replaceChildren.apply($('times'), times.filter(function (t) { return dayOf(t) === day; }).map(function (t) {
+    var open = times.map(calendar.key), all = calendar.months(open);
+    if (open.indexOf(day) < 0) { day = open[0] || ''; month = day.slice(0, 7); }
+    if (all.indexOf(month) < 0) month = day.slice(0, 7);
+    if (day) {
+      $('month').textContent = calendar.say(month, { month: 'long', year: 'numeric' });
+      $('days').replaceChildren.apply($('days'), calendar.cells(month, open, calendar.key(new Date())).map(square));
+      $('picked').textContent = calendar.say(day, { weekday: 'long', month: 'short', day: 'numeric' });
+    }
+    $('prev').disabled = all.indexOf(month) <= 0;
+    $('next').disabled = all.indexOf(month) >= all.length - 1;
+    $('times').replaceChildren.apply($('times'), times.filter(function (t) { return calendar.key(t) === day; }).map(function (t) {
       return choice(clock(t), t === time, function () { time = t; notice(''); draw(); form.elements.name.focus(); });
     }));
-    $('zone').textContent = times.length ? 'Times are shown in ' + zoneName(times[0]) + '.' : '';
+    $('zone').textContent = times.length ? 'Outlined days are open. Times are shown in ' + zoneName(times[0]) + '.' : '';
     $('when').hidden = !times.length;
     form.hidden = !time;
     $('go').textContent = time ? 'Book ' + dayOf(time) + ' at ' + clock(time) : '';
@@ -125,6 +161,8 @@
       .then(function () { go.disabled = false; });
   });
 
+  $('prev').addEventListener('click', function () { turn(-1); });
+  $('next').addEventListener('click', function () { turn(1); });
   Array.prototype.forEach.call(document.querySelectorAll('#kinds button'), function (button) {
     button.addEventListener('click', function () { pickKind(button.dataset.type); });
   });
