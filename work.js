@@ -29,6 +29,20 @@ window.VDWork = function (kit) {
     return out;
   }
 
+  // Monday to Friday, always. The plan starts tomorrow, so the days before it are filled in.
+  function fillWeek(start, days, today) {
+    var out = [];
+    for (var i = 0; i < 5; i++) {
+      var at = new Date(start + 'T12:00:00Z');
+      at.setUTCDate(at.getUTCDate() + i);
+      var date = at.toISOString().slice(0, 10);
+      var planned = days.filter(function (d) { return d.date === date; })[0];
+      if (planned) out.push(planned);
+      else if (date <= today) out.push({ date: date, gone: date === today ? 'Today' : 'Past' });
+    }
+    return out;
+  }
+
   // The same project keeps its color down the whole screen.
   function tone(projectId) {
     var i = plan.projects.map(function (p) { return p.projectId; }).indexOf(projectId);
@@ -42,6 +56,10 @@ window.VDWork = function (kit) {
   }
 
   function dayColumn(d) {
+    if (d.gone) {
+      return el('div', { class: 'wk-day gone' }, el('h3', { text: weekday(d.date) + ' ' + kit.shortDate(d.date) }),
+        block('closed', plan.rules.day, d.gone, d.gone === 'Today' ? 'planning starts tomorrow' : ''));
+    }
     var blocks = [];
     if (d.off) blocks.push(block('closed', 4, 'Off', 'holiday or out'));
     d.shoots.forEach(function (s) { blocks.push(block('shoot', s.hours, 'Shoot: ' + s.client, hours(s.hours))); });
@@ -51,8 +69,6 @@ window.VDWork = function (kit) {
     });
     if (!d.off && d.free) blocks.push(block('open', d.free, hours(d.free) + ' free', ''));
     var column = el('div', { class: 'wk-day' }, el('h3', { text: weekday(d.date) + ' ' + kit.shortDate(d.date) }), blocks);
-    // Each day keeps its place in the week, even when the week has already begun.
-    column.style.setProperty('--col', new Date(d.date + 'T12:00:00Z').getUTCDay());
     return column;
   }
 
@@ -72,7 +88,7 @@ window.VDWork = function (kit) {
         el('h2', { text: 'Week of ' + kit.shortDate(shown.start) }), step('›', 'Week after', 1),
         el('p', { text: hours(planned) + ' planned, ' + hours(sum(function (d) { return d.free; })) + ' free this week.' +
           (open ? ' Next open half day: ' + when(open.date) + '.' : '') })),
-      el('div', { class: 'wk-grid' }, shown.days.map(dayColumn)),
+      el('div', { class: 'wk-grid' }, fillWeek(shown.start, shown.days, plan.today).map(dayColumn)),
       el('p', { class: 'wk-key' }, el('span', { class: 'k plan', text: 'Planned work, dashboard only' }),
         el('span', { class: 'k busy', text: 'Your real calendar' }), el('span', { class: 'k shoot', text: 'Shoot' })));
   }
@@ -133,5 +149,5 @@ window.VDWork = function (kit) {
     load(box);
   }
 
-  return { show: show };
+  return { show: show, fillWeek: fillWeek };
 };
