@@ -192,6 +192,32 @@ window.VDForm = function (kit) {
     look();
   }
 
+  // A list of ClickUp tasks, with everything about the chosen one so Jon can be sure of it.
+  function taskPicker(p, found, onchange) {
+    var picker = el('select', {}, el('option', { value: '', text: 'Pick the ClickUp task' }),
+      found.tasks.map(function (t) { return el('option', { value: t.id, text: t.name + (t.parent ? ' (under ' + t.parent + ')' : '') }); }));
+    var facts = el('div', { class: 'cu-facts' });
+    function show() {
+      var task = found.tasks.filter(function (t) { return t.id === picker.value; })[0];
+      if (!task) { facts.replaceChildren(); return; }
+      var row = function (name, value) { return value ? [el('dt', { text: name }), el('dd', { text: value })] : null; };
+      facts.replaceChildren(
+        el('dl', {},
+          row('ClickUp location', [task.folder, task.list].filter(Boolean).join(' / ')),
+          row('Under task', task.parent),
+          row('Status', task.status),
+          row('Due', task.due ? new Date(task.due).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric' }) : 'No due date'),
+          row('Assigned to', (task.people || []).join(', ') || 'Nobody')),
+        el('a', { href: 'https://app.clickup.com/t/' + encodeURIComponent(task.id), target: '_blank', rel: 'noopener noreferrer',
+          text: 'Open this task in ClickUp' }));
+    }
+    picker.value = found.taskId;
+    picker.onchange = function () { show(); if (onchange) onchange(); };
+    show();
+    var who = el('p', { class: 'cu-who' }, 'Client: ', el('strong', { text: p.client || kit.nameOf(p) }), p.title && p.title !== p.client ? ' | ' + p.title : null);
+    return { picker: picker, nodes: [who, el('label', {}, 'ClickUp task', picker), facts] };
+  }
+
   // Shows what ClickUp would be told about one deliverable. Nothing is sent until Jon presses the button.
   function updateClickup(p, d, after) {
     var body = el('div', { class: 'wide-field cu-form' });
@@ -231,13 +257,12 @@ window.VDForm = function (kit) {
             : task.status.toLowerCase() === draft.to.toLowerCase() ? 'Status stays "' + task.status + '".'
             : 'Status changes from "' + task.status + '" to "' + draft.to + '".';
         };
-        picker = el('select', { onchange: show }, el('option', { value: '', text: 'Pick the ClickUp task' }),
-          draft.tasks.map(function (t) { return el('option', { value: t.id, text: t.name }); }));
-        picker.value = draft.taskId;
+        var pick = taskPicker(p, draft, show);
+        picker = pick.picker;
         words = el('textarea', { rows: 5, maxlength: 5000 });
         words.value = draft.comment;
         show();
-        body.replaceChildren(el('label', {}, 'ClickUp task', picker), status, el('label', {}, 'Comment, posted under your name', words), skip);
+        body.replaceChildren.apply(body, pick.nodes.concat([status, el('label', {}, 'Comment, posted under your name', words), skip]));
         send.disabled = false;
       }).catch(function (error) {
         body.replaceChildren(line(error.message, 'problem'), el('button', { type: 'button', text: 'Try again', onclick: look }));
@@ -268,14 +293,16 @@ window.VDForm = function (kit) {
             el('a', { class: 'button', href: '#p/' + p.id, text: 'Open the project', onclick: close }));
           return;
         }
-        picker = el('select', {}, el('option', { value: '', text: 'Pick the ClickUp task' }),
-          found.tasks.map(function (t) { return el('option', { value: t.id, text: t.name + ' (' + t.status + ')' }); }));
-        picker.value = found.taskId;
-        body.replaceChildren(
+        var pick = taskPicker(p, found);
+        picker = pick.picker;
+        body.replaceChildren.apply(body, [
           line(!found.tasks.length ? 'I found no open tasks in this ClickUp project.'
-            : found.taskId ? 'I think it is this one. If not, pick another.' : 'I could not tell which task this is. Pick it below.'),
-          el('label', {}, 'ClickUp task', picker),
-          line('This only links them. Nothing changes in ClickUp.'));
+            : found.taskId ? 'I think it is this one. If not, pick another.' : 'I could not tell which task this is. Pick it below.')
+        ].concat(pick.nodes, [
+          line('Only tasks from the ClickUp project linked to this client are listed.'),
+          el('a', { href: '#p/' + p.id, text: 'Wrong ClickUp project? Change it', onclick: close }),
+          line('Connecting only links them. Nothing changes in ClickUp.')
+        ]));
         yes.disabled = !found.tasks.length;
       }).catch(function (error) {
         body.replaceChildren(line(error.message, 'problem'), el('button', { type: 'button', text: 'Try again', onclick: look }));

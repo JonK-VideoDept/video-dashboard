@@ -835,3 +835,11 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 /* The "Not connected" badge is also the button that connects it. */
 .what button.cu-mark { background: none; box-shadow: none; text-transform: none; letter-spacing: 0; min-height: 0; margin: 0; font-family: inherit; cursor: pointer; }
 .what button.cu-mark.off:hover { color: #fff; background: #0C4C87; border-color: #0C4C87; border-style: solid; }
+/* What the chosen ClickUp task is, to confirm before connecting. */
+.cu-form .cu-who { font-size: 15px; }
+.cu-facts { width: 100%; }
+.cu-facts:empty { display: none; }
+.cu-facts dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0 0 8px; padding: 10px 12px; background: #fff; border-left: 3px solid #0C4C87; font-size: 13px; }
+.cu-facts dt { color: #666E72; }
+.cu-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.cu-facts a, .cu-form > a:not(.button) { font-size: 13px; color: #0C4C87; }
