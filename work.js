@@ -4,9 +4,9 @@ window.VDWork = function (kit) {
   var el = kit.el, api = kit.api, say = kit.say;
   var plan = null, week = 0, asked = 0;
   var TONES = ['gold', 'blue', 'green', 'slate', 'plum', 'teal'];
-  var NAMES = ['day', 'wide', 'tall', 'square', 'photo', 'library', 'revision', 'review'];
-  var RULES = { day: 'Your work day', wide: 'Widescreen video', tall: 'Vertical video', square: 'Square video',
-    photo: 'Photo set', library: 'Clip library', revision: 'Revision round', review: 'Client review, work days' };
+  var NAMES = ['day', 'sec15', 'sec30', 'min1', 'overview', 'library', 'photo', 'revision', 'review'];
+  var RULES = { day: 'Your work day', sec15: '15 second video', sec30: '30 second video', min1: '1 minute video',
+    overview: 'Overview video', photo: 'Photo set', library: 'Clip library', revision: 'Revision round', review: 'Client review, work days' };
   var NOTES = { shoot: 'Book the shoot', items: 'Add deliverables', later: 'More than 12 weeks out', review: 'Out for review' };
   var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
