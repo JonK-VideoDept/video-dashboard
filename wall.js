@@ -369,8 +369,15 @@ window.VDWall = function (kit) {
         draw();
         if (after) after(project, result);
         else if (onMoved) onMoved(project);
+        // A delivered card leaves the list and takes its button with it, so ask right away.
+        if (changes && changes.stage === 'Delivered') {
+          var now = result.deliverables.filter(function (x) { return x.id === d.id; })[0];
+          if (now && now.clickupDue) tellClickup(now);
+        }
       }).catch(failed);
     }
+
+    function tellClickup(d) { kit.updateClickup(live(), d, draw); }
 
     // For what changes the project itself, everything is read again.
     function whole(action, payload, message) {
@@ -520,7 +527,9 @@ window.VDWall = function (kit) {
         waiting ? el('p', { class: 'shoot-wait', text: 'Waiting on the shoot' }) : null,
         deliverableBar(live(), d, function (stage) { tap(d, stage); }, which),
         which === 'Shoot Booked' ? shootBox(d) : which === 'Script Writing' ? scriptBox(d) : null,
-        verdict(d, stageOf(live(), d), function () { move(d, approved(stageOf(live(), d), d)); }, function (on) { revise(d, on); })
+        verdict(d, stageOf(live(), d), function () { move(d, approved(stageOf(live(), d), d)); }, function (on) { revise(d, on); }),
+        d.clickupDue ? el('div', { class: 'cu-due' },
+          el('button', { type: 'button', text: 'Update ClickUp', onclick: function () { tellClickup(d); } })) : null
       ];
     }
 

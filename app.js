@@ -31,6 +31,9 @@
     CLICKUP_ERROR: 'ClickUp did not answer. Nothing was changed.',
     CLICKUP_CHANGED: 'Something changed since you looked, so nothing was sent. Check the new status below.',
     CLICKUP_BAD_LINK: 'That ClickUp link could not be saved.',
+    CLICKUP_NO_STATUS: 'That ClickUp list does not have this status. Nothing was changed.',
+    CLICKUP_NO_COMMENT: 'The status changed, but the comment did not post. Close this and try again.',
+    NEEDS_COMMENT: 'Write a comment first.',
     BAD_TEMPLATE: 'Your costing template has changed shape. It needs Hourly Rate, PASS THROUGH COSTS and Total w/ Tax rows.',
     NEEDS_CLIENT: 'Type the client name first.',
     NOTHING_TICKED: 'Tick at least one line first.',
@@ -96,7 +99,7 @@
 
   // Photos arrive quietly behind the page. Everything else shows the loading icon if it drags.
   var QUIET = ['getPhotos', 'saveKickoff', 'bookings', 'findTranscripts']; // each shows its own waiting line
-  var READS = ['getAll', 'getDraft', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView', 'clickupDeliverables', 'clickupNewTasks', 'getKickoff', 'getCosting', 'getWorkload'];
+  var READS = ['getAll', 'getDraft', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView', 'clickupDeliverables', 'clickupNewTasks', 'clickupDraft', 'getKickoff', 'getCosting', 'getWorkload'];
 
   function api(action, payload) {
     var answer = ask(action, payload);
@@ -939,6 +942,7 @@
     redraw: function () { render(); },
     addDeliverable: function (p, after) { sheets.addDeliverable(p, after); },
     fromClickup: function (p, after) { sheets.fromClickup(p, after); },
+    updateClickup: function (p, d, after) { sheets.updateClickup(p, d, after); },
     findPhoto: function (p, after, siteInput) { sheets.findPhoto(p, after, siteInput); },
     show: function (id) {
       filter.company = '';

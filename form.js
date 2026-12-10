@@ -192,12 +192,66 @@ window.VDForm = function (kit) {
     look();
   }
 
+  // Shows what ClickUp would be told about one deliverable. Nothing is sent until Jon presses the button.
+  function updateClickup(p, d, after) {
+    var body = el('div', { class: 'wide-field cu-form' });
+    var draft, picker, words;
+    function done(message) {
+      return kit.refresh().then(function () { close(); after(); say(message); });
+    }
+    function chosen() { return draft.tasks.filter(function (t) { return t.id === picker.value; })[0]; }
+    windowFor('Update ClickUp: ' + d.name, 'Update ClickUp', [body], function () {
+      var task = chosen();
+      if (!task) return Promise.reject(new Error('Pick the ClickUp task first.'));
+      return api('clickupSend', { deliverableId: d.id, taskId: task.id, from: task.status, phase: draft.phase, comment: words.value })
+        .then(function () { return done('ClickUp updated'); });
+    });
+    var send = document.querySelector('dialog.sheet-window button[type=submit]');
+    send.disabled = true;
+
+    function line(text, kind) { return el('p', { class: kind || 'note', role: 'status', text: text }); }
+    var skip = el('button', { type: 'button', class: 'quiet', text: 'No update needed', onclick: function () {
+      api('clickupSkip', { deliverableId: d.id }).then(function () { return done('Skipped'); })
+        .catch(function (error) { say(error.message, true); });
+    } });
+
+    function look() {
+      body.replaceChildren(line('Checking ClickUp'));
+      api('clickupDraft', { deliverableId: d.id }).then(function (found) {
+        draft = found;
+        if (!draft.linked) {
+          body.replaceChildren(line(kit.nameOf(p) + ' is not linked to ClickUp yet. Link it in the ClickUp box on its project page.'),
+            el('a', { class: 'button', href: '#p/' + p.id, text: 'Open the project', onclick: close }), skip);
+          return;
+        }
+        var status = line('');
+        var show = function () {
+          var task = chosen();
+          status.textContent = !task ? 'Status will be "' + draft.to + '".'
+            : task.status.toLowerCase() === draft.to.toLowerCase() ? 'Status stays "' + task.status + '".'
+            : 'Status changes from "' + task.status + '" to "' + draft.to + '".';
+        };
+        picker = el('select', { onchange: show }, el('option', { value: '', text: 'Pick the ClickUp task' }),
+          draft.tasks.map(function (t) { return el('option', { value: t.id, text: t.name }); }));
+        picker.value = draft.taskId;
+        words = el('textarea', { rows: 5, maxlength: 5000 });
+        words.value = draft.comment;
+        show();
+        body.replaceChildren(el('label', {}, 'ClickUp task', picker), status, el('label', {}, 'Comment, posted under your name', words), skip);
+        send.disabled = false;
+      }).catch(function (error) {
+        body.replaceChildren(line(error.message, 'problem'), el('button', { type: 'button', text: 'Try again', onclick: look }));
+      });
+    }
+    look();
+  }
+
   // Reads the project's ClickUp tasks and adds the ones Jon leaves ticked. ClickUp is not changed.
   function fromClickup(p, after) {
     var body = el('div', { class: 'wide-field from-clickup' });
     var ticks = [];
     windowFor('From ClickUp: ' + kit.nameOf(p), 'Add to checklist', [body], function () {
-      var items = ticks.filter(function (t) { return t.box.checked; }).map(function (t) { return t.item; });
+      var items = ticks.filter(function (t) { return t.box.checked; }).map(function (t) { return Object.assign({ taskId: t.taskId }, t.item); });
       if (!items.length) return Promise.reject(new Error('Tick at least one.'));
       var tasks = ticks.filter(function (t) { return t.box.checked; }).map(function (t) { return t.taskId; });
       return api('addDeliverables', { projectId: p.id, items: items, clickupTasks: tasks }).then(function () { return kit.refresh(); })
@@ -473,5 +527,5 @@ window.VDForm = function (kit) {
     });
   }
 
-  return { chooseNew: chooseNew, newProject: newProject, addDeliverable: addDeliverable, fromClickup: fromClickup, newFromClickup: newFromClickup, findPhoto: findPhoto, close: close };
+  return { chooseNew: chooseNew, newProject: newProject, addDeliverable: addDeliverable, fromClickup: fromClickup, updateClickup: updateClickup, newFromClickup: newFromClickup, findPhoto: findPhoto, close: close };
 };
