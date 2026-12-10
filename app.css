@@ -921,3 +921,13 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
   .clients.picked .client { display: block; }
   .clients.picked .client > .back { display: inline-block; margin-bottom: 12px; }
 }
+
+/* Priority: what is with someone else at Company 119 sits apart and a little faded. */
+.priority-theirs[hidden] { display: none; }
+.priority-theirs { margin-top: 28px; }
+.priority-theirs h2 { margin: 0 0 12px; font-size: 18px; color: #FBC04D; }
+.priority-theirs .card.pri { opacity: .85; }
+/* Red marks the top priority, and nothing here is that. */
+.priority-theirs .card.pri:first-child .rank { background: linear-gradient(180deg, #E8E9EA, #D2D4D6); color: var(--ink); }
+.priority-theirs .card.pri:first-child .number:hover { color: var(--red); }
+.priority-theirs .card.pri:focus-within { position: relative; z-index: 5; }

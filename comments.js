@@ -71,6 +71,7 @@ window.VDComments = function (kit) {
         known[id] = { data: result[id], at: Date.now() };
         paintAll(id);
       });
+      if (kit.waitingChanged) kit.waitingChanged();
     }).catch(function () {
       // Try again the next time the page is drawn.
       ids.forEach(function (id) { if (known[id]) known[id].at = 0; });

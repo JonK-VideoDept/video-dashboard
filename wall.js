@@ -841,6 +841,15 @@ window.VDWall = function (kit) {
     });
   }
 
+  // Cards whose ClickUp task is with someone else go in the second list. cards come in priority order,
+  // so one that comes back lands where it was.
+  function splitWaiting(mine, theirs, cards) {
+    var home = function (card) { return card.querySelector('.cu-waiting') ? theirs : mine; };
+    if (!cards.some(function (card) { return card.parentNode !== home(card); })) return false;
+    cards.forEach(function (card) { home(card).appendChild(card); });
+    return true;
+  }
+
   function outside(url, text, kind, name) {
     if (!/^https?:\/\//i.test(url || '')) return null;
     return el('a', { class: kind || 'open-link', href: url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': text + ' for ' + name, text: text });
@@ -958,7 +967,7 @@ window.VDWall = function (kit) {
   }
 
   return { card: card, hero: hero, mark: mark, badge: badge, icon: icon, label: label, deliverables: deliverables, clickupState: clickupState,
-    board: board, boardItems: boardItems, priorityList: priorityList, mergeOrder: mergeOrder, ranked: ranked, renumber: renumber, projectStep: projectStep, projectSteps: projectSteps, approved: approved, stepSave: stepSave,
+    board: board, boardItems: boardItems, priorityList: priorityList, mergeOrder: mergeOrder, ranked: ranked, renumber: renumber, splitWaiting: splitWaiting, projectStep: projectStep, projectSteps: projectSteps, approved: approved, stepSave: stepSave,
     shootSave: shootSave, calendarText: calendarText, deliverableBar: deliverableBar, verdict: verdict, moveProject: moveProject,
     tapToOpen: tapToOpen, viewChoice: viewChoice, viewSwitch: viewSwitch, leadChip: leadChip, leadPicker: leadPicker, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
     projectPhases: projectPhases, stageName: stageName, confirmMove: confirmMove, shoots: shoots };

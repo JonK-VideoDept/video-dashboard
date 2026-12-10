@@ -459,7 +459,7 @@
     var full = wall.priorityList(data.projects, data.priority).map(function (x) { return x.key; });
     var keys = wall.mergeOrder(full, shownKeys);
     data.priority = wall.mergeOrder(data.priority, keys);
-    wall.renumber(document.querySelector('.group.priority'));
+    wall.renumber(document.querySelector('.priority-lists'));
     applied = ++sent;
     ordering = ordering.then(function () { return api('prioritize', { keys: keys }); })
       .then(function () { say('Priority saved'); return fetchAll(ask); })
@@ -475,7 +475,29 @@
       seen[x.p.id] = true;
       return wall.ranked(x, i + 1, first);
     });
-    return cards.length ? el('div', { class: compact ? 'group priority compact' : 'group priority' }, cards) : null;
+    if (!cards.length) return null;
+    var kind = compact ? 'group priority compact' : 'group priority';
+    var mine = el('div', { class: kind + ' mine' }, cards);
+    var theirs = el('div', { class: kind + ' theirs' });
+    var box = el('div', { class: 'priority-lists' }, mine,
+      el('section', { class: 'priority-theirs' }, el('h2', { text: 'Waiting on Company 119' }), theirs));
+    placeWaiting(box);
+    return box;
+  }
+
+  // ClickUp answers after the page is drawn, so cards move when it does.
+  function placeWaiting(box) {
+    box = box || document.querySelector('.priority-lists');
+    if (!box) return;
+    // Not while a card is being dragged.
+    if (box.querySelector('.sorting')) { setTimeout(placeWaiting, 500); return; }
+    var cards = wall.priorityList(data.projects, data.priority).map(function (x) {
+      return box.querySelector('[id="card-' + x.key + '"]');
+    }).filter(Boolean);
+    var theirs = box.querySelector('.group.theirs');
+    wall.splitWaiting(box.querySelector('.group.mine'), theirs, cards);
+    box.querySelector('.priority-theirs').hidden = !theirs.querySelector('.card');
+    wall.renumber(box);
   }
 
   // Every open deliverable in one ranked list, as cards or slim rows.
@@ -927,7 +949,7 @@
     }
   };
   var wall = window.VDWall(kit);
-  var talk = window.VDComments({ el: el, api: api, icon: wall.icon, mock: mock });
+  var talk = window.VDComments({ el: el, api: api, icon: wall.icon, mock: mock, waitingChanged: function () { placeWaiting(); } });
   var view = wall.viewChoice(sessionStorage);
   kit.icon = wall.icon;
   kit.sortable = window.VDSort(saveOrder);
