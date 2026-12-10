@@ -799,3 +799,18 @@ select, input, textarea { border-radius: 3px; }
 .brand { display: block; width: 220px; text-decoration: none; color: var(--paper); }
 .brand-mark { display: block; overflow: hidden; aspect-ratio: 220 / 29; }
 .brand-sub { display: block; margin-top: 5px; padding-left: .95em; text-align: center; font-size: 11px; line-height: 1.2; font-weight: 600; letter-spacing: .95em; text-transform: uppercase; }
+
+/* ---------- Menu icons: drawn as masks, so they take the color of the words ---------- */
+nav a { display: inline-flex; align-items: center; gap: 7px; }
+nav a::before { content: ""; width: 16px; height: 16px; flex: none; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+nav a[data-view="home"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5'/%3E%3C/svg%3E"); }
+nav a[data-view="priority"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h2M9 6h11M4 12h2M9 12h11M4 18h2M9 18h11'/%3E%3C/svg%3E"); }
+nav a[data-view="projects"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h6l2 3h10v12H3z'/%3E%3C/svg%3E"); }
+nav a[data-view="workload"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v16H4zM4 10h16M8 3v4M16 3v4'/%3E%3C/svg%3E"); }
+nav a[data-view="prospects"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M2 21c0-4 3-6 7-6s7 2 7 6M19 7v6M16 10h6'/%3E%3C/svg%3E"); }
+nav a[data-view="new"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E"); }
+@media (max-width: 560px) {
+  .top nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .top nav[hidden] { display: none; }
+  .top nav a { flex-direction: column; justify-content: center; gap: 3px; padding: 6px 2px; text-align: center; }
+}
