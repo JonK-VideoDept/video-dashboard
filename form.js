@@ -99,7 +99,7 @@ window.VDForm = function (kit) {
   }
 
   // "Fix spelling" beside the send button. It only changes the words in the box, and Undo puts them back.
-  function fixSpelling(win, boxNow) {
+  function fixSpelling(win, boxNow, names) {
     var before = null;
     var button = el('button', { type: 'button', class: 'tidy', text: 'Fix spelling', onclick: function () {
       var box = boxNow();
@@ -111,13 +111,15 @@ window.VDForm = function (kit) {
       button.textContent = 'Fixing';
       win.problem.hidden = true;
       var finish = function () { button.disabled = false; win.save.disabled = wasOff; };
-      api('tidyText', { text: sent }).then(function (found) {
+      // The demo checks with a stand-in, so nothing leaves it.
+      var send = kit.mock ? window.mockSpell : function (url, options) { return window.fetch(url, options); };
+      window.VDSpell.fix(sent, names, send).then(function (fixed) {
         finish();
         // Typed on while it was being checked: keep what is there now.
         if (box.value !== sent) return reset();
-        if (found.text === sent.trim()) { button.textContent = 'Looks good'; return; }
+        if (fixed === sent) { button.textContent = 'Looks good'; return; }
         before = sent;
-        box.value = found.text;
+        box.value = fixed;
         button.textContent = 'Undo fix';
       }).catch(function (error) {
         finish();
@@ -336,7 +338,7 @@ window.VDForm = function (kit) {
     });
     var send = win.save;
     send.disabled = true;
-    var tidy = fixSpelling(win, function () { return words; });
+    var tidy = fixSpelling(win, function () { return words; }, [p.client, p.title, kit.nameOf(p)]);
     // Only shown once there is a comment box to fix.
     tidy.hidden = true;
 

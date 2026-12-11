@@ -140,16 +140,16 @@
     var shots = ['2025/08/VideoDept-BTS-1.jpg', '2025/08/VideoDept-BTS-2.jpg', '2025/08/VideoDept-BTS-3.jpg', '2022/10/VidDept-2.jpg'];
     var pretendSite = shots.map(function (s) { return '<img src="https://videodept.com/wp-content/uploads/' + s + '">'; }).join('');
     window.Utilities.base64Encode = function (bytes) { return btoa(String.fromCharCode.apply(null, bytes)); };
-    // A pretend Claude that fixes a few common slips.
-    props.ANTHROPIC_API_KEY = 'demo';
+    // A pretend spelling service that knows a few common slips.
+    window.mockSpell = function (url, options) {
+      var typed = options.body.get('text'), matches = [];
+      [['teh', 'the'], ['redy', 'ready']].forEach(function (slip) {
+        var at = typed.indexOf(slip[0]);
+        if (at >= 0) matches.push({ offset: at, length: slip[0].length, replacements: [{ value: slip[1] }], rule: { issueType: 'misspelling' } });
+      });
+      return Promise.resolve({ ok: true, json: function () { return Promise.resolve({ matches: matches }); } });
+    };
     window.UrlFetchApp = { fetch: function (url, options) {
-      if (url.indexOf('api.anthropic.com') >= 0) {
-        var typed = JSON.parse(options.payload).messages[0].content.replace(/<\/?comment>/g, '').trim();
-        var better = typed.replace(/\bteh\b/g, 'the').replace(/\bredy\b/g, 'ready').replace(/\bi\b/g, 'I');
-        return { getResponseCode: function () { return 200; }, getContentText: function () {
-          return JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: better }] });
-        } };
-      }
       if (url.indexOf('api.clickup.com') < 0) {
         var picture = document.createElement('canvas');
         picture.width = 600; picture.height = 400;
