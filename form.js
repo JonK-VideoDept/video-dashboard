@@ -129,6 +129,7 @@ window.VDForm = function (kit) {
     function reset() { before = null; button.textContent = 'Fix spelling'; }
     win.form.addEventListener('input', function (event) { if (event.target === boxNow()) reset(); });
     win.save.parentNode.insertBefore(button, win.save);
+    return button;
   }
 
   // What you set once for a client. It applies to every job of theirs.
@@ -335,7 +336,9 @@ window.VDForm = function (kit) {
     });
     var send = win.save;
     send.disabled = true;
-    fixSpelling(win, function () { return words; });
+    var tidy = fixSpelling(win, function () { return words; });
+    // Only shown once there is a comment box to fix.
+    tidy.hidden = true;
 
     function line(text, kind) { return el('p', { class: kind || 'note', role: 'status', text: text }); }
     var skip = el('button', { type: 'button', class: 'quiet', text: 'No update needed', onclick: function () {
@@ -345,6 +348,7 @@ window.VDForm = function (kit) {
 
     function look() {
       body.replaceChildren(line('Checking ClickUp'));
+      tidy.hidden = true;
       api('clickupDraft', { deliverableId: d.id }).then(function (found) {
         draft = found;
         if (!draft.tasks.length) {
@@ -369,6 +373,7 @@ window.VDForm = function (kit) {
         body.replaceChildren.apply(body, pick.nodes.concat([status, el('label', {}, 'Comment, posted under your name', words)],
           over ? over.nodes : [], [skip]));
         send.disabled = false;
+        tidy.hidden = false;
       }).catch(function (error) {
         body.replaceChildren(line(error.message, 'problem'), el('button', { type: 'button', text: 'Try again', onclick: look }));
       });
