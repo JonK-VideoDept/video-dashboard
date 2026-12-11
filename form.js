@@ -95,6 +95,40 @@ window.VDForm = function (kit) {
     var box = el('dialog', { class: 'sheet-window', 'aria-label': title, onclose: close, onpaste: onPaste }, el('h2', { text: title }), node);
     document.body.appendChild(box);
     box.showModal();
+    return { form: node, save: save, problem: problem };
+  }
+
+  // "Fix spelling" beside the send button. It only changes the words in the box, and Undo puts them back.
+  function fixSpelling(win, boxNow) {
+    var before = null;
+    var button = el('button', { type: 'button', class: 'tidy', text: 'Fix spelling', onclick: function () {
+      var box = boxNow();
+      if (!box) return;
+      if (before !== null) { box.value = before; return reset(); }
+      var sent = box.value, wasOff = win.save.disabled;
+      if (!sent.trim()) return;
+      button.disabled = win.save.disabled = true;
+      button.textContent = 'Fixing';
+      win.problem.hidden = true;
+      var finish = function () { button.disabled = false; win.save.disabled = wasOff; };
+      api('tidyText', { text: sent }).then(function (found) {
+        finish();
+        // Typed on while it was being checked: keep what is there now.
+        if (box.value !== sent) return reset();
+        if (found.text === sent.trim()) { button.textContent = 'Looks good'; return; }
+        before = sent;
+        box.value = found.text;
+        button.textContent = 'Undo fix';
+      }).catch(function (error) {
+        finish();
+        reset();
+        win.problem.textContent = error.message;
+        win.problem.hidden = false;
+      });
+    } });
+    function reset() { before = null; button.textContent = 'Fix spelling'; }
+    win.form.addEventListener('input', function (event) { if (event.target === boxNow()) reset(); });
+    win.save.parentNode.insertBefore(button, win.save);
   }
 
   // What you set once for a client. It applies to every job of theirs.
@@ -291,7 +325,7 @@ window.VDForm = function (kit) {
       return kit.refresh().then(function () { close(); after(); say(message); });
     }
     function chosen() { return draft.tasks.filter(function (t) { return t.id === picker.value; })[0]; }
-    windowFor('Update ClickUp: ' + d.name, 'Update ClickUp', [body], function () {
+    var win = windowFor('Update ClickUp: ' + d.name, 'Update ClickUp', [body], function () {
       var task = chosen();
       if (!task) return Promise.reject(new Error('Pick the ClickUp task first.'));
       var sent = { deliverableId: d.id, taskId: task.id, from: task.status, phase: draft.phase, comment: words.value };
@@ -299,8 +333,9 @@ window.VDForm = function (kit) {
       return api('clickupSend', sent)
         .then(function () { kit.commentsChanged(task.id); return done(sent.handoff ? 'ClickUp updated and handed over' : 'ClickUp updated'); });
     });
-    var send = document.querySelector('dialog.sheet-window button[type=submit]');
+    var send = win.save;
     send.disabled = true;
+    fixSpelling(win, function () { return words; });
 
     function line(text, kind) { return el('p', { class: kind || 'note', role: 'status', text: text }); }
     var skip = el('button', { type: 'button', class: 'quiet', text: 'No update needed', onclick: function () {

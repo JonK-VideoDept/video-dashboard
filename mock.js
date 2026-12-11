@@ -140,7 +140,16 @@
     var shots = ['2025/08/VideoDept-BTS-1.jpg', '2025/08/VideoDept-BTS-2.jpg', '2025/08/VideoDept-BTS-3.jpg', '2022/10/VidDept-2.jpg'];
     var pretendSite = shots.map(function (s) { return '<img src="https://videodept.com/wp-content/uploads/' + s + '">'; }).join('');
     window.Utilities.base64Encode = function (bytes) { return btoa(String.fromCharCode.apply(null, bytes)); };
+    // A pretend Claude that fixes a few common slips.
+    props.ANTHROPIC_API_KEY = 'demo';
     window.UrlFetchApp = { fetch: function (url, options) {
+      if (url.indexOf('api.anthropic.com') >= 0) {
+        var typed = JSON.parse(options.payload).messages[0].content.replace(/<\/?comment>/g, '').trim();
+        var better = typed.replace(/\bteh\b/g, 'the').replace(/\bredy\b/g, 'ready').replace(/\bi\b/g, 'I');
+        return { getResponseCode: function () { return 200; }, getContentText: function () {
+          return JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: better }] });
+        } };
+      }
       if (url.indexOf('api.clickup.com') < 0) {
         var picture = document.createElement('canvas');
         picture.width = 600; picture.height = 400;
@@ -253,7 +262,7 @@
     window.writeTab_('Review', [{ row: 8, projectId: willow.id, client: willow.client, reason: 'No company (Video Dept. or Company 119)' }]);
   }
 
-  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Website', 'Kickoff', 'Calendar', 'Scheduler', 'Transcripts', 'Shoots', 'Scripts', 'Costing', 'ShootBooking', 'DaysOff', 'ShootItems', 'Workload', 'ClickUpUpdate', 'ClickUpComments', 'MailScan', 'Contact'].reduce(function (chain, name) {
+  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Website', 'Kickoff', 'Calendar', 'Scheduler', 'Transcripts', 'Shoots', 'Scripts', 'Costing', 'ShootBooking', 'DaysOff', 'ShootItems', 'Workload', 'ClickUpUpdate', 'ClickUpComments', 'MailScan', 'Contact', 'Tidy'].reduce(function (chain, name) {
     return chain.then(function () {
       return fetch('../src/' + name + '.gs').then(function (r) {
         if (!r.ok) throw new Error('Demo mode only works in the local preview.');
