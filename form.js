@@ -406,6 +406,82 @@ window.VDForm = function (kit) {
     look();
   }
 
+  // Internal review asked for changes: check the link, see the comment, send it back to the account lead.
+  function sendNewCut(p, d, after) {
+    var body = el('div', { class: 'wide-field cu-form' });
+    var draft, picker, words, who, link, checked;
+    function chosen() { return draft.tasks.filter(function (t) { return t.id === picker.value; })[0]; }
+    function name() { return who.value ? who.options[who.selectedIndex].text : ''; }
+    var win = windowFor('Send new cut: ' + d.name, 'Send new cut', [body], function () {
+      var task = chosen(), to = name();
+      if (!task) return Promise.reject(new Error('Pick the ClickUp task first.'));
+      if (!checked.checked) return Promise.reject(new Error('Open the link and tick the box first.'));
+      return api('clickupSend', { deliverableId: d.id, taskId: task.id, from: task.status, phase: draft.phase, comment: words.value,
+        newCut: true, handoff: { to: who.value, link: link.value.trim(), was: task.people || [] } })
+        .then(function () { kit.commentsChanged(task.id); return kit.refresh(); })
+        .then(function () { close(); after(); say('New cut sent to ' + to); });
+    });
+    var send = win.save;
+    send.disabled = true;
+    var tidy = fixSpelling(win, function () { return words; }, [p.client, p.title, kit.nameOf(p)]);
+    tidy.hidden = true;
+    function line(text, kind) { return el('p', { class: kind || 'note', role: 'status', text: text }); }
+
+    function look() {
+      body.replaceChildren(line('Checking ClickUp'));
+      tidy.hidden = true;
+      api('clickupDraft', { deliverableId: d.id, newCut: true }).then(function (found) {
+        draft = found;
+        if (!draft.tasks.length) {
+          body.replaceChildren(line('I found no ClickUp tasks for ' + p.client + '. Connect it to one first.'),
+            el('button', { type: 'button', class: 'primary', text: 'Connect a task', onclick: function () { connectClickup(p, d, after); } }));
+          return;
+        }
+        var offer = draft.handoff;
+        link = el('input', { inputmode: 'url', maxlength: 1000, placeholder: 'https://' });
+        link.value = offer.link;
+        var open = el('a', { target: '_blank', rel: 'noopener noreferrer', text: 'Open the link to check it' });
+        checked = el('input', { type: 'checkbox' });
+        who = el('select', {}, [el('option', { value: '', text: 'Pick who should review it' })].concat(offer.people.map(function (x) {
+          return el('option', { value: x.id, text: x.name });
+        })));
+        who.value = offer.to;
+        words = el('textarea', { rows: 4, maxlength: 5000, 'aria-label': 'Your comment' });
+        words.value = draft.comment;
+        var heading = line(''), at = el('b', { class: 'cu-at' }), under = line('', 'cu-under'), will = line('');
+        var show = function () {
+          var url = link.value.trim(), to = name(), task = picker && chosen();
+          open.hidden = !/^https?:\/\//.test(url);
+          if (!open.hidden) open.href = url;
+          heading.textContent = 'Your comment, as ' + (to || 'they') + ' will see it (you can edit it)';
+          at.textContent = to ? '@' + to : '';
+          under.textContent = url ? 'Review it here: ' + url : '';
+          var off = ((task && task.people) || []).filter(function (x) { return x !== to; });
+          will.textContent = 'Posts to the ClickUp task, moves it to ' + (to || 'them') + (off.length ? ' (off ' + off.join(', ') + ')' : '') +
+            ', takes off the "edits" tag, adds "' + offer.tag + '" and marks the new cut sent.';
+          send.disabled = !(checked.checked && to && url && task);
+        };
+        var pick = taskPicker(p, draft, function () { show(); });
+        picker = pick.picker;
+        // A different link has not been checked yet.
+        link.oninput = function () { checked.checked = false; show(); };
+        who.onchange = checked.onchange = show;
+        body.replaceChildren.apply(body, pick.nodes.concat([
+          el('label', {}, 'Link to the new cut', link), open,
+          el('label', { class: 'tick' }, checked, 'I checked it. This link opens the new cut.'),
+          el('label', {}, 'Send it to', who),
+          el('div', { class: 'cu-preview' }, heading, at, words, under),
+          will
+        ]));
+        show();
+        tidy.hidden = false;
+      }).catch(function (error) {
+        body.replaceChildren(line(error.message, 'problem'), el('button', { type: 'button', text: 'Try again', onclick: look }));
+      });
+    }
+    look();
+  }
+
   // Says which ClickUp task it thinks this is, and links them once Jon agrees. ClickUp is not changed.
   function connectClickup(p, d, after) {
     var body = el('div', { class: 'wide-field cu-form' });
@@ -860,5 +936,5 @@ window.VDForm = function (kit) {
     });
   }
 
-  return { chooseNew: chooseNew, newProject: newProject, addDeliverable: addDeliverable, fromClickup: fromClickup, updateClickup: updateClickup, connectClickup: connectClickup, editDeliverable: editDeliverable, newFromClickup: newFromClickup, findPhoto: findPhoto, editClient: editClient, close: close };
+  return { chooseNew: chooseNew, newProject: newProject, addDeliverable: addDeliverable, fromClickup: fromClickup, updateClickup: updateClickup, sendNewCut: sendNewCut, connectClickup: connectClickup, editDeliverable: editDeliverable, newFromClickup: newFromClickup, findPhoto: findPhoto, editClient: editClient, close: close };
 };

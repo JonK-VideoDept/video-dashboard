@@ -312,12 +312,14 @@ window.VDWall = function (kit) {
   }
 
   // Shown in review: thumbs up moves it on, thumbs down means changes are needed.
-  function verdict(item, stage, up, send) {
+  // sendCut: offered where the new cut goes back through ClickUp.
+  function verdict(item, stage, up, send, sendCut) {
     if (!inReview(stage)) return null;
     if (item.revising) {
       var said = revisionText(item, stage).replace('revisions', 'Needs changes');
       return el('div', { class: 'verdict bad' }, el('b', { text: said }),
-        el('button', { type: 'button', class: 'primary', text: 'New cut sent', onclick: function () { send(false); } }));
+        el('button', { type: 'button', class: sendCut ? '' : 'primary', text: 'New cut sent', onclick: function () { send(false); } }),
+        sendCut ? el('button', { type: 'button', class: 'primary', text: 'Send new cut', onclick: sendCut }) : null);
     }
     var thumb = function (kind, words, drawing, run) {
       return el('button', { type: 'button', class: 'thumb ' + kind, 'aria-label': words, title: words, onclick: run }, drawing);
@@ -437,8 +439,11 @@ window.VDWall = function (kit) {
 
     // The wall is redrawn so the waiting chip follows.
     function revise(d, on) {
-      save(d, null, function (project) { if (removable || board) { if (onMoved) onMoved(project); } else kit.redraw(); },
-        'setRevisions', { deliverableId: d.id, on: on });
+      save(d, null, function (project, result) {
+        if (removable || board) { if (onMoved) onMoved(project); } else kit.redraw();
+        if (result.tags === 'failed') say('New cut marked, but ClickUp did not take the tags. Check "edits" and "review" on the task.', true);
+        else if (result.tags) say('New cut sent. ClickUp tags updated.');
+      }, 'setRevisions', { deliverableId: d.id, on: on });
     }
 
     function pop(d, which) {
@@ -568,7 +573,9 @@ window.VDWall = function (kit) {
         waiting ? el('p', { class: 'shoot-wait', text: 'Waiting on the shoot' }) : null,
         deliverableBar(live(), d, function (stage) { tap(d, stage); }, which),
         which === 'Shoot Booked' ? shootBox(d) : which === 'Script Writing' ? scriptBox(d) : null,
-        verdict(d, stageOf(live(), d), function () { move(d, approved(stageOf(live(), d), d)); }, function (on) { revise(d, on); }),
+        verdict(d, stageOf(live(), d), function () { move(d, approved(stageOf(live(), d), d)); }, function (on) { revise(d, on); },
+          live().company === 'C119' && !d.clickupOff && stageOf(live(), d) === 'Internal Review'
+            ? function () { kit.sendNewCut(live(), d, draw); } : null),
         d.clickupDue ? el('div', { class: 'cu-due' },
           el('button', { type: 'button', text: 'Update ClickUp', onclick: function () { tellClickup(d); } })) : null
       ];
