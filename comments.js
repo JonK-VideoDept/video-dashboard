@@ -22,6 +22,22 @@ window.VDComments = function (kit) {
     return new Date(at).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' });
   }
 
+  // A comment's words, with each web address made into a link that opens in a new tab.
+  // Built from text and link nodes, never from markup, so nothing typed can run.
+  function linked(text) {
+    var out = [], last = 0, found;
+    var web = /https?:\/\/[^\s<>"']+/gi;
+    while ((found = web.exec(text))) {
+      var url = found[0].replace(/[.,;:!?)\]]+$/, '');
+      if (found.index > last) out.push(text.slice(last, found.index));
+      out.push(el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: url }));
+      last = found.index + url.length;
+      web.lastIndex = last;
+    }
+    if (last < text.length || !out.length) out.push(text.slice(last));
+    return out;
+  }
+
   // Their ClickUp picture, or their initials when there is none.
   function face(c) {
     var circle = el('span', { class: 'cu-face', 'aria-hidden': 'true' },
@@ -163,7 +179,7 @@ window.VDComments = function (kit) {
           return el('div', { class: 'cu-remark' + (c.reply ? ' reply' : '') }, face(c),
             el('div', {},
               el('p', { class: 'cu-by' }, el('strong', { text: c.who }), ' ' + when(c.at) + (c.reply ? ', reply' : '')),
-              el('p', { class: 'cu-words', text: c.text || '(no text, open it in ClickUp)' })));
+              el('p', { class: 'cu-words' }, c.text ? linked(c.text) : '(no text, open it in ClickUp)')));
         }) : [el('p', { class: 'note', text: 'No comments yet.' })]);
         body.scrollTop = body.scrollHeight;
         var before = known[id] && known[id].data;
@@ -184,5 +200,5 @@ window.VDComments = function (kit) {
     want(id);
   }
 
-  return { pill: pill, waiting: waiting, changed: changed };
+  return { pill: pill, waiting: waiting, changed: changed, linked: linked };
 };

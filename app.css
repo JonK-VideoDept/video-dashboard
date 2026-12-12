@@ -975,3 +975,4 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 .cu-compose .cu-hint { font-size: 12px; color: var(--slate); }
 .cu-compose .cu-at { padding: 0 5px; border-radius: 3px; background: #E3EEF8; color: var(--blue); font-size: 13px; }
 .cu-compose .problem { margin: 0; }
+.cu-words a { color: var(--blue); text-decoration: underline; }
