@@ -897,7 +897,9 @@ window.VDWall = function (kit) {
 
   // After a move, without drawing everything again, so the keyboard stays where it was.
   function renumber(group) {
-    Array.prototype.forEach.call(group.querySelectorAll('.number'), function (handle, i) {
+    // The hidden cards of jobs with Company 119 are not numbered.
+    var shown = Array.prototype.filter.call(group.querySelectorAll('.number'), function (handle) { return !handle.closest('.group.theirs'); });
+    shown.forEach(function (handle, i) {
       handle.textContent = String(i + 1);
       handle.setAttribute('aria-label', rankLabel(i + 1, handle.getAttribute('data-name')));
     });

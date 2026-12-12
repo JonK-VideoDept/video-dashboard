@@ -978,7 +978,7 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 .cu-words a { color: var(--blue); text-decoration: underline; }
 
 /* Jobs with someone else at Company 119: one thin blue line each. Their cards wait out of sight. */
-.priority-theirs { margin-top: 20px; }
+.priority-theirs { margin: 0 0 14px; }
 .priority-theirs .group.theirs { display: none; }
 .theirs-head { color: var(--paper); }
 .theirs-row { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; align-items: center; height: 32px; margin-bottom: 3px; background: var(--gray); color: var(--ink); text-decoration: none; box-shadow: 0 6px 14px rgba(0, 0, 0, .4); }
