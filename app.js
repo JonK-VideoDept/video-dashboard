@@ -490,9 +490,12 @@
     if (!cards.length && !held) return null;
     var kind = compact ? 'group priority compact' : 'group priority';
     var mine = el('div', { class: kind + ' mine' }, cards);
+    // The cards for jobs with Company 119 wait here, out of sight. What shows is a thin blue line each.
     var theirs = el('div', { class: kind + ' theirs' });
     var box = el('div', { class: 'priority-lists' }, held, mine,
-      el('section', { class: 'priority-theirs' }, el('h2', { text: 'Waiting on Company 119' }), theirs));
+      el('section', { class: 'priority-theirs' },
+        el('p', { class: 'client-hold-head theirs-head' }, el('span', { text: 'Waiting on Company 119' }), el('span', { text: 'assigned to someone else in ClickUp' })),
+        el('div', { class: 'theirs-rows' }), theirs));
     placeWaiting(box);
     return box;
   }
@@ -508,7 +511,18 @@
     }).filter(Boolean);
     var theirs = box.querySelector('.group.theirs');
     wall.splitWaiting(box.querySelector('.group.mine'), theirs, cards);
-    box.querySelector('.priority-theirs').hidden = !theirs.querySelector('.card');
+    // One blue line for each card that moved, in the same order.
+    var items = wall.priorityList(data.projects, data.priority);
+    var rows = items.map(function (x) {
+      var card = box.querySelector('[id="card-' + x.key + '"]');
+      if (!card || card.parentNode !== theirs) return null;
+      var note = card.querySelector('.cu-waiting');
+      return wall.theirsRow(x, wall.waitingNames(note ? note.getAttribute('title') : ''));
+    }).filter(Boolean);
+    box.querySelector('.theirs-rows').replaceChildren.apply(box.querySelector('.theirs-rows'), rows);
+    var head = box.querySelector('.theirs-head span');
+    if (head) head.textContent = 'Waiting on Company 119 (' + rows.length + ')';
+    box.querySelector('.priority-theirs').hidden = !rows.length;
     wall.renumber(box);
   }
 

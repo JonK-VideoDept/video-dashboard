@@ -929,7 +929,23 @@ window.VDWall = function (kit) {
     return { hold: hold, rest: rest };
   }
 
-  // One thin striped line. It opens the project, where the deliverable's buttons are.
+  // The names in a card's "Assigned to A, B in ClickUp" note.
+  function waitingNames(note) {
+    var found = /^Assigned to (.+) in ClickUp$/.exec(note || '');
+    return found ? found[1].split(', ') : [];
+  }
+
+  // One thin blue line for a job that is with someone else at Company 119. It opens the project.
+  function theirsRow(x, names) {
+    var what = x.d ? label(x.d) : '';
+    var who = names.join(', ');
+    return el('a', { class: 'theirs-row', href: '#p/' + x.p.id, title: priorityName(x) + '. With ' + (who || 'someone at Company 119') + '. Open it.' },
+      badge(x.p.company),
+      el('b', { class: 't', text: x.d ? x.p.client || kit.nameOf(x.p) : kit.nameOf(x.p) }, what ? el('em', { text: what }) : null),
+      el('span', { class: 'chip', text: who || 'Company 119' }));
+  }
+
+  // One thin card-style line for a job with the client. It opens the project, where the deliverable's buttons are.
   function holdRow(x) {
     var name = priorityName(x), waited = x.p.waitingSince ? kit.dayCount(x.p.waitingSince, data().today) : 0;
     var days = waited > 0 ? waited + (waited === 1 ? ' day' : ' days') : 'Waiting';
@@ -1057,7 +1073,7 @@ window.VDWall = function (kit) {
   }
 
   return { card: card, hero: hero, mark: mark, badge: badge, icon: icon, label: label, deliverables: deliverables, clickupState: clickupState,
-    board: board, boardItems: boardItems, priorityList: priorityList, mergeOrder: mergeOrder, ranked: ranked, renumber: renumber, splitWaiting: splitWaiting, onClientHold: onClientHold, splitClientHold: splitClientHold, holdRow: holdRow, contactNote: contactNote, showsContact: showsContact, contactTag: contactTag, contactChip: contactChip, clientContact: clientContact, dayOf: dayOf, projectStep: projectStep, projectSteps: projectSteps, approved: approved, stepSave: stepSave,
+    board: board, boardItems: boardItems, priorityList: priorityList, mergeOrder: mergeOrder, ranked: ranked, renumber: renumber, splitWaiting: splitWaiting, onClientHold: onClientHold, splitClientHold: splitClientHold, holdRow: holdRow, theirsRow: theirsRow, waitingNames: waitingNames, contactNote: contactNote, showsContact: showsContact, contactTag: contactTag, contactChip: contactChip, clientContact: clientContact, dayOf: dayOf, projectStep: projectStep, projectSteps: projectSteps, approved: approved, stepSave: stepSave,
     shootSave: shootSave, calendarText: calendarText, deliverableBar: deliverableBar, verdict: verdict, moveProject: moveProject,
     tapToOpen: tapToOpen, viewChoice: viewChoice, viewSwitch: viewSwitch, leadChip: leadChip, leadPicker: leadPicker, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
     projectPhases: projectPhases, stageName: stageName, confirmMove: confirmMove, shoots: shoots };
