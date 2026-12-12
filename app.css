@@ -964,3 +964,14 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 .hold-row b em { margin-left: 10px; font-style: normal; font-weight: 500; color: var(--slate); }
 .hold-row .chip { margin-right: 8px; padding: 2px 10px; }
 .hold-row:hover b, .hold-row:focus-visible b { color: var(--red); }
+
+/* The comment box under a thread. */
+.cu-compose { display: grid; gap: 8px; padding: 12px 18px 8px; border-top: 1px solid #D5D9DB; background: rgba(255, 255, 255, .5); }
+.cu-compose textarea { width: 100%; min-height: 78px; resize: vertical; padding: 8px 10px; border: 1px solid var(--line); border-radius: 3px; background: #fff; color: var(--ink); font: 14px/1.5 Poppins, system-ui, sans-serif; }
+.cu-compose .cu-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cu-compose .cu-grow { flex: 1; }
+.cu-compose label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--slate); }
+.cu-compose select { padding: 5px 8px; border: 1px solid var(--line); border-radius: 3px; background: #fff; color: var(--ink); font: 13px Poppins, system-ui, sans-serif; }
+.cu-compose .cu-hint { font-size: 12px; color: var(--slate); }
+.cu-compose .cu-at { padding: 0 5px; border-radius: 3px; background: #E3EEF8; color: var(--blue); font-size: 13px; }
+.cu-compose .problem { margin: 0; }

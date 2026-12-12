@@ -936,5 +936,5 @@ window.VDForm = function (kit) {
     });
   }
 
-  return { chooseNew: chooseNew, newProject: newProject, addDeliverable: addDeliverable, fromClickup: fromClickup, updateClickup: updateClickup, sendNewCut: sendNewCut, connectClickup: connectClickup, editDeliverable: editDeliverable, newFromClickup: newFromClickup, findPhoto: findPhoto, editClient: editClient, close: close };
+  return { chooseNew: chooseNew, newProject: newProject, addDeliverable: addDeliverable, fromClickup: fromClickup, updateClickup: updateClickup, sendNewCut: sendNewCut, fixSpelling: fixSpelling, connectClickup: connectClickup, editDeliverable: editDeliverable, newFromClickup: newFromClickup, findPhoto: findPhoto, editClient: editClient, close: close };
 };

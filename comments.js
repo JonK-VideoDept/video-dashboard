@@ -1,5 +1,5 @@
 // The comment pill on a connected deliverable: who commented last and how many there are.
-// A click shows them all. Read only: replying happens in ClickUp.
+// A click shows them all, oldest first, with a box to add a comment of your own.
 window.VDComments = function (kit) {
   var el = kit.el;
   var known = {}, wanted = {}, timer = null;
@@ -98,13 +98,59 @@ window.VDComments = function (kit) {
     return holder;
   }
 
+  // The box under the thread. What is typed goes to ClickUp as one comment, with one person tagged if asked.
+  var everyone = null;
+  function composer(id, name, posted) {
+    var words = el('textarea', { 'aria-label': 'Your comment', placeholder: 'Add a comment' });
+    var who = el('select', { 'aria-label': 'Tag someone' }, el('option', { value: '', text: 'No one' }));
+    var chip = el('span', { class: 'cu-at', hidden: true });
+    var note = el('span', { class: 'cu-hint', hidden: true, text: 'will be notified' });
+    var problem = el('p', { class: 'problem', role: 'alert', hidden: true });
+    var send = el('button', { type: 'button', class: 'primary', text: 'Send to ClickUp' });
+    var node = el('div', { class: 'cu-compose' }, words,
+      el('div', { class: 'cu-row' }, el('label', {}, 'Tag ', who), chip, note), problem,
+      el('div', { class: 'cu-row' }, el('span', { class: 'cu-grow' }), el('span', { class: 'cu-hint', text: 'Ctrl+Enter sends' }), send));
+    // Their names come from ClickUp. Without them the box still works, untagged.
+    if (!everyone) everyone = kit.api('clickupPeople').catch(function () { everyone = null; return []; });
+    everyone.then(function (people) {
+      people.forEach(function (p) { who.appendChild(el('option', { value: p.id, text: p.name })); });
+    });
+    who.onchange = function () {
+      var picked = who.value ? who.options[who.selectedIndex].text : '';
+      chip.textContent = picked ? '@' + picked : '';
+      chip.hidden = note.hidden = !picked;
+    };
+    function submit() {
+      var text = words.value.trim();
+      problem.hidden = true;
+      if (!text) { problem.textContent = 'Write a comment first.'; problem.hidden = false; return; }
+      send.disabled = true;
+      send.textContent = 'Sending';
+      kit.api('clickupComment', { taskId: id, comment: text, tagId: who.value }).then(function () {
+        words.value = '';
+        words.dispatchEvent(new Event('input', { bubbles: true }));
+        posted();
+      }).catch(function (error) {
+        problem.textContent = error.message;
+        problem.hidden = false;
+      }).then(function () { send.disabled = false; send.textContent = 'Send to ClickUp'; });
+    }
+    send.onclick = submit;
+    words.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); submit(); }
+    });
+    if (kit.fixSpelling) kit.fixSpelling({ form: node, save: send, problem: problem }, function () { return words; }, [name]);
+    return node;
+  }
+
   function open(id, name) {
     var body = el('div', { class: 'cu-thread' }, el('p', { class: 'note', role: 'status', text: 'Loading comments' }));
     var shut = function () { box.remove(); };
+    var write = composer(id, name, function () { look(); changed(id); });
     var box = el('dialog', { class: 'sheet-window', 'aria-label': 'Comments on ' + name, onclose: shut },
-      el('h2', { text: 'Comments: ' + name }), body,
+      el('h2', { text: 'Comments: ' + name }), body, write,
       el('div', { class: 'cu-thread-foot' },
-        el('a', { href: 'https://app.clickup.com/t/' + encodeURIComponent(id), target: '_blank', rel: 'noopener noreferrer', text: 'Reply in ClickUp' }),
+        el('a', { href: 'https://app.clickup.com/t/' + encodeURIComponent(id), target: '_blank', rel: 'noopener noreferrer', text: 'Open in ClickUp' }),
         el('button', { type: 'button', text: 'Close', onclick: shut })));
     document.body.appendChild(box);
     box.showModal();
