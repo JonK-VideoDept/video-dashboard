@@ -476,17 +476,22 @@
   // One numbered line of deliverables, whatever project each belongs to.
   function priorityGroup(shown, compact) {
     var seen = {};
-    var cards = wall.priorityList(shown, data.priority).map(function (x, i) {
+    // Anything with the client moves to a thin striped strip, so the first real task is on screen.
+    var parts = wall.splitClientHold(wall.priorityList(shown, data.priority));
+    var held = parts.hold.length ? el('section', { class: 'client-hold' },
+      el('p', { class: 'client-hold-head' }, el('span', { text: 'Waiting on client (' + parts.hold.length + ')' }), el('span', { text: 'longest wait first' })),
+      parts.hold.map(wall.holdRow)) : null;
+    var cards = parts.rest.map(function (x, i) {
       // Anything found for a project is offered once, on its highest card.
       var first = !seen[x.p.id];
       seen[x.p.id] = true;
       return wall.ranked(x, i + 1, first);
     });
-    if (!cards.length) return null;
+    if (!cards.length && !held) return null;
     var kind = compact ? 'group priority compact' : 'group priority';
     var mine = el('div', { class: kind + ' mine' }, cards);
     var theirs = el('div', { class: kind + ' theirs' });
-    var box = el('div', { class: 'priority-lists' }, mine,
+    var box = el('div', { class: 'priority-lists' }, held, mine,
       el('section', { class: 'priority-theirs' }, el('h2', { text: 'Waiting on Company 119' }), theirs));
     placeWaiting(box);
     return box;

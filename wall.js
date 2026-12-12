@@ -912,6 +912,31 @@ window.VDWall = function (kit) {
     return true;
   }
 
+  // With the client: sent for their review, so there is nothing for Jon to do until they answer.
+  function onClientHold(x) {
+    if (x.d) return x.d.at === 'External Review';
+    return !!x.p.waiting || x.p.stage === 'External Review';
+  }
+
+  // Held items, longest wait first (no date goes last), and the rest in their own order.
+  function splitClientHold(list) {
+    var hold = [], rest = [];
+    list.forEach(function (x) { (onClientHold(x) ? hold : rest).push(x); });
+    var since = function (x) { return x.p.waitingSince || '9999-99-99'; };
+    hold = hold.map(function (x, i) { return { x: x, i: i }; })
+      .sort(function (a, b) { return since(a.x) < since(b.x) ? -1 : since(a.x) > since(b.x) ? 1 : a.i - b.i; })
+      .map(function (a) { return a.x; });
+    return { hold: hold, rest: rest };
+  }
+
+  // One thin striped line. It opens the project, where the deliverable's buttons are.
+  function holdRow(x) {
+    var name = priorityName(x), waited = x.p.waitingSince ? kit.dayCount(x.p.waitingSince, data().today) : 0;
+    var days = waited > 0 ? waited + (waited === 1 ? ' day' : ' days') : 'Waiting';
+    return el('a', { class: 'hold-row', href: '#p/' + x.p.id, title: name + '. Waiting on the client. Open it.' },
+      el('b', { text: name }), el('span', { text: days }));
+  }
+
   function outside(url, text, kind, name) {
     if (!/^https?:\/\//i.test(url || '')) return null;
     return el('a', { class: kind || 'open-link', href: url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': text + ' for ' + name, text: text });
@@ -1029,7 +1054,7 @@ window.VDWall = function (kit) {
   }
 
   return { card: card, hero: hero, mark: mark, badge: badge, icon: icon, label: label, deliverables: deliverables, clickupState: clickupState,
-    board: board, boardItems: boardItems, priorityList: priorityList, mergeOrder: mergeOrder, ranked: ranked, renumber: renumber, splitWaiting: splitWaiting, contactNote: contactNote, showsContact: showsContact, contactTag: contactTag, contactChip: contactChip, clientContact: clientContact, dayOf: dayOf, projectStep: projectStep, projectSteps: projectSteps, approved: approved, stepSave: stepSave,
+    board: board, boardItems: boardItems, priorityList: priorityList, mergeOrder: mergeOrder, ranked: ranked, renumber: renumber, splitWaiting: splitWaiting, onClientHold: onClientHold, splitClientHold: splitClientHold, holdRow: holdRow, contactNote: contactNote, showsContact: showsContact, contactTag: contactTag, contactChip: contactChip, clientContact: clientContact, dayOf: dayOf, projectStep: projectStep, projectSteps: projectSteps, approved: approved, stepSave: stepSave,
     shootSave: shootSave, calendarText: calendarText, deliverableBar: deliverableBar, verdict: verdict, moveProject: moveProject,
     tapToOpen: tapToOpen, viewChoice: viewChoice, viewSwitch: viewSwitch, leadChip: leadChip, leadPicker: leadPicker, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
     projectPhases: projectPhases, stageName: stageName, confirmMove: confirmMove, shoots: shoots };

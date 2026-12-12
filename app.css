@@ -953,3 +953,12 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 .cu-preview .cu-at { justify-self: start; padding: 0 5px; border-radius: 3px; background: #E3EEF8; color: var(--blue); font-size: 13px; }
 .cu-preview .cu-under { font-size: 13px; word-break: break-all; color: var(--ink); }
 .cu-preview :is(.cu-at, .cu-under):empty { display: none; }
+
+/* Waiting on the client: thin striped lines above the list, so the first real task stays on screen. */
+.client-hold { margin: 0 0 14px; }
+.client-hold-head { display: flex; justify-content: space-between; margin: 0 0 5px; font-size: 12px; color: #FBC04D; }
+.hold-row { display: flex; align-items: center; gap: 12px; height: 26px; padding: 0 12px; margin-bottom: 3px; border-radius: 6px; border: 1px solid #8a6414; color: #FBE3A6; font-size: 13px; text-decoration: none;
+  background: repeating-linear-gradient(135deg, #3a2a08 0, #3a2a08 8px, #5a410d 8px, #5a410d 16px); }
+.hold-row b { flex: 1; min-width: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hold-row span { font-size: 12px; white-space: nowrap; }
+.hold-row:hover, .hold-row:focus-visible { border-color: #FBC04D; color: #fff; }
