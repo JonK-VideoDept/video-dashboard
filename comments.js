@@ -111,13 +111,15 @@ window.VDComments = function (kit) {
 
     function look() {
       kit.api('clickupThread', { taskId: id }).then(function (result) {
-        var list = result.comments;
-        body.replaceChildren.apply(body, list.length ? list.map(function (c) {
+        var list = result.comments; // newest first
+        // Shown oldest first, like a conversation, with the newest at the bottom in view.
+        body.replaceChildren.apply(body, list.length ? list.slice().reverse().map(function (c) {
           return el('div', { class: 'cu-remark' + (c.reply ? ' reply' : '') }, face(c),
             el('div', {},
               el('p', { class: 'cu-by' }, el('strong', { text: c.who }), ' ' + when(c.at) + (c.reply ? ', reply' : '')),
               el('p', { class: 'cu-words', text: c.text || '(no text, open it in ClickUp)' })));
         }) : [el('p', { class: 'note', text: 'No comments yet.' })]);
+        body.scrollTop = body.scrollHeight;
         var before = known[id] && known[id].data;
         known[id] = { data: { count: list.length, latest: list[0] || null, waitingOn: before && before.waitingOn }, at: Date.now() };
         if (list.length) store.setItem('vd.seen.' + id, String(list[0].at));
