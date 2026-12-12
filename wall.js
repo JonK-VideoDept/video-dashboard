@@ -933,8 +933,11 @@ window.VDWall = function (kit) {
   function holdRow(x) {
     var name = priorityName(x), waited = x.p.waitingSince ? kit.dayCount(x.p.waitingSince, data().today) : 0;
     var days = waited > 0 ? waited + (waited === 1 ? ' day' : ' days') : 'Waiting';
+    var what = x.d ? label(x.d) : '';
     return el('a', { class: 'hold-row', href: '#p/' + x.p.id, title: name + '. Waiting on the client. Open it.' },
-      el('b', { text: name }), el('span', { text: days }));
+      el('i', { 'aria-hidden': 'true' }),
+      el('b', { text: x.d ? x.p.client || kit.nameOf(x.p) : kit.nameOf(x.p) }, what ? el('em', { text: what }) : null),
+      el('span', { class: 'chip warm', text: days }));
   }
 
   function outside(url, text, kind, name) {
