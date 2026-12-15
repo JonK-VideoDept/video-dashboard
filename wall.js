@@ -581,8 +581,13 @@ window.VDWall = function (kit) {
       ];
     }
 
+    // The paid bar, for Video Dept. deliverables. On a priority card it shows only once payments are set up.
+    function payBar(d) {
+      return kit.billing ? kit.billing.bar(d, live(), draw, only !== undefined) : null;
+    }
+
     function row(d) {
-      return el('li', {}, heading(d), work(d));
+      return el('li', {}, heading(d), work(d), payBar(d));
     }
 
     function stillColumn(d) {
@@ -598,7 +603,7 @@ window.VDWall = function (kit) {
         openLink(d, 'button'));
       return el('article', { class: d.kind === 'shoot' ? 'dcard shoot' : 'dcard' }, stillColumn(d),
         // In the priority list the client and project lead, with the deliverable under them.
-        el('div', { class: 'body' }, only === undefined ? null : where(), heading(d), work(d),
+        el('div', { class: 'body' }, only === undefined ? null : where(), heading(d), work(d), payBar(d),
           el('div', { class: 'tail' }, chips(live()), tools)));
     }
 

@@ -201,10 +201,19 @@ window.VDForm = function (kit) {
 
   function addDeliverable(p, after) {
     var rows = deliverableRows();
-    windowFor('Add to ' + kit.nameOf(p), 'Add to checklist', [rows.node], function () {
+    // Video Dept. work can be given a payment plan as it is added.
+    var plan = p.company === 'VD' && kit.billing ? kit.billing.picker({ none: true }) : null;
+    var parts = [rows.node, plan ? el('div', { class: 'wide-field' }, el('p', { class: 'label', text: 'Payments (optional)' }), plan.node) : null];
+    windowFor('Add to ' + kit.nameOf(p), 'Add to checklist', parts.filter(Boolean), function () {
       var items = rows.read();
       if (!items.length) return Promise.reject(new Error('Tap a kind of deliverable first.'));
-      return api('addDeliverables', { projectId: p.id, items: items }).then(function () { return kit.refresh(); })
+      var request = { projectId: p.id, items: items };
+      if (plan) {
+        var asked;
+        try { asked = plan.read(); } catch (error) { return Promise.reject(error); }
+        if (!asked.none && items.some(function (x) { return x.kind !== 'shoot'; })) request.billing = asked;
+      }
+      return api('addDeliverables', request).then(function () { return kit.refresh(); })
         .then(function () { close(); after(); say('Added'); });
     });
   }

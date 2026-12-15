@@ -981,6 +981,7 @@
     fixSpelling: function () { return sheets.fixSpelling.apply(null, arguments); } });
   var view = wall.viewChoice(sessionStorage);
   kit.icon = wall.icon;
+  kit.billing = window.VDBilling(kit);
   kit.sortable = window.VDSort(saveOrder);
   kit.sortPriority = window.VDSort(savePriority);
   kit.leadPicker = wall.leadPicker;
