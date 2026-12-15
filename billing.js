@@ -27,6 +27,26 @@ window.VDBilling = function (kit) {
     });
   }
 
+  // Dollar phases are fixed. Percent phases share what is left, the last one taking the odd cents.
+  function shares(total, phases) {
+    var number = Number(String(total === undefined ? '' : total).replace(/[$,\s]/g, ''));
+    var fixed = phases.reduce(function (n, p) { return n + (p.fixed || 0); }, 0);
+    if (!(number > 0)) return phases.map(function (p) { return p.fixed || ''; });
+    var rest = number - fixed, last = -1;
+    phases.forEach(function (p, i) { if (!p.fixed) last = i; });
+    var left = rest;
+    return phases.map(function (p, i) {
+      if (p.fixed) return p.fixed;
+      var amount = i === last ? Math.round(left * 100) / 100 : Math.round(rest * (Number(p.pct) || 0)) / 100;
+      left -= amount;
+      return amount;
+    });
+  }
+
+  function label(phase) {
+    return (phase.fixed ? money(phase.fixed) : phase.pct + '%') + ' ' + phase.name;
+  }
+
   function day(date) {
     return date ? new Date(date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
   }
@@ -83,22 +103,38 @@ window.VDBilling = function (kit) {
     var choice = start.plan || (start.none ? 'none' : 'half');
     var total = el('input', { value: start.total ? String(start.total) : '', inputmode: 'decimal', placeholder: '$0', 'aria-label': 'Total price' });
     var custom = (start.phases && start.plan === 'custom' ? start.phases : [{ name: 'Signing', pct: 50, when: 'signing' }, { name: 'Delivery', pct: 50, when: 'delivery' }])
-      .map(function (p) { return { name: p.name, pct: p.pct, when: p.when }; });
+      .map(function (p) { return { name: p.name, pct: p.fixed ? 0 : p.pct, fixed: p.fixed || 0, usd: !!p.fixed, when: p.when }; });
     var cards = {}, hints = {}, editor = el('div', { class: 'bill-custom' });
 
-    function sum() { return custom.reduce(function (n, p) { return n + (Number(p.pct) || 0); }, 0); }
+    function sum() { return custom.reduce(function (n, p) { return n + (p.usd ? 0 : Number(p.pct) || 0); }, 0); }
+    function dollars() { return custom.reduce(function (n, p) { return n + (p.usd ? Number(p.fixed) || 0 : 0); }, 0); }
+    function asPhases() { return custom.map(function (p) { return p.usd ? { name: p.name, fixed: Number(p.fixed) || 0 } : { name: p.name, pct: Number(p.pct) || 0 }; }); }
+
+    // What is wrong with the custom phases, or '' when they are fine.
+    function problem() {
+      var number = Number(String(total.value).replace(/[$,\s]/g, '')), fixed = dollars();
+      var anyShare = custom.some(function (p) { return !p.usd; }), anyDollar = custom.some(function (p) { return p.usd; });
+      if (custom.some(function (p) { return p.usd && !(Number(p.fixed) > 0); })) return 'Give every dollar phase an amount.';
+      if (anyShare && sum() !== 100) return anyDollar ? 'The percent phases share what the dollars leave. They must add up to 100%, not ' + sum() + '%.' : 'The phases must add up to 100%. They add up to ' + sum() + '%.';
+      if (anyDollar && !anyShare && number > 0 && Math.abs(number - fixed) > 0.004) return 'The dollar phases add up to ' + money(fixed) + ', not ' + money(number) + '. Clear the total or change a phase.';
+      if (anyDollar && anyShare && number > 0 && fixed >= number) return 'The dollar phases are ' + money(fixed) + ', which is all of the total.';
+      if (anyDollar && anyShare && !(number > 0)) return 'Enter a total so the percent phases know what they share.';
+      return '';
+    }
 
     function hint() {
       Object.keys(PLANS).forEach(function (key) {
         var amounts = split(total.value, PLANS[key].pcts);
         hints[key].textContent = amounts[0] === '' ? '' : amounts.map(money).join(' + ');
       });
-      var amounts = split(total.value, custom.map(function (p) { return Number(p.pct) || 0; }));
+      var amounts = shares(total.value, asPhases().map(function (p) { return p.fixed ? { fixed: p.fixed } : { pct: p.pct }; }));
       if (hints.custom) hints.custom.textContent = choice === 'custom' ? '' : 'Set your own phases';
       var readout = editor.querySelector('.bill-sum');
       if (readout) {
-        readout.textContent = 'Total ' + sum() + '%' + (sum() === 100 && amounts[0] !== '' ? ', ' + amounts.map(money).join(' + ') : '');
-        readout.className = 'bill-sum' + (sum() === 100 ? ' ok' : ' bad');
+        var wrong = problem(), anyShare = custom.some(function (p) { return !p.usd; });
+        var shown = amounts.every(function (a) { return a !== ''; });
+        readout.textContent = wrong || ((anyShare ? 'Total 100%' : 'Total ' + money(dollars())) + (shown ? ', ' + amounts.map(money).join(' + ') : ''));
+        readout.className = 'bill-sum' + (wrong ? ' bad' : ' ok');
       }
     }
 
@@ -106,14 +142,18 @@ window.VDBilling = function (kit) {
       editor.replaceChildren.apply(editor, custom.map(function (p, i) {
         return el('div', { class: 'bill-row' },
           el('input', { value: p.name, maxlength: 40, 'aria-label': 'Phase name', oninput: function () { p.name = this.value; } }),
-          el('input', { value: String(p.pct), inputmode: 'numeric', 'aria-label': 'Percent', oninput: function () { p.pct = Number(this.value) || 0; hint(); } }),
+          el('span', { class: 'bill-amt' },
+            el('input', { value: String(p.usd ? p.fixed || '' : p.pct), inputmode: 'decimal', 'aria-label': p.usd ? 'Dollar amount' : 'Percent',
+              oninput: function () { var n = Number(String(this.value).replace(/[$,\s]/g, '')) || 0; if (p.usd) p.fixed = n; else p.pct = n; hint(); } }),
+            el('select', { 'aria-label': 'Percent or dollars', onchange: function () { p.usd = this.value === 'usd'; if (p.usd && !p.fixed) p.fixed = 0; drawEditor(); } },
+              el('option', { value: 'pct', text: '%', selected: !p.usd }), el('option', { value: 'usd', text: '$', selected: !!p.usd }))),
           el('select', { 'aria-label': 'When it comes due', onchange: function () { p.when = this.value; } },
             WHEN.map(function (w) { return el('option', { value: w[0], text: w[1], selected: w[0] === p.when }); })),
           el('button', { type: 'button', class: 'quiet x', 'aria-label': 'Remove this phase', text: '×', disabled: custom.length < 2,
             onclick: function () { custom.splice(i, 1); drawEditor(); } }));
       }).concat([
         el('button', { type: 'button', class: 'bill-add', text: '+ Add a phase', disabled: custom.length >= 8,
-          onclick: function () { custom.push({ name: 'Phase ' + (custom.length + 1), pct: 0, when: 'manual' }); drawEditor(); } }),
+          onclick: function () { custom.push({ name: 'Phase ' + (custom.length + 1), pct: 0, fixed: 0, usd: false, when: 'manual' }); drawEditor(); } }),
         el('span', { class: 'bill-sum' })]));
       hint();
     }
@@ -147,9 +187,14 @@ window.VDBilling = function (kit) {
     function read() {
       if (choice === 'none') return { none: true };
       if (choice === 'custom') {
-        if (sum() !== 100) throw new Error('The phases must add up to 100%. They add up to ' + sum() + '%.');
         if (custom.some(function (p) { return !String(p.name).trim(); })) throw new Error('Give every phase a name.');
-        return { total: total.value.trim(), plan: 'custom', phases: custom.map(function (p) { return { name: String(p.name).trim(), pct: Number(p.pct), when: p.when }; }) };
+        var wrong = problem();
+        if (wrong) throw new Error(wrong);
+        return { total: total.value.trim(), plan: 'custom', phases: custom.map(function (p) {
+          var out = { name: String(p.name).trim(), when: p.when };
+          if (p.usd) out.fixed = Number(p.fixed); else out.pct = Number(p.pct);
+          return out;
+        }) };
       }
       return { total: total.value.trim(), plan: choice };
     }
@@ -191,7 +236,7 @@ window.VDBilling = function (kit) {
       el('input', { value: bill.total === '' ? '' : String(bill.total), inputmode: 'decimal', 'aria-label': 'Total price' }));
     var save = el('button', { type: 'button', class: 'primary', text: 'Save' });
     var remove = el('button', { type: 'button', class: 'quiet', text: 'Take payments off this one' });
-    var body = [locked ? el('div', {}, el('p', { class: 'bill-plan-now', text: bill.phases.map(function (x) { return x.pct + '% ' + x.name; }).join(', ') }), totalOnly, lockedNote) : plan.node,
+    var body = [locked ? el('div', {}, el('p', { class: 'bill-plan-now', text: bill.phases.map(label).join(', ') }), totalOnly, lockedNote) : plan.node,
       boxes.length ? el('div', {}, el('p', { class: 'bill-label', text: 'Bill together with' }), boxes.map(function (b) { return b.row; }),
         el('p', { class: 'bill-note', text: 'Deliverables that share a bar are marked invoiced and paid together. Delivery comes due when every one of them is delivered.' })) : null];
     var win = modal('Payments: ' + d.name, body, [remove, save]);
@@ -217,7 +262,7 @@ window.VDBilling = function (kit) {
     var bill = ((kit.data().billing) || []).filter(function (b) { return b.id === billId; })[0];
     var phase = bill && bill.phases[index];
     if (!phase) return;
-    var title = phase.pct + '% ' + phase.name + (phase.amount === '' ? '' : ', ' + money(phase.amount));
+    var title = label(phase) + (phase.amount === '' ? '' : ', ' + money(phase.amount));
     var date = el('input', { type: 'date', value: kit.data().today, 'aria-label': 'Date' });
     var act = function (state, text, kind, withDate) {
       return el('button', { type: 'button', class: kind || '', text: text, onclick: function () {
@@ -278,13 +323,13 @@ window.VDBilling = function (kit) {
     return el('div', { class: 'bill' },
       el('div', { class: 'bill-head' }, el('span', { text: 'Payments' }), el('small', { text: summary(bill) }), el('span', { class: 'grow' }), gear(bill, d, p, after)),
       el('div', { class: 'bill-bars', role: 'group', 'aria-label': 'Payments: ' + summary(bill) }, bill.phases.map(function (phase, i) {
-        var label = phase.pct + '% ' + phase.name;
-        return el('button', { type: 'button', class: 'ph ' + phase.state, title: label + (phase.amount === '' ? '' : ', ' + money(phase.amount)) + ', ' + caption(phase),
+        var text = label(phase);
+        return el('button', { type: 'button', class: 'ph ' + phase.state, title: text + (phase.amount === '' ? '' : ', ' + money(phase.amount)) + ', ' + caption(phase),
           onclick: function () { phaseWindow(bill.id, i, d, after); } },
-          el('i', {}), el('b', { text: label }), el('em', { text: caption(phase) }));
+          el('i', {}), el('b', { text: text }), el('em', { text: caption(phase) }));
       })),
       names.length ? el('p', { class: 'bill-shared', text: 'Billed together with ' + names.join(', ') }) : null);
   }
 
-  return { bar: bar, picker: picker, money: money, split: split, summary: summary, caption: caption };
+  return { bar: bar, picker: picker, money: money, split: split, shares: shares, label: label, summary: summary, caption: caption };
 };
