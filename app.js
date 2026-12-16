@@ -761,8 +761,8 @@
       meetingsPanel(p),
       transcriptsPanel(p),
       el('section', { class: 'panel' }, el('h2', { text: 'Email the client' }), bookingBox(p), picker, preview),
-      // Deliverables connect to ClickUp on their own, so this only shows where a job was already linked.
-      p.clickupListId ? el('section', { class: 'panel' }, el('h2', { text: 'ClickUp' }), clickupPanel(p, drawOpen), note) : null,
+      // Company 119 only. Its deliverables connect on their own, so this shows where a job was already linked.
+      p.company === 'C119' && p.clickupListId ? el('section', { class: 'panel' }, el('h2', { text: 'ClickUp' }), clickupPanel(p, drawOpen), note) : null,
       history.length ? el('section', { class: 'panel' }, el('h2', { text: 'History' }),
         el('ul', { class: 'history' }, history.map(function (h) {
           return el('li', {}, el('time', { text: h.date }), el('span', { text: h.what }));

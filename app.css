@@ -1055,3 +1055,19 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 .bill-picker { display: grid; gap: 10px; }
 .bill-amt { display: grid; grid-template-columns: minmax(0, 1fr) 40px; gap: 2px; }
 .bill-amt select { padding: 0 2px; }
+
+/* The paid bar on the Priority page: one short line. */
+.bill.mini { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0 0; }
+.bill.mini .bill-bars { order: 1; gap: 3px; }
+.bill.mini .bill-head { order: 2; margin: 0; gap: 4px; }
+.bill.mini .bill-head > span { display: none; }
+.bill.mini .bill-head small { font-size: 11px; }
+.bill.mini .bill-head .gear { width: 22px; height: 22px; }
+.bill.mini .bill-head .gear .i { width: 14px; height: 14px; }
+.bill.mini .ph { flex: none; width: 30px; padding: 6px 0; gap: 0; }
+.bill.mini .ph i { height: 7px; }
+.bill.mini .ph b, .bill.mini .ph em, .bill.mini .bill-shared { display: none; }
+.group.priority.compact .card.pri .body > :is(.bill, .bill-none) { grid-column: 1 / -1; margin: 0; }
+.group.priority.compact .card.pri .bill-start { padding: 1px 8px; font-size: 9px; }
+.hold-row { grid-template-columns: 58px minmax(0, 1fr) auto auto; }
+.hold-paid { margin-right: 10px; font-size: 11px; font-weight: 600; color: var(--slate); white-space: nowrap; }

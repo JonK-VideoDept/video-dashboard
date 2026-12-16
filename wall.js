@@ -576,12 +576,12 @@ window.VDWall = function (kit) {
         verdict(d, stageOf(live(), d), function () { move(d, approved(stageOf(live(), d), d)); }, function (on) { revise(d, on); },
           live().company === 'C119' && !d.clickupOff && stageOf(live(), d) === 'Internal Review'
             ? function () { kit.sendNewCut(live(), d, draw); } : null),
-        d.clickupDue ? el('div', { class: 'cu-due' },
+        d.clickupDue && live().company === 'C119' ? el('div', { class: 'cu-due' },
           el('button', { type: 'button', text: 'Update ClickUp', onclick: function () { tellClickup(d); } })) : null
       ];
     }
 
-    // The paid bar, for Video Dept. deliverables. On a priority card it shows only once payments are set up.
+    // The paid bar, for Video Dept. deliverables. On the Priority page it is one short line.
     function payBar(d) {
       return kit.billing ? kit.billing.bar(d, live(), draw, only !== undefined) : null;
     }
@@ -613,7 +613,9 @@ window.VDWall = function (kit) {
       } });
     }
 
+    // Only Company 119's work connects to ClickUp.
     function fromClickup() {
+      if (live().company !== 'C119') return null;
       return el('button', { type: 'button', class: board ? 'add' : '', text: 'Check ClickUp for deliverables', onclick: function () {
         kit.fromClickup(live(), function () { draw(); if (onMoved) onMoved(live()); });
       } });
@@ -957,9 +959,11 @@ window.VDWall = function (kit) {
     var name = priorityName(x), waited = x.p.waitingSince ? kit.dayCount(x.p.waitingSince, data().today) : 0;
     var days = waited > 0 ? waited + (waited === 1 ? ' day' : ' days') : 'Waiting';
     var what = x.d ? label(x.d) : '';
+    var paid = kit.billing && x.d && x.p.company === 'VD' ? kit.billing.note(x.d) : '';
     return el('a', { class: 'hold-row', href: '#p/' + x.p.id, title: name + '. Waiting on the client. Open it.' },
       el('i', { 'aria-hidden': 'true' }),
       el('b', { text: x.d ? x.p.client || kit.nameOf(x.p) : kit.nameOf(x.p) }, what ? el('em', { text: what }) : null),
+      paid ? el('small', { class: 'hold-paid', text: paid }) : null,
       el('span', { class: 'chip warm', text: days }));
   }
 

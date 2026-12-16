@@ -273,12 +273,12 @@ window.VDBilling = function (kit) {
     };
     var words, buttons, extra = null;
     if (phase.state === 'later') {
-      words = 'Comes due ' + WHEN_SAID[phase.when] + '.';
-      buttons = [act('due', 'Mark due now', 'primary')];
+      words = 'Comes due ' + WHEN_SAID[phase.when] + '. If the money is already in, mark it paid.';
+      buttons = [act('paid', 'Mark paid', 'primary', true), act('due', 'Mark due now')];
     } else if (phase.state === 'due') {
       words = 'Due now. Ask your bookkeeper to invoice it, then mark it invoiced.';
       var mail = phase.mail ? el('a', { class: 'button primary', href: phase.mail, target: '_blank', rel: 'noopener noreferrer', text: 'Email bookkeeper' }) : null;
-      buttons = [mail, act('invoiced', 'Mark invoiced', '', true), act('paid', 'Already paid', 'quiet', true)];
+      buttons = [mail, act('invoiced', 'Mark invoiced', '', true), act('paid', 'Mark paid', '', true)];
       if (phase.when === 'manual') buttons.push(act('', 'Back to later', 'quiet'));
       extra = bookkeeper(function () { win.close(); phaseWindow(billId, index, d, after); });
     } else if (phase.state === 'invoiced') {
@@ -286,10 +286,11 @@ window.VDBilling = function (kit) {
       buttons = [act('paid', 'Mark paid', 'primary', true), act('', 'Undo invoice', 'quiet')];
     } else {
       words = 'Paid' + (phase.paidOn ? ' ' + day(phase.paidOn) : '') + '.';
-      buttons = [act('invoiced', 'Undo paid', 'quiet')];
+      // One that was never invoiced goes back to coming due by itself.
+      buttons = [act(phase.invoicedOn ? 'invoiced' : '', 'Undo paid', 'quiet')];
     }
     var win = modal(title, [el('p', { class: 'bill-words', text: words }),
-      phase.state === 'later' || phase.state === 'paid' ? null : el('label', { class: 'bill-date' }, el('span', { text: 'Date' }), date), extra], buttons);
+      phase.state === 'paid' ? null : el('label', { class: 'bill-date' }, el('span', { text: 'Date' }), date), extra], buttons);
   }
 
   // Where the invoice request goes. Saved once; it stays on the sheet, never on the page.
@@ -309,18 +310,24 @@ window.VDBilling = function (kit) {
       onclick: function () { settings(bill, d, p, after); } }, kit.icon('gear'));
   }
 
+  // How much is in, in a few words, for a thin row. '' where there are no payments.
+  function note(d) {
+    var bill = billOf(d);
+    return bill ? summary(bill) : '';
+  }
+
   // Null where it does not apply: Company 119 work and shoots are not billed here.
-  // alone: shown on its own card, where a deliverable with no payments yet offers to add them.
-  function bar(d, p, after, alone) {
+  // small: on the Priority page, where it takes one short line.
+  function bar(d, p, after, small) {
     if (p.company !== 'VD' || d.kind === 'shoot') return null;
     var bill = billOf(d);
     if (!bill) {
-      return alone ? null : el('div', { class: 'bill-none' },
+      return el('div', { class: 'bill-none' },
         el('button', { type: 'button', class: 'bill-start', text: 'Add payments', onclick: function () { setup(d, after); } }));
     }
     var names = (kit.data().deliverables || []).filter(function (x) { return x.billId === bill.id && x.id !== d.id; })
       .map(function (x) { return x.name; });
-    return el('div', { class: 'bill' },
+    return el('div', { class: small ? 'bill mini' : 'bill' },
       el('div', { class: 'bill-head' }, el('span', { text: 'Payments' }), el('small', { text: summary(bill) }), el('span', { class: 'grow' }), gear(bill, d, p, after)),
       el('div', { class: 'bill-bars', role: 'group', 'aria-label': 'Payments: ' + summary(bill) }, bill.phases.map(function (phase, i) {
         var text = label(phase);
@@ -331,5 +338,5 @@ window.VDBilling = function (kit) {
       names.length ? el('p', { class: 'bill-shared', text: 'Billed together with ' + names.join(', ') }) : null);
   }
 
-  return { bar: bar, picker: picker, money: money, split: split, shares: shares, label: label, summary: summary, caption: caption };
+  return { bar: bar, note: note, picker: picker, money: money, split: split, shares: shares, label: label, summary: summary, caption: caption };
 };
