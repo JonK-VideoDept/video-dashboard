@@ -28,6 +28,8 @@ window.VDWall = function (kit) {
     due: 'M5 21V4h12l-2 4 2 4H5',
     kickoff: 'M4 4h16v12H10l-6 5z',
     script: 'M6 3h9l4 4v14H6zM9 10h7M9 14h7M9 18h4',
+    'script-none': 'M6 3h9l4 4v14H6zM12.5 10v7M9 13.5h7',
+    'script-ready': 'M6 3h9l4 4v14H6zM9 14l2.500 2.500 4.500-5',
     schedule: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',
     files: 'M3 5h6l2 3h10v12H3z',
     edit: 'M6 4a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5M6 15a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5M8 8l12 9M8 16l12-9',
@@ -629,13 +631,21 @@ window.VDWall = function (kit) {
 
     function tile(d) {
       var tools = el('div', { class: 'tools' },
-        hasScript(d) ? el('button', { type: 'button', class: 'script-btn', 'aria-expanded': String(popped[d.id] === 'scripts'), 'aria-label': 'Script for ' + label(d),
-          onclick: function () { pop(d, 'scripts'); } }, icon('script'), 'Script') : null,
+        scriptButton(d),
         openLink(d, 'button'));
       return el('article', { class: d.kind === 'shoot' ? 'dcard shoot' : 'dcard' }, stillColumn(d),
         // In the priority list the client and project lead, with the deliverable under them.
         el('div', { class: 'body' }, only === undefined ? null : where(), heading(d), work(d), payBar(d),
           el('div', { class: 'tail' }, chips(live()), tools), popped[d.id] === 'scripts' ? scriptMenu(d) : null));
+    }
+
+    // Green with a check once there is a script, dashed with a plus until then.
+    function scriptButton(d) {
+      if (!hasScript(d)) return null;
+      var has = /^https?:\/\//i.test(d.scriptUrl || '');
+      return el('button', { type: 'button', class: has ? 'script-btn ready' : 'script-btn', title: has ? 'Script ready' : 'No script yet',
+        'aria-expanded': String(popped[d.id] === 'scripts'), 'aria-label': (has ? 'Script ready for ' : 'No script yet for ') + label(d),
+        onclick: function () { pop(d, 'scripts'); } }, icon(has ? 'script-ready' : 'script-none'), 'Script');
     }
 
     // Open it, write a new one, or point the card at another document.

@@ -497,6 +497,8 @@ button.revise:hover, button.revise.on { background: var(--red); color: var(--whi
 .review-menu p { margin: 0; padding: 8px 12px; font-size: 12px; font-weight: 700; }
 .dcard .tools > .script-btn { display: inline-flex; align-items: center; gap: 5px; }
 .script-btn .i { width: 13px; height: 13px; }
+.dcard .tools > .script-btn:not(.ready) { border-style: dashed; }
+.dcard .tools > .script-btn.ready { border-color: #2F6B1F; background: #2F6B1F; color: #fff; }
 .script-menu a { display: flex; gap: 10px; padding: 9px 12px; border-bottom: 1px solid #DFE0E1; color: var(--ink); text-decoration: none; }
 .script-menu a:hover { background: #EEF0F1; }
 .script-menu .i { flex: none; width: 18px; height: 18px; }
