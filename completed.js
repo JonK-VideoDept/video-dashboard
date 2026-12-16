@@ -41,10 +41,12 @@ window.VDCompleted = function (kit, wall) {
 
   function row(r) {
     var p = r.project, d = r.deliverable;
+    // A job with nothing listed is named once, not twice.
+    var who = p.client || kit.nameOf(p), what = d ? wall.label(d) : kit.nameOf(p);
     var company = p.company === 'C119' ? ['c119', '119', 'Company 119'] : p.company === 'VD' ? ['vd', 'VD', 'Video Dept.'] : ['', '', 'No company'];
     return el('div', { class: r.owing ? 'done-row owing' : 'done-row' },
       el('i', { class: company[0], title: company[2], text: company[1] }),
-      el('div', { class: 'what' }, el('b', { text: p.client || kit.nameOf(p) }), el('em', { text: d ? wall.label(d) : kit.nameOf(p) })),
+      el('div', { class: 'what' }, el('b', { text: who }), !d && what === who ? null : el('em', { text: what })),
       el('time', { text: kit.shortDate(r.date) }),
       el('div', { class: 'money' }, d && kit.billing ? kit.billing.bar(d, p, kit.redraw, true) : null),
       el('a', { class: 'button', href: '#p/' + p.id, text: 'Open', 'aria-label': 'Open ' + kit.nameOf(p) }));
