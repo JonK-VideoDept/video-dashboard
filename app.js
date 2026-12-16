@@ -292,7 +292,7 @@
 
   // The list a project was opened from, and how far down it was scrolled.
   var from = null;
-  var LISTS = { '': 'home', '#home': 'home', '#workload': 'workload calendar', '#priority': 'priority', '#clients': 'clients' };
+  var LISTS = { '': 'home', '#home': 'home', '#workload': 'workload calendar', '#priority': 'priority', '#clients': 'clients', '#completed': 'completed' };
 
   function backTo(kind) {
     var hash = from ? from.hash : '#clients';
@@ -912,6 +912,7 @@
     if (view === 'home') home.show(app);
     else if (view === 'cost') costing.show();
     else if (view === 'workload') workload.show();
+    else if (view === 'completed') completed.show();
     // The job form saves every field, so it is never filled from an old list.
     else if ((view === 'c' || view === 'p') && stale) return holding();
     else if (view === 'c') clients.show(decodeURIComponent(parts[1] || ''), parts[2]);
@@ -990,6 +991,7 @@
   kit.page = page;
   kit.deliverables = function (p, onMoved) { return wall.deliverables(p, true, onMoved); };
   var kickoffs = window.VDKickoff(kit);
+  var completed = window.VDCompleted(kit, wall);
   kit.showPriority = function () { filter.company = ''; view.set('priority'); };
   var home = window.VDHome(kit, wall, sheets);
   kit.shootLink = function (p) { home.shootWindow(p); };

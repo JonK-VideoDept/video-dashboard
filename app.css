@@ -814,6 +814,7 @@ nav a[data-view="home"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://w
 nav a[data-view="priority"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h2M9 6h11M4 12h2M9 12h11M4 18h2M9 18h11'/%3E%3C/svg%3E"); }
 nav a[data-view="clients"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h6l2 3h10v12H3z'/%3E%3C/svg%3E"); }
 nav a[data-view="workload"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v16H4zM4 10h16M8 3v4M16 3v4'/%3E%3C/svg%3E"); }
+nav a[data-view="completed"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M8 12l3 3 5-6'/%3E%3C/svg%3E"); }
 nav a[data-view="prospects"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M2 21c0-4 3-6 7-6s7 2 7 6M19 7v6M16 10h6'/%3E%3C/svg%3E"); }
 nav a[data-view="new"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E"); }
 @media (max-width: 560px) {
@@ -1071,3 +1072,27 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 .group.priority.compact .card.pri .bill-start { padding: 1px 8px; font-size: 9px; }
 .hold-row { grid-template-columns: 58px minmax(0, 1fr) auto auto; }
 .hold-paid { margin-right: 10px; font-size: 11px; font-weight: 600; color: var(--slate); white-space: nowrap; }
+
+/* ---------- Completed ---------- */
+.completed { max-width: 980px; margin: 0 auto; }
+.completed .filters input { margin-left: auto; width: 220px; max-width: 100%; padding: 7px 12px; border: 0; border-radius: 4px; font: inherit; font-size: 13px; }
+.completed .filters button:last-of-type:not([aria-pressed="true"]) { border-color: #E5484D; color: #FF8A8E; }
+.done-month h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 18px 0 8px; font-size: 13px; }
+.done-month h2 small { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #C5CBD0; }
+.done-row { display: grid; grid-template-columns: 58px minmax(0, 1fr) 70px 230px auto; grid-template-areas: "co what when money open"; gap: 12px; align-items: center; min-height: 46px; margin-bottom: 3px; background: var(--gray); color: var(--ink); box-shadow: 0 6px 14px rgba(0, 0, 0, .4); }
+.done-row > i { grid-area: co; align-self: stretch; display: flex; align-items: center; justify-content: center; background: var(--slate); color: #fff; font-style: normal; font-size: 10px; font-weight: 800; }
+.done-row > i.vd { background: var(--red); }
+.done-row > i.c119 { background: var(--blue); }
+.done-row > .what { grid-area: what; min-width: 0; padding: 6px 0; font-size: 13px; }
+.done-row > .what b { margin-right: 10px; }
+.done-row > .what em { font-style: normal; color: var(--slate); }
+.done-row > time { grid-area: when; font-size: 12px; color: var(--slate); }
+.done-row > .money { grid-area: money; min-width: 0; }
+.done-row > .money .bill, .done-row > .money .bill-none { margin: 0; }
+.done-row.owing > .money .bill-head small { color: #B3202A; font-weight: 700; }
+.done-row > .button { grid-area: open; margin-right: 10px; padding: 3px 10px; border-width: 1px; border-color: var(--ink); color: var(--ink); font-size: 10px; }
+@media (max-width: 700px) {
+  .done-row { grid-template-columns: 38px minmax(0, 1fr) auto; grid-template-areas: "co what open" "co when open" "co money open"; gap: 2px 10px; padding: 0; }
+  .done-row > .money { padding-bottom: 6px; }
+  .completed .filters input { margin-left: 0; width: 100%; }
+}
