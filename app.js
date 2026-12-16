@@ -841,17 +841,24 @@
         revising: stage === now.stage && now.revising, internalRounds: now.internalRounds, externalRounds: now.externalRounds };
       var many = data.deliverables.some(function (d) { return d.projectId === p.id; });
       var set = function (value) { details.inputs.stage.value = value; typed = true; drawTrack(); say('Press Save changes to keep the new stage'); };
-      progress.replaceChildren(many ? wall.projectSteps(marked) : wall.projectPhases(marked, false, set),
+      // Only for the saved phase: a phase picked but not saved has no review to mark yet.
+      var reviewing = !many && stage === now.stage;
+      var menu = reviewing ? wall.reviewMenu(Object.assign({ review: now.review }, marked), stage, { mark: mark }) : null;
+      if (menu) menu.hidden = !menuOpen;
+      var toggle = function () { menuOpen = !menuOpen; drawTrack(); };
+      progress.replaceChildren(many ? wall.projectSteps(marked) : wall.projectPhases(marked, false, set, toggle),
         el('div', { class: 'stage' },
           el('b', { text: wall.stageName(marked) }),
-          // Only for the saved phase: a phase picked but not saved has nothing to mark yet.
-          !many && stage === now.stage ? wall.verdict(marked, stage, function () { set(wall.approved(stage, marked)); }, revise) : null,
-          el('button', { type: 'button', 'aria-pressed': String(stage === 'Hold'), text: 'Hold', onclick: function () { set('Hold'); } })));
+          reviewing ? wall.reviewChip(Object.assign({ review: now.review }, marked), stage, toggle) : null,
+          el('button', { type: 'button', 'aria-pressed': String(stage === 'Hold'), text: 'Hold', onclick: function () { set('Hold'); } })),
+        menu || '');
     }
     var progress = el('div', { class: 'panel progress' });
-    function revise(on) {
-      api('setRevisions', { projectId: p.id, on: on }).then(refresh).then(function () {
-        say(on ? 'Marked for changes' : 'New cut sent');
+    var menuOpen = false;
+    function mark(status) {
+      menuOpen = false;
+      api('setReview', { projectId: p.id, status: status }).then(refresh).then(function () {
+        say('Status saved');
         // A full redraw would wipe unsaved typing, so then only the bar and the waiting box follow.
         if (!typed) return render();
         details.inputs.waiting.checked = !!find(p.id).waiting;
@@ -958,7 +965,7 @@
     redraw: function () { render(); },
     addDeliverable: function (p, after) { sheets.addDeliverable(p, after); },
     fromClickup: function (p, after) { sheets.fromClickup(p, after); },
-    updateClickup: function (p, d, after) { sheets.updateClickup(p, d, after); },
+    updateClickup: function (p, d, after, review) { sheets.updateClickup(p, d, after, review); },
     sendNewCut: function (p, d, after) { sheets.sendNewCut(p, d, after); },
     connectClickup: function (p, d, after) { sheets.connectClickup(p, d, after); },
     editDeliverable: function (p, d, how, after) { sheets.editDeliverable(p, d, how, after); },

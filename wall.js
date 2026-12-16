@@ -173,12 +173,6 @@ window.VDWall = function (kit) {
     return { names: ['Preproduction', 'Production', 'Post-Production', airs ? 'Broadcast' : 'Delivered'], at: at };
   }
 
-  // Where a thumbs up sends it.
-  function approved(stage, item) {
-    if (stage === 'Internal Review') return 'External Review';
-    return item.ad ? 'Broadcast' : 'Delivered';
-  }
-
   function stageOf(p, d) { return d.at || (d.own ? '' : p.stage); }
 
   // The steps before Edit happen once for the whole project, unless this one has its own schedule.
@@ -272,7 +266,7 @@ window.VDWall = function (kit) {
 
   // The project's own progress: angled color bars, a small icon under each, the current one lit.
   // Delivered gets a bar only when there are no deliverables to mark it from.
-  function projectPhases(p, readonly, pick) {
+  function projectPhases(p, readonly, pick, current) {
     var list = mine(p).length ? PHASES.slice(0, -1) : PHASES;
     var here = PHASES.map(function (x) { return x[0]; }).indexOf(p.stage);
     return el('div', { class: 'bars', role: readonly ? 'img' : 'group', 'aria-label': 'Project: ' + (p.stage || 'not started') },
@@ -282,7 +276,7 @@ window.VDWall = function (kit) {
         if (readonly) return el('span', { class: state, title: phase[0] }, inside);
         return el('button', { type: 'button', class: state, title: phase[0], 'aria-pressed': String(i === here),
           'aria-label': 'Project: ' + phase[0], onclick: function () {
-            if (i === here) return;
+            if (i === here) { if (current && inReview(p.stage)) current(); return; }
             if (pick) pick(phase[0]); else moveProject(p, phase[0]);
           } }, inside);
       }));
@@ -311,24 +305,49 @@ window.VDWall = function (kit) {
     return 'revisions' + (inReview(stage) && round ? ', round ' + round : '');
   }
 
-  // Shown in review: thumbs up moves it on, thumbs down means changes are needed.
-  // sendCut: offered where the new cut goes back through ClickUp.
-  function verdict(item, stage, up, send, sendCut) {
+  // The statuses of a review. Tap the current phase, or the status itself, to change it.
+  var REVIEW_NAMES = [['ready', 'Ready for review'], ['sent', 'Sent for review'], ['edits', 'Needs edits / revisions'],
+    ['again', 'Edits are in, ready for another review']];
+
+  function reviewStatus(item) { return item.revising ? 'edits' : item.review || 'ready'; }
+
+  function reviewChip(item, stage, toggle, lead) {
     if (!inReview(stage)) return null;
-    if (item.revising) {
-      var said = revisionText(item, stage).replace('revisions', 'Needs changes');
-      return el('div', { class: 'verdict bad' }, el('b', { text: said }),
-        el('button', { type: 'button', class: sendCut ? '' : 'primary', text: 'New cut sent', onclick: function () { send(false); } }),
-        sendCut ? el('button', { type: 'button', class: 'primary', text: 'Send new cut', onclick: sendCut }) : null);
-    }
-    var thumb = function (kind, words, drawing, run) {
-      return el('button', { type: 'button', class: 'thumb ' + kind, 'aria-label': words, title: words, onclick: run }, drawing);
+    var now = reviewStatus(item), round = Number(stage === 'Internal Review' ? item.internalRounds : item.externalRounds);
+    var text = now === 'edits' ? 'Needs edits' + (round ? ', round ' + round : '')
+      : now === 'sent' ? 'Sent for review' + (lead && PEOPLE[lead] ? ' to ' + PEOPLE[lead].name : '')
+      : now === 'again' ? 'Ready for another review' : 'Ready for review';
+    return el('div', { class: 'review-now' }, el('button', { type: 'button', class: 'rstatus ' + now, text: text,
+      title: 'Change the review status', onclick: toggle }));
+  }
+
+  // how: { clickup, send, newCut, mark(status) }. clickup: sending also goes to the client lead there.
+  function reviewMenu(item, stage, how) {
+    if (!inReview(stage)) return null;
+    var now = reviewStatus(item), inside = Number(item.internalRounds) || 0, client = Number(item.externalRounds) || 0;
+    var says = {
+      ready: 'The cut is finished. Nothing is sent.',
+      sent: how.clickup ? 'Opens a preview, then sends to the client lead and updates ClickUp.' : 'Marks it only. Nothing is sent.',
+      edits: 'Back with you. Counts a revision round.',
+      again: now !== 'edits' && now !== 'again' ? 'Use after "Needs edits".'
+        : how.clickup ? 'Opens a preview, then sends the new cut to the lead.' : 'Marks it only. Nothing is sent.'
     };
-    var down = icon('up');
-    down.setAttribute('class', 'i flip');
-    return el('div', { class: 'verdict' }, el('span', { text: stage === 'Internal Review' ? 'Internal review' : 'Client review' }),
-      thumb('yes', 'Approved', icon('up'), up),
-      thumb('no', 'Needs changes', down, function () { send(true); }));
+    function choose(status) {
+      // Sending again is allowed where there is something to send.
+      var resend = how.clickup && status === 'sent';
+      if (status === now && !resend) return;
+      if (how.clickup && (status === 'sent' || status === 'again')) return item.revising ? how.newCut() : how.send();
+      how.mark(status);
+    }
+    return el('div', { class: 'review-menu', role: 'group', 'aria-label': stage + ' status' },
+      REVIEW_NAMES.map(function (name, i) {
+        return el('button', { type: 'button', 'aria-pressed': String(name[0] === now),
+          disabled: name[0] === 'again' && now !== 'edits' && now !== 'again' ? true : undefined,
+          onclick: function () { choose(name[0]); } },
+          el('i', { text: String(i + 1) }), el('span', {}, el('b', { text: name[1] }), el('small', { text: says[name[0]] })));
+      }),
+      el('p', { text: 'Revision rounds: ' + (inside + client) +
+        (inside + client ? ' (internal ' + inside + ', client ' + client + ')' : '') }));
   }
 
   // The mark by the project's name, which the list view shows too.
@@ -346,12 +365,15 @@ window.VDWall = function (kit) {
   // With deliverables, each has its own bar below, so the project shows only its four steps.
   function stageBlock(p) {
     var many = mine(p).length > 0;
-    return el('div', { class: 'progress' }, many ? projectSteps(p) : projectPhases(p),
+    var menu = many ? null : reviewMenu(p, p.stage, { mark: function (status) {
+      kit.change('setReview', { projectId: p.id, status: status }, 'Status saved');
+    } });
+    if (menu) menu.hidden = true;
+    var toggle = function () { menu.hidden = !menu.hidden; };
+    return el('div', { class: 'progress' }, many ? projectSteps(p) : projectPhases(p, false, null, toggle),
       el('div', { class: 'stage' }, el('b', { text: stageName(p) }),
-        many ? null : verdict(p, p.stage, function () { moveProject(p, approved(p.stage, p)); }, function (on) {
-          kit.change('setRevisions', { projectId: p.id, on: on }, on ? 'Marked for changes' : 'New cut sent');
-        }),
-        el('span', { text: p.statusNote })));
+        many ? null : reviewChip(p, p.stage, toggle),
+        el('span', { text: p.statusNote })), menu);
   }
 
   // ---------- Deliverables ----------
@@ -438,12 +460,21 @@ window.VDWall = function (kit) {
     }
 
     // The wall is redrawn so the waiting chip follows.
-    function revise(d, on) {
-      save(d, null, function (project, result) {
+    function setStatus(d, status) {
+      popped[d.id] = '';
+      save(d, null, function (project) {
         if (removable || board) { if (onMoved) onMoved(project); } else kit.redraw();
-        if (result.tags === 'failed') say('New cut marked, but ClickUp did not take the tags. Check "edits" and "review" on the task.', true);
-        else if (result.tags) say('New cut sent. ClickUp tags updated.');
-      }, 'setRevisions', { deliverableId: d.id, on: on });
+      }, 'setReview', { deliverableId: d.id, status: status });
+    }
+
+    function reviewBox(d) {
+      var done = function () { popped[d.id] = ''; draw(); };
+      return reviewMenu(d, stageOf(live(), d), {
+        clickup: live().company === 'C119' && !d.clickupOff,
+        send: function () { kit.updateClickup(live(), d, done, 'sent'); },
+        newCut: function () { kit.sendNewCut(live(), d, done); },
+        mark: function (status) { setStatus(d, status); }
+      });
     }
 
     function pop(d, which) {
@@ -454,6 +485,7 @@ window.VDWall = function (kit) {
     function tap(d, stage) {
       if (stage === 'Shoot Booked' || (stage === 'Script Writing' && hasScript(d))) return pop(d, stage);
       if (stage !== stageOf(live(), d)) move(d, stage);
+      else if (inReview(stage)) pop(d, stage);
     }
 
     function popButtons(d, stage, first) {
@@ -573,9 +605,9 @@ window.VDWall = function (kit) {
         waiting ? el('p', { class: 'shoot-wait', text: 'Waiting on the shoot' }) : null,
         deliverableBar(live(), d, function (stage) { tap(d, stage); }, which),
         which === 'Shoot Booked' ? shootBox(d) : which === 'Script Writing' ? scriptBox(d) : null,
-        verdict(d, stageOf(live(), d), function () { move(d, approved(stageOf(live(), d), d)); }, function (on) { revise(d, on); },
-          live().company === 'C119' && !d.clickupOff && stageOf(live(), d) === 'Internal Review'
-            ? function () { kit.sendNewCut(live(), d, draw); } : null),
+        which && which === stageOf(live(), d) && inReview(which) ? reviewBox(d)
+          : reviewChip(d, stageOf(live(), d), function () { pop(d, stageOf(live(), d)); },
+            live().company === 'C119' && !d.clickupOff ? live().lead : ''),
         d.clickupDue && live().company === 'C119' ? el('div', { class: 'cu-due' },
           el('button', { type: 'button', text: 'Update ClickUp', onclick: function () { tellClickup(d); } })) : null
       ];
@@ -1084,8 +1116,8 @@ window.VDWall = function (kit) {
   }
 
   return { card: card, hero: hero, mark: mark, badge: badge, icon: icon, label: label, deliverables: deliverables, clickupState: clickupState,
-    board: board, boardItems: boardItems, priorityList: priorityList, mergeOrder: mergeOrder, ranked: ranked, renumber: renumber, splitWaiting: splitWaiting, onClientHold: onClientHold, splitClientHold: splitClientHold, holdRow: holdRow, theirsRow: theirsRow, waitingNames: waitingNames, contactNote: contactNote, showsContact: showsContact, contactTag: contactTag, contactChip: contactChip, clientContact: clientContact, dayOf: dayOf, projectStep: projectStep, projectSteps: projectSteps, approved: approved, stepSave: stepSave,
-    shootSave: shootSave, calendarText: calendarText, deliverableBar: deliverableBar, verdict: verdict, moveProject: moveProject,
+    board: board, boardItems: boardItems, priorityList: priorityList, mergeOrder: mergeOrder, ranked: ranked, renumber: renumber, splitWaiting: splitWaiting, onClientHold: onClientHold, splitClientHold: splitClientHold, holdRow: holdRow, theirsRow: theirsRow, waitingNames: waitingNames, contactNote: contactNote, showsContact: showsContact, contactTag: contactTag, contactChip: contactChip, clientContact: clientContact, dayOf: dayOf, projectStep: projectStep, projectSteps: projectSteps, stepSave: stepSave,
+    shootSave: shootSave, calendarText: calendarText, deliverableBar: deliverableBar, reviewChip: reviewChip, reviewMenu: reviewMenu, moveProject: moveProject,
     tapToOpen: tapToOpen, viewChoice: viewChoice, viewSwitch: viewSwitch, leadChip: leadChip, leadPicker: leadPicker, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
     projectPhases: projectPhases, stageName: stageName, confirmMove: confirmMove, shoots: shoots };
 };

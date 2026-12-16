@@ -262,7 +262,7 @@ button.chip { text-decoration: underline; }
 .deliver .what em { font-style: normal; font-size: 11px; font-weight: 600; padding: 1px 6px; background: var(--gold); color: var(--ink); }
 .deliver .more { margin-left: auto; border: 0; padding: 2px 4px; font-size: 11px; text-decoration: underline; color: var(--slate); background: none; }
 .deliver .more:hover { color: var(--red); }
-.deliver .bars, .deliver .pop, .deliver .verdict { flex-basis: 100%; }
+.deliver .bars, .deliver .pop, .deliver .review-now, .deliver .review-menu { flex-basis: 100%; }
 .deliver .what { flex-basis: 100%; }
 .deliver .opts { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding-top: 6px; font-size: 13px; }
 .deliver .opts label { display: flex; align-items: center; gap: 7px; cursor: pointer; white-space: nowrap; }
@@ -478,16 +478,23 @@ button.revise:hover, button.revise.on { background: var(--red); color: var(--whi
 .bars .seg.dated .name { font-weight: 700; color: var(--ink); white-space: nowrap; }
 .pop input:not([type="date"]) { flex: 1 1 220px; min-width: 0; }
 .pop .button, .pop button { padding: 5px 10px; font-size: 10px; }
-.verdict { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-size: 12px; font-weight: 600; color: var(--ink); }
-.verdict .thumb { display: grid; place-items: center; width: 40px; height: 36px; padding: 0; }
-.verdict .thumb svg.i { width: 19px; height: 19px; }
-.verdict .yes { border-color: var(--green); color: var(--green); }
-.verdict .yes:hover { background: var(--green); color: var(--white); }
-.verdict .no { border-color: var(--red); color: var(--red); }
-.verdict .no:hover { background: var(--red); color: var(--white); }
-svg.i.flip { transform: rotate(180deg); }
-.verdict.bad b { color: var(--red); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
-.verdict.bad button { padding: 5px 10px; font-size: 10px; }
+.review-now { display: flex; justify-content: flex-end; }
+.rstatus { padding: 4px 10px; border: 2px solid var(--ink); border-radius: 3px; background: var(--white); color: var(--ink); font-size: 11px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.rstatus:hover { background: var(--ink); color: var(--white); }
+.rstatus.sent { border-color: var(--blue); color: var(--blue); }
+.rstatus.edits { border-color: var(--red); color: var(--red); }
+.rstatus.sent:hover { background: var(--blue); color: var(--white); }
+.rstatus.edits:hover { background: var(--red); color: var(--white); }
+.review-menu { max-width: 380px; margin: 6px 0 0 auto; border: 2px solid var(--ink); border-radius: 4px; background: var(--white); color: var(--ink); text-align: left; }
+.review-menu[hidden] { display: none; }
+.group.priority.compact .card.pri .review-menu { grid-column: 1 / -1; }
+.review-menu button { display: flex; gap: 10px; width: 100%; padding: 9px 12px; border: 0; border-bottom: 1px solid #DFE0E1; border-radius: 0; background: var(--white); color: var(--ink); text-align: left; letter-spacing: 0; text-transform: none; }
+.review-menu button:hover, .review-menu button[aria-pressed="true"] { background: #EEF0F1; color: var(--ink); }
+.review-menu button:disabled { opacity: .45; cursor: default; }
+.review-menu i { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: var(--white); font-style: normal; font-size: 11px; font-weight: 700; line-height: 20px; text-align: center; }
+.review-menu b { display: block; font-size: 13px; }
+.review-menu small { display: block; font-size: 11.5px; font-weight: 400; color: #5E676D; }
+.review-menu p { margin: 0; padding: 8px 12px; font-size: 12px; font-weight: 700; }
 .group.sorting .card.dragging { outline-color: var(--red); box-shadow: 0 14px 34px rgba(207, 35, 43, .55); }
 
 /* Phone. Kept last so it wins over the card and window styles above. */
@@ -566,7 +573,7 @@ svg.i.flip { transform: rotate(180deg); }
 .group.priority.sorting .card.pri { grid-template-columns: 58px minmax(0, 1fr); margin-bottom: 4px; }
 .group.priority.sorting .card.pri .number { height: 40px; font-size: 20px; }
 .group.priority.sorting .card.pri .dcard { grid-template-columns: minmax(0, 1fr); }
-.group.priority.sorting .card.pri :is(.still, .bars, .verdict, .tail, .more, .pop, .opts, .found, .phases, .call) { display: none; }
+.group.priority.sorting .card.pri :is(.still, .bars, .review-now, .review-menu, .tail, .more, .pop, .opts, .found, .phases, .call) { display: none; }
 .group.priority.sorting .card.pri .body { justify-content: center; gap: 6px; padding: 8px 12px; }
 .group.priority.sorting .card.pri .where { font-size: 15px; }
 .group.priority.sorting .card.pri .where a { font-size: 13px; }
@@ -737,18 +744,14 @@ button.tile.big:hover { background: #A81B22; outline-color: var(--paper); }
 .group.priority.compact .card.pri .body > .where a { font-size: 12px; }
 .group.priority.compact .card.pri .body > .what { grid-area: 2 / 1; margin: 0; gap: 7px; font-size: 12px; }
 .group.priority.compact .card.pri .body > .bars { grid-area: 1 / 2 / span 2; }
-.group.priority.compact .card.pri .body > :is(.verdict, .shoot-wait, .shoot-next, div:not([class])) { grid-area: 1 / 3 / span 2; justify-self: end; align-self: center; }
+.group.priority.compact .card.pri .body > :is(.review-now, .shoot-wait, .shoot-next, div:not([class])) { grid-area: 1 / 3 / span 2; justify-self: end; align-self: center; }
 .group.priority.compact .card.pri .body:not(:has(> .what)) > .where { grid-row: 1 / span 2; }
 /* A project with nothing listed has one block for its bar and stage; its pieces join the same columns. */
 .group.priority.compact .card.pri :is(.progress, .stage) { display: contents; }
 .group.priority.compact .card.pri .stage > :is(b, span) { display: none; }
 .group.priority.compact .card.pri .progress > :is(.bars, .phases) { grid-area: 1 / 2 / span 2; }
-.group.priority.compact .card.pri .stage > .verdict { grid-area: 1 / 3 / span 2; justify-self: end; }
-.group.priority.compact .card.pri .verdict > span { display: none; }
-.group.priority.compact .card.pri .verdict.bad { flex-direction: column; align-items: flex-end; gap: 2px; }
-.group.priority.compact .card.pri .verdict.bad b { font-size: 9px; letter-spacing: 0; white-space: nowrap; }
-.group.priority.compact .card.pri .body :is(.shoot-next button, div:not([class]) > button, .verdict.bad button) { padding: 4px 8px; font-size: 9px; }
-.group.priority.compact .card.pri .verdict .thumb { width: 32px; height: 28px; }
+.group.priority.compact .card.pri .stage > .review-now { grid-area: 1 / 3 / span 2; justify-self: end; }
+.group.priority.compact .card.pri .body :is(.shoot-next button, div:not([class]) > button, .review-now button) { padding: 4px 8px; font-size: 9px; }
 .group.priority.compact .card.pri .bars .bar { height: 10px; }
 .group.priority.compact .card.pri .bars .seg { gap: 3px; min-height: 28px; justify-content: flex-start; }
 .group.priority.compact .card.pri .bars .dot { display: none; }
@@ -761,8 +764,7 @@ button.tile.big:hover { background: #A81B22; outline-color: var(--paper); }
   .group.priority.compact .card.pri .body > .where { grid-area: 1 / 1; }
   .group.priority.compact .card.pri .body > .what { grid-area: 2 / 1; }
   .group.priority.compact .card.pri .body > .bars, .group.priority.compact .card.pri .progress > :is(.bars, .phases) { grid-area: 3 / 1; }
-  .group.priority.compact .card.pri .body > :is(.verdict, .shoot-wait, .shoot-next, div:not([class])), .group.priority.compact .card.pri .stage > .verdict { grid-area: 4 / 1; justify-self: start; }
-  .group.priority.compact .card.pri .verdict.bad { flex-direction: row; align-items: center; gap: 8px; }
+  .group.priority.compact .card.pri .body > :is(.review-now, .shoot-wait, .shoot-next, div:not([class])), .group.priority.compact .card.pri .stage > .review-now { grid-area: 4 / 1; justify-self: start; }
 }
 
 /* ---------- Lift: soft shadows and barely rounded corners over the same colors ---------- */

@@ -330,17 +330,19 @@ window.VDForm = function (kit) {
   }
 
   // Shows what ClickUp would be told about one deliverable. Nothing is sent until Jon presses the button.
-  function updateClickup(p, d, after) {
+  // review: 'sent' when Jon chose "Sent for review".
+  function updateClickup(p, d, after, review) {
     var body = el('div', { class: 'wide-field cu-form' });
     var draft, picker, words, over;
     function done(message) {
       return kit.refresh().then(function () { close(); after(); say(message); });
     }
     function chosen() { return draft.tasks.filter(function (t) { return t.id === picker.value; })[0]; }
-    var win = windowFor('Update ClickUp: ' + d.name, 'Update ClickUp', [body], function () {
+    var win = windowFor((review ? 'Send for review: ' : 'Update ClickUp: ') + d.name, review ? 'Send for review' : 'Update ClickUp', [body], function () {
       var task = chosen();
       if (!task) return Promise.reject(new Error('Pick the ClickUp task first.'));
       var sent = { deliverableId: d.id, taskId: task.id, from: task.status, phase: draft.phase, comment: words.value };
+      if (review) sent.review = review;
       if (over && over.who.value) sent.handoff = { to: over.who.value, link: over.link.value.trim(), was: task.people || [] };
       return api('clickupSend', sent)
         .then(function () { kit.commentsChanged(task.id); return done(sent.handoff ? 'ClickUp updated and handed over' : 'ClickUp updated'); });
@@ -360,11 +362,11 @@ window.VDForm = function (kit) {
     function look() {
       body.replaceChildren(line('Checking ClickUp'));
       tidy.hidden = true;
-      api('clickupDraft', { deliverableId: d.id }).then(function (found) {
+      api('clickupDraft', review ? { deliverableId: d.id, review: review } : { deliverableId: d.id }).then(function (found) {
         draft = found;
         if (!draft.tasks.length) {
           body.replaceChildren(line('I found no ClickUp tasks for ' + p.client + '. Connect it to one first.'),
-            el('button', { type: 'button', class: 'primary', text: 'Connect a task', onclick: function () { connectClickup(p, d, after); } }), skip);
+            el('button', { type: 'button', class: 'primary', text: 'Connect a task', onclick: function () { connectClickup(p, d, after); } }), review ? '' : skip);
           return;
         }
         var status = line('');
@@ -382,7 +384,7 @@ window.VDForm = function (kit) {
         words.value = draft.comment;
         show();
         body.replaceChildren.apply(body, pick.nodes.concat([status, el('label', {}, 'Comment, posted under your name', words)],
-          over ? over.nodes : [], [skip]));
+          over ? over.nodes : [], review ? [] : [skip]));
         send.disabled = false;
         tidy.hidden = false;
       }).catch(function (error) {
