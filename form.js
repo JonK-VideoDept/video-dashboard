@@ -990,6 +990,11 @@ window.VDForm = function (kit) {
     function preview(found) {
       if (!found) return [];
       if (found.scenes) {
+        var seen = found.scenes.concat(found.closing || []).some(function (s) { return s.visual; });
+        if (!seen) {
+          return [el('div', { class: 'script-read' }, found.scenes.map(function (s) { return el('p', { text: s.speaker + ': ' + s.audio }); }),
+            found.closing ? el('p', { text: 'Closing: ' + found.closing.audio }) : null)];
+        }
         var rows = found.scenes.map(function (s) { return [s.speaker + ': ' + s.audio, s.visual]; });
         if (found.closing) rows.push(['Closing: ' + found.closing.audio, found.closing.visual]);
         return [el('div', { class: 'script-table' }, el('b', { text: 'Script / audio' }), el('b', { text: 'Visual / action' }),
@@ -1013,10 +1018,19 @@ window.VDForm = function (kit) {
       ideas.value = last.ideas || '';
       var notes = tick('Include the kickoff notes', brief.notes.length > 0 && last.notes !== false);
       var talk = tick('Include the latest meeting transcript', last.transcript === true);
-      slides = [{ node: length.node }, { node: website.node }, { node: message.node }, { node: theme.node },
+      function choice(label, on) {
+        var input = el('input', { type: 'radio', name: 'script-visuals' });
+        input.checked = on;
+        return { input: input, node: el('label', { class: 'check' }, input, label) };
+      }
+      // The spoken words alone unless visuals were asked for. Company 119 scripts are voiceover already.
+      var spoken = choice('Voiceover only', last.visuals !== true), seeing = choice('Voiceover and visuals', last.visuals === true);
+      slides = (brief.company === 'C119' ? [] : [{ node: el('fieldset', { class: 'tones which' },
+        el('legend', { text: 'Voiceover only, or visuals too?' }), el('div', {}, spoken.node, seeing.node)) }]).concat([
+        { node: length.node }, { node: website.node }, { node: message.node }, { node: theme.node },
         { node: el('fieldset', { class: 'tones' }, el('legend', { text: 'What tone? Tick any that fit.' }),
           el('div', {}, tones.map(function (t) { return t.node; })), own.node) },
-        { node: el('label', {}, 'Any ideas to make it stand out?', ideas) }];
+        { node: el('label', {}, 'Any ideas to make it stand out?', ideas) }]);
       if (brief.notes.length || brief.transcript) {
         slides.push({ node: el('fieldset', {}, el('legend', { text: 'What else should the writer see?' }),
           brief.notes.length ? notes.node : null, brief.transcript ? talk.node : null) });
@@ -1025,7 +1039,8 @@ window.VDForm = function (kit) {
         return { length: length.input.value.trim(), website: website.input.value.trim(), message: message.input.value.trim(),
           theme: theme.input.value.trim(), own: own.input.value.trim(), ideas: ideas.value.trim(),
           tones: tones.filter(function (t) { return t.input.checked; }).map(function (t) { return t.input.value; }),
-          notes: notes.input.checked, transcript: talk.input.checked };
+          notes: notes.input.checked, transcript: talk.input.checked,
+          visuals: seeing.input.checked };
       };
       // Kept at every step, so closing part way loses nothing. A failure must not get in the way of the script.
       var saved = '';

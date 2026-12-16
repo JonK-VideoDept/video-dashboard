@@ -1,10 +1,14 @@
 // Start script: the request Jon pastes into ChatGPT, and reading the answer he pastes back.
 window.VDScript = (function () {
+  var ASK = 'Reply with one code block and nothing else, in exactly this shape.';
+  var END = 'End with this section:', CLOSING = 'CLOSING TEXT: the closing line or call to action';
   var SHAPE = {
-    VD: ['Reply with one code block and nothing else, in exactly this shape.',
-      'One section for each scene, with a line of three dashes between sections:',
+    VD: [ASK, 'One section for each scene, with a line of three dashes between sections:',
       'SPEAKER: who is heard (Voiceover, or a name)', 'the spoken lines', 'VISUAL: what we see', '---',
-      'End with this section:', 'CLOSING TEXT: the closing line or call to action', 'VISUAL: the closing card'],
+      END, CLOSING, 'VISUAL: the closing card'],
+    VD_SPOKEN: ['Write only the words that are spoken. No visuals, shot descriptions or stage directions.', ASK,
+      'One section for each part, with a line of three dashes between sections:',
+      'SPEAKER: who is heard (Voiceover, or a name)', 'the spoken lines', '---', END, CLOSING],
     C119: ['Reply with one code block and nothing else, in exactly this shape.',
       'SCRIPT', 'the voiceover lines', '[Name, on camera]: short highlights of interview clips',
       '[Closing card, text on screen: logo and call to action]', 'INTERVIEW QUESTIONS',
@@ -36,7 +40,7 @@ window.VDScript = (function () {
     out.push('', 'How it should sound:', brief.voice, '',
       'Keep it to the length above, at about 130 spoken words a minute.',
       'Use only the facts given here. Mark anything missing as [to confirm]. Do not use em dashes.', '');
-    return out.concat(SHAPE[brief.company === 'C119' ? 'C119' : 'VD']).join('\n');
+    return out.concat(SHAPE[brief.company === 'C119' ? 'C119' : form.visuals ? 'VD' : 'VD_SPOKEN']).join('\n');
   }
 
   // The code block if there is one, without the bold and heading marks ChatGPT likes.

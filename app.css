@@ -1142,4 +1142,5 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 .full .script-form > label textarea { min-height: 34vh; }
 .full .script-form .tones label.check { font-size: 16px; }
 .full .script-form .note { font-size: 14px; }
-
+.script-form .which > div { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.full .script-form .which label.check { font-size: 20px; }
