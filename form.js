@@ -951,5 +951,100 @@ window.VDForm = function (kit) {
     });
   }
 
-  return { chooseNew: chooseNew, newProject: newProject, addDeliverable: addDeliverable, fromClickup: fromClickup, updateClickup: updateClickup, sendNewCut: sendNewCut, fixSpelling: fixSpelling, connectClickup: connectClickup, editDeliverable: editDeliverable, newFromClickup: newFromClickup, findPhoto: findPhoto, editClient: editClient, close: close };
+  // Start script: check the details, have ChatGPT write it beside the dashboard, paste it back, make the doc.
+  // after(url) runs once the document is made.
+  function startScript(p, d, after) {
+    var body = el('div', { class: 'wide-field script-form' }, el('p', { class: 'note', role: 'status', text: 'Getting the details' }));
+    var brief, script = null, answer;
+    function make(written) {
+      var request = { deliverableId: d.id };
+      if (written) request.script = written;
+      return api('makeScript', request).then(function (result) {
+        d.scriptUrl = result.url;
+        return kit.refresh().then(function () { close(); after(result.url); say('Script ready. Tap Open script.'); });
+      });
+    }
+    var win = windowFor('Start script: ' + d.name, 'Make the doc', [body], function () { return make(script); });
+    win.save.hidden = win.save.disabled = true;
+    // The ChatGPT window takes the right side of the screen, so the dashboard stays in view.
+    function beside() {
+      var wide = Math.max(420, Math.round(window.screen.availWidth * 0.42));
+      window.open('https://chatgpt.com/', 'vdChatGPT', 'popup=yes,width=' + wide + ',height=' + window.screen.availHeight
+        + ',left=' + (window.screen.availWidth - wide) + ',top=0');
+    }
+    function field(label, value, holder) {
+      var input = el('input', { value: value || '', maxlength: 500, placeholder: holder || '' });
+      return { input: input, node: el('label', {}, label, input) };
+    }
+    function tick(label, on) {
+      var box = el('input', { type: 'checkbox' });
+      box.checked = on;
+      return { input: box, node: el('label', { class: 'check' }, box, label) };
+    }
+    function preview(found) {
+      if (!found) return [];
+      if (found.scenes) {
+        var rows = found.scenes.map(function (s) { return [s.speaker + ': ' + s.audio, s.visual]; });
+        if (found.closing) rows.push(['Closing: ' + found.closing.audio, found.closing.visual]);
+        return [el('div', { class: 'script-table' }, el('b', { text: 'Script / audio' }), el('b', { text: 'Visual / action' }),
+          rows.map(function (r) { return [el('p', { text: r[0] }), el('p', { text: r[1] })]; }))];
+      }
+      return [el('div', { class: 'script-read' }, el('p', { text: found.script }),
+        found.questions.map(function (q) { return el('p', { text: q }); }))];
+    }
+    function details() {
+      var length = field('Length', brief.length, '60 seconds'), website = field('Client website', brief.website, 'https://');
+      var message = field('Main message', brief.message, 'What should they remember?');
+      var theme = field('Theme', '', 'A first visit, a day on the job');
+      var tone = el('select', {}, ['Warm', 'Confident', 'Energetic', 'Plain'].map(function (t) { return el('option', { value: t, text: t }); }));
+      var notes = tick('Include the kickoff notes', brief.notes.length > 0);
+      var talk = tick('Include the latest meeting transcript', false);
+      var go = el('button', { type: 'button', class: 'primary', text: 'Copy and open ChatGPT', onclick: function () {
+        ask(window.VDScript.prompt(brief, { length: length.input.value.trim(), website: website.input.value.trim(),
+          message: message.input.value.trim(), theme: theme.input.value.trim(), tone: tone.value,
+          notes: notes.input.checked, transcript: talk.input.checked }));
+      } });
+      var blank = el('button', { type: 'button', class: 'quiet', text: 'Make a blank doc instead', onclick: function () {
+        this.disabled = true;
+        make(null).catch(function (error) { say(error.message, true); });
+      } });
+      body.replaceChildren(length.node, website.node, message.node, theme.node, el('label', {}, 'Tone', tone),
+        brief.notes.length ? notes.node : el('p', { class: 'note', text: 'No kickoff notes saved for this job.' }),
+        brief.transcript ? talk.node : '', el('div', { class: 'script-go' }, go, blank));
+      win.save.hidden = win.save.disabled = true;
+    }
+    function ask(request) {
+      var said = el('p', { class: 'note', role: 'status', text: 'Copied. In the ChatGPT window press Ctrl+V, then Enter. Copy its answer and paste it here.' });
+      var text = el('textarea', { rows: 6, readonly: true, 'aria-label': 'The request for ChatGPT' });
+      text.value = request;
+      function copy() {
+        var failed = function () {
+          var full = text.closest('details');
+          if (full) full.open = true;
+          said.textContent = 'This browser would not copy it. Open "The request", copy it, and paste it into ChatGPT.';
+        };
+        if (!navigator.clipboard) return failed();
+        navigator.clipboard.writeText(request).catch(failed);
+      }
+      answer = el('textarea', { rows: 8, placeholder: 'Paste the script here', 'aria-label': 'Paste the script here' });
+      var shown = el('div', {});
+      answer.oninput = function () {
+        script = window.VDScript.parse(brief.company, answer.value);
+        win.save.hidden = win.save.disabled = !script;
+        shown.replaceChildren.apply(shown, script ? preview(script) : answer.value.trim()
+          ? [el('p', { class: 'problem', text: 'I cannot read that as a script. Copy the whole answer from ChatGPT.' })] : []);
+      };
+      // Copied first: once the other window opens, this one may no longer be allowed to.
+      copy();
+      beside();
+      body.replaceChildren(said, answer, shown, el('details', {}, el('summary', { text: 'The request' }), text),
+        el('div', { class: 'script-go' },
+          el('button', { type: 'button', text: 'Copy again and reopen ChatGPT', onclick: function () { copy(); beside(); } }),
+          el('button', { type: 'button', class: 'quiet', text: 'Change the details', onclick: details })));
+    }
+    api('scriptBrief', { deliverableId: d.id }).then(function (found) { brief = found; details(); })
+      .catch(function (error) { body.replaceChildren(el('p', { class: 'problem', role: 'alert', text: error.message })); });
+  }
+
+  return { startScript: startScript, chooseNew: chooseNew, newProject: newProject, addDeliverable: addDeliverable, fromClickup: fromClickup, updateClickup: updateClickup, sendNewCut: sendNewCut, fixSpelling: fixSpelling, connectClickup: connectClickup, editDeliverable: editDeliverable, newFromClickup: newFromClickup, findPhoto: findPhoto, editClient: editClient, close: close };
 };

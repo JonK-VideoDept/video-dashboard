@@ -506,20 +506,18 @@ window.VDWall = function (kit) {
         popButtons(d, 'Shoot Booked', saveDate));
     }
 
+    function startScript(d) {
+      kit.startScript(live(), d, function (url) {
+        mine(p).filter(function (x) { return x.id === d.id; })[0].scriptUrl = url;
+        popped[d.id] = '';
+        draw();
+      });
+    }
+
     function scriptBox(d) {
       var paste = el('input', { value: d.scriptUrl || '', maxlength: 1000, inputmode: 'url', placeholder: 'Or paste a script link',
         'aria-label': 'Script link for ' + label(d), onchange: function () { save(d, { scriptUrl: this.value }, function () {}); } });
-      var start = el('button', { type: 'button', class: 'primary', text: 'Start script', onclick: function () {
-        this.disabled = true;
-        say('Making the script');
-        // The doc is opened from its link: a window opened after waiting would be blocked.
-        api('makeScript', { deliverableId: d.id }).then(function (result) {
-          mine(p).filter(function (x) { return x.id === d.id; })[0].scriptUrl = result.url;
-          d.scriptUrl = result.url;
-          draw();
-          say('Script ready. Tap Open script.');
-        }).catch(failed);
-      } });
+      var start = el('button', { type: 'button', class: 'primary', text: 'Start script', onclick: function () { startScript(d); } });
       return el('div', { class: 'editor pop' },
         popButtons(d, 'Script Writing', scriptLink(d, 'button primary') || start), paste);
     }
@@ -631,7 +629,7 @@ window.VDWall = function (kit) {
 
     function tile(d) {
       var tools = el('div', { class: 'tools' },
-        hasScript(d) ? scriptLink(d, 'button') || el('button', { type: 'button', text: 'Start script', onclick: function () { pop(d, 'Script Writing'); } }) : null,
+        hasScript(d) ? scriptLink(d, 'button') || el('button', { type: 'button', text: 'Start script', onclick: function () { startScript(d); } }) : null,
         openLink(d, 'button'));
       return el('article', { class: d.kind === 'shoot' ? 'dcard shoot' : 'dcard' }, stillColumn(d),
         // In the priority list the client and project lead, with the deliverable under them.

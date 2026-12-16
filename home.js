@@ -127,14 +127,10 @@ window.VDHome = function (kit, wall, sheets) {
       if (x.d.scriptUrl) slot.appendChild(open(x.d.scriptUrl));
       else {
         slot.appendChild(el('button', { type: 'button', class: 'primary', text: 'Start script', onclick: function () {
-          var button = this;
-          button.disabled = true;
-          // The doc is opened from its link: a window opened after waiting would be blocked.
-          api('makeScript', { deliverableId: x.d.id }).then(function (result) {
-            x.d.scriptUrl = result.url;
-            slot.replaceChildren(open(result.url));
-            say('Script ready. Tap Open script.');
-          }).catch(function (error) { button.disabled = false; failed(error); });
+          kit.startScript(x.p, x.d, function (url) {
+            x.d.scriptUrl = url;
+            slot.replaceChildren(open(url));
+          });
         } }));
       }
       return el('li', {}, el('span', {}, el('b', { text: wall.label(x.d) }), el('span', { text: x.p.client })), slot);

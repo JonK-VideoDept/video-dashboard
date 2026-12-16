@@ -1109,3 +1109,12 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 .sent-line.gone { max-height: 0; margin: 0; opacity: 0; }
 .theirs-row.arrived { animation: sent-in .5s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes sent-in { from { transform: translateX(-105%); } to { transform: none; } }
+
+/* Start script: the details, then the pasted answer. */
+.script-form { display: grid; gap: 10px; }
+.script-form label.check { display: flex; align-items: center; gap: 8px; }
+.script-form label.check input { width: auto; }
+.script-go { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.script-table { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border: 1px solid #D2D4D6; }
+.script-table > * { margin: 0; padding: 8px 10px; border-bottom: 1px solid #D2D4D6; white-space: pre-wrap; font-size: 13px; }
+.script-read p { white-space: pre-wrap; margin: 0 0 8px; font-size: 13px; }

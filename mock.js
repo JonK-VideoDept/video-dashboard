@@ -59,7 +59,7 @@
       remove: function (calendarId, id) { delete booked[id]; }
     }
   };
-  window.SpreadsheetApp = { getActiveSpreadsheet: function () {
+  window.SpreadsheetApp = { flush: function () {}, getActiveSpreadsheet: function () {
     return { getSheetByName: function (n) { return tabs[n] || null; }, insertSheet: function (n) { return (tabs[n] = sheet()); } };
   } };
   window.PropertiesService = { getScriptProperties: function () {
@@ -109,7 +109,7 @@
   };
   // A pretend Drive, enough for Start script: the "document" is only a link.
   var made = 0;
-  var blank = { getParent: function () { return { getNumChildren: function () { return 0; } }; }, findText: function () { return null; } };
+  var blank = { getParent: function () { return { getNumChildren: function () { return 0; } }; }, findText: function () { return null; }, getTables: function () { return []; }, replaceText: function () {} };
   window.DriveApp = {
     getFoldersByName: function () { return { hasNext: function () { return true; }, next: function () { return {}; } }; },
     getFileById: function () { return { makeCopy: function () { var id = 'demo-script-' + (made += 1); return { getId: function () { return id; } }; } }; }
