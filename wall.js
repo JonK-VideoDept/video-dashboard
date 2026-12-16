@@ -629,12 +629,39 @@ window.VDWall = function (kit) {
 
     function tile(d) {
       var tools = el('div', { class: 'tools' },
-        hasScript(d) ? scriptLink(d, 'button') || el('button', { type: 'button', text: 'Start script', onclick: function () { startScript(d); } }) : null,
+        hasScript(d) ? el('button', { type: 'button', class: 'script-btn', 'aria-expanded': String(popped[d.id] === 'scripts'), 'aria-label': 'Script for ' + label(d),
+          onclick: function () { pop(d, 'scripts'); } }, icon('script'), 'Script') : null,
         openLink(d, 'button'));
       return el('article', { class: d.kind === 'shoot' ? 'dcard shoot' : 'dcard' }, stillColumn(d),
         // In the priority list the client and project lead, with the deliverable under them.
         el('div', { class: 'body' }, only === undefined ? null : where(), heading(d), work(d), payBar(d),
-          el('div', { class: 'tail' }, chips(live()), tools)));
+          el('div', { class: 'tail' }, chips(live()), tools), popped[d.id] === 'scripts' ? scriptMenu(d) : null));
+    }
+
+    // Open it, write a new one, or point the card at another document.
+    function scriptMenu(d) {
+      var row = function (tag, mark, title, words, props) {
+        return el(tag, props, icon(mark), el('span', {}, el('b', { text: title }), el('small', { text: words })));
+      };
+      var has = /^https?:\/\//i.test(d.scriptUrl || '');
+      var paste = el('input', { maxlength: 1000, inputmode: 'url', placeholder: 'Paste the script link', 'aria-label': 'Script link for ' + label(d) });
+      var join = el('button', { type: 'button', class: 'primary', text: 'Connect', onclick: function () {
+        var link = paste.value.trim();
+        if (!link) return paste.focus();
+        this.disabled = true;
+        popped[d.id] = '';
+        save(d, { scriptUrl: link }, function () { say('Script connected'); });
+      } });
+      var box = el('div', { class: 'connect', hidden: true }, paste, join);
+      paste.onkeydown = function (event) { if (event.key === 'Enter') { event.preventDefault(); join.click(); } };
+      return el('div', { class: 'review-menu script-menu', role: 'group', 'aria-label': 'Script for ' + label(d) },
+        has ? row('a', 'script', 'Open script', 'Opens the document.', { href: d.scriptUrl, target: '_blank', rel: 'noopener noreferrer' })
+          : row('button', 'script', 'Open script', 'No script yet.', { type: 'button', disabled: true }),
+        row('button', 'sync', 'Generate new script', has ? 'Makes a new document. The old one stays in Drive.' : 'Add the details and ChatGPT writes it.',
+          { type: 'button', onclick: function () { popped[d.id] = ''; draw(); startScript(d); } }),
+        row('button', 'files', 'Connect to different script', 'Paste a link to another document.',
+          { type: 'button', onclick: function () { box.hidden = !box.hidden; if (!box.hidden) paste.focus(); } }),
+        box);
     }
 
     function add() {

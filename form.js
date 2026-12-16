@@ -959,6 +959,7 @@ window.VDForm = function (kit) {
     function make(written) {
       var request = { deliverableId: d.id };
       if (written) request.script = written;
+      if (d.scriptUrl) request.replace = true;
       return api('makeScript', request).then(function (result) {
         d.scriptUrl = result.url;
         return kit.refresh().then(function () { close(); after(result.url); say('Script ready. Tap Open script.'); });
