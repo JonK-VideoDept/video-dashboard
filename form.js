@@ -967,6 +967,11 @@ window.VDForm = function (kit) {
     }
     var win = windowFor('Start script: ' + d.name, 'Make the doc', [body], function () { return make(script); });
     win.save.hidden = win.save.disabled = true;
+    // The whole screen, so there is room to think.
+    var box = win.form.parentNode, keep = function () { if (slides) slides.keep(); };
+    box.classList.add('full');
+    box.addEventListener('cancel', keep);
+    win.form.querySelector('.foot button[type="button"]').addEventListener('click', keep, true);
     // The ChatGPT window takes the right side of the screen, so the dashboard stays in view.
     function beside() {
       var wide = Math.max(420, Math.round(window.screen.availWidth * 0.42));
@@ -1016,21 +1021,32 @@ window.VDForm = function (kit) {
         slides.push({ node: el('fieldset', {}, el('legend', { text: 'What else should the writer see?' }),
           brief.notes.length ? notes.node : null, brief.transcript ? talk.node : null) });
       }
-      slides.send = function () {
-        var picked = tones.filter(function (t) { return t.input.checked; }).map(function (t) { return t.input.value; });
-        var entered = { length: length.input.value.trim(), website: website.input.value.trim(),
-          message: message.input.value.trim(), theme: theme.input.value.trim(), tones: picked, own: own.input.value.trim(),
-          ideas: ideas.value.trim(), notes: notes.input.checked, transcript: talk.input.checked };
-        ask(window.VDScript.prompt(brief, Object.assign({ tone: window.VDScript.tone(picked, entered.own) }, entered)));
-        // Kept for next time. A failure here must not get in the way of the script.
-        api('saveScriptAnswers', { deliverableId: d.id, answers: entered }).catch(function (error) {
+      var entered = function () {
+        return { length: length.input.value.trim(), website: website.input.value.trim(), message: message.input.value.trim(),
+          theme: theme.input.value.trim(), own: own.input.value.trim(), ideas: ideas.value.trim(),
+          tones: tones.filter(function (t) { return t.input.checked; }).map(function (t) { return t.input.value; }),
+          notes: notes.input.checked, transcript: talk.input.checked };
+      };
+      // Kept at every step, so closing part way loses nothing. A failure must not get in the way of the script.
+      var saved = '';
+      slides.keep = function () {
+        var answers = entered(), now = JSON.stringify(answers);
+        if (now === saved) return;
+        saved = now;
+        api('saveScriptAnswers', { deliverableId: d.id, answers: answers }).catch(function (error) {
+          saved = '';
           say('Your answers were not saved: ' + error.message, true);
         });
+      };
+      slides.send = function () {
+        var answers = entered();
+        ask(window.VDScript.prompt(brief, Object.assign({ tone: window.VDScript.tone(answers.tones, answers.own) }, answers)));
+        slides.keep();
       };
     }
     function details() {
       var last = at === slides.length - 1;
-      var move = function (by) { at += by; details(); };
+      var move = function (by) { slides.keep(); at += by; details(); };
       var next = el('button', { type: 'button', class: 'primary', text: last ? 'Copy and open ChatGPT' : 'Next',
         onclick: function () { if (last) slides.send(); else move(1); } });
       var back = at ? el('button', { type: 'button', text: 'Back', onclick: function () { move(-1); } })
