@@ -501,12 +501,34 @@
     return box;
   }
 
+  // The card just sent slides out, and this line slides in where it was.
+  var sendOff = window.VDSendOff({
+    wait: function (fn, ms) { setTimeout(fn, ms); }, now: Date.now,
+    reduced: function () { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  });
+  var sentKey = '';
+  function sentLine(card) {
+    var note = card.querySelector('.cu-waiting');
+    var who = wall.waitingNames(note ? note.getAttribute('title') : '').join(', ');
+    var found = wall.priorityList(data.projects, data.priority).filter(function (x) { return 'card-' + x.key === card.id; })[0];
+    sentKey = found ? found.key : '';
+    var name = found ? found.p.client || nameOf(found.p) : '';
+    return el('div', { class: 'sent-line', role: 'status' },
+      el('div', {}, el('b', { text: 'Waiting on Company 119' }), el('span', { text: [name, who ? 'with ' + who : ''].filter(Boolean).join(', ') })));
+  }
+  // The same job's line in the list at the top slides in too.
+  function arrive() {
+    var row = sentKey && document.querySelector('.theirs-row[data-key="' + sentKey + '"]');
+    if (row) row.classList.add('arrived');
+  }
+
   // ClickUp answers after the page is drawn, so cards move when it does.
   function placeWaiting(box) {
     box = box || document.querySelector('.priority-lists');
     if (!box) return;
     // Not while a card is being dragged.
     if (box.querySelector('.sorting')) { setTimeout(placeWaiting, 500); return; }
+    if (sendOff.hold(box, sentLine, function () { placeWaiting(); arrive(); })) return;
     var cards = wall.priorityList(data.projects, data.priority).map(function (x) {
       return box.querySelector('[id="card-' + x.key + '"]');
     }).filter(Boolean);
@@ -518,7 +540,9 @@
       var card = box.querySelector('[id="card-' + x.key + '"]');
       if (!card || card.parentNode !== theirs) return null;
       var note = card.querySelector('.cu-waiting');
-      return wall.theirsRow(x, wall.waitingNames(note ? note.getAttribute('title') : ''));
+      var row = wall.theirsRow(x, wall.waitingNames(note ? note.getAttribute('title') : ''));
+      row.setAttribute('data-key', x.key);
+      return row;
     }).filter(Boolean);
     box.querySelector('.theirs-rows').replaceChildren.apply(box.querySelector('.theirs-rows'), rows);
     var head = box.querySelector('.theirs-head span');
@@ -967,6 +991,8 @@
     fromClickup: function (p, after) { sheets.fromClickup(p, after); },
     updateClickup: function (p, d, after, review) { sheets.updateClickup(p, d, after, review); },
     sendNewCut: function (p, d, after) { sheets.sendNewCut(p, d, after); },
+    sendingOff: function (key) { sendOff.expect(key); },
+    placeWaiting: function () { placeWaiting(); },
     connectClickup: function (p, d, after) { sheets.connectClickup(p, d, after); },
     editDeliverable: function (p, d, how, after) { sheets.editDeliverable(p, d, how, after); },
     commentPill: function (d) { return talk.pill(d); },

@@ -1098,3 +1098,14 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
   .done-row > .money { padding-bottom: 6px; }
   .completed .filters input { margin-left: 0; width: 100%; }
 }
+
+/* A card sent to Company 119 slides out, and the waiting line slides in where it was. */
+.group.priority.sending { overflow-x: clip; }
+.card.pri.sending-out { transform: translateX(110%); opacity: .4; transition: transform .45s cubic-bezier(.55, 0, .8, .3), opacity .45s; }
+.sent-line { overflow: hidden; max-height: 80px; margin-bottom: 14px; transition: max-height .3s, margin .3s, opacity .3s; }
+.sent-line > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; padding: 14px 18px; background: var(--blue); color: var(--white); animation: sent-in .5s cubic-bezier(.2, .8, .2, 1) both; }
+.sent-line b { font-size: 16px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.sent-line span { font-size: 13px; font-weight: 600; }
+.sent-line.gone { max-height: 0; margin: 0; opacity: 0; }
+.theirs-row.arrived { animation: sent-in .5s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes sent-in { from { transform: translateX(-105%); } to { transform: none; } }

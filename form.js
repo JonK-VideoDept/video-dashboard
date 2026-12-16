@@ -335,7 +335,7 @@ window.VDForm = function (kit) {
     var body = el('div', { class: 'wide-field cu-form' });
     var draft, picker, words, over;
     function done(message) {
-      return kit.refresh().then(function () { close(); after(); say(message); });
+      return kit.refresh().then(function () { close(); after(); kit.placeWaiting(); say(message); });
     }
     function chosen() { return draft.tasks.filter(function (t) { return t.id === picker.value; })[0]; }
     var win = windowFor((review ? 'Send for review: ' : 'Update ClickUp: ') + d.name, review ? 'Send for review' : 'Update ClickUp', [body], function () {
@@ -345,7 +345,11 @@ window.VDForm = function (kit) {
       if (review) sent.review = review;
       if (over && over.who.value) sent.handoff = { to: over.who.value, link: over.link.value.trim(), was: task.people || [] };
       return api('clickupSend', sent)
-        .then(function () { kit.commentsChanged(task.id); return done(sent.handoff ? 'ClickUp updated and handed over' : 'ClickUp updated'); });
+        .then(function () {
+          if (sent.handoff) kit.sendingOff(d.id);
+          kit.commentsChanged(task.id);
+          return done(sent.handoff ? 'ClickUp updated and handed over' : 'ClickUp updated');
+        });
     });
     var send = win.save;
     send.disabled = true;
@@ -429,8 +433,8 @@ window.VDForm = function (kit) {
       if (!checked.checked) return Promise.reject(new Error('Open the link and tick the box first.'));
       return api('clickupSend', { deliverableId: d.id, taskId: task.id, from: task.status, phase: draft.phase, comment: words.value,
         newCut: true, handoff: { to: who.value, link: link.value.trim(), was: task.people || [] } })
-        .then(function () { kit.commentsChanged(task.id); return kit.refresh(); })
-        .then(function () { close(); after(); say('New cut sent to ' + to); });
+        .then(function () { kit.sendingOff(d.id); kit.commentsChanged(task.id); return kit.refresh(); })
+        .then(function () { close(); after(); kit.placeWaiting(); say('New cut sent to ' + to); });
     });
     var send = win.save;
     send.disabled = true;
