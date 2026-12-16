@@ -31,6 +31,7 @@ window.VDScript = (function () {
       out.push('', 'Kickoff meeting notes:');
       brief.notes.forEach(function (note) { out.push('- ' + note[0] + ': ' + note[1]); });
     }
+    if (form.ideas) out.push('', 'Ideas to make it stand out. Work these in:', form.ideas);
     if (form.transcript && brief.transcript) out.push('', 'Meeting transcript:', brief.transcript);
     out.push('', 'How it should sound:', brief.voice, '',
       'Keep it to the length above, at about 130 spoken words a minute.',

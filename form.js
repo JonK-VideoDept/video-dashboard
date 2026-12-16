@@ -996,27 +996,36 @@ window.VDForm = function (kit) {
     // One question to a slide. The answers stay put going back and forth.
     var slides, at = 0;
     function build() {
-      var length = field('How long should it be?', brief.length, '60 seconds');
-      var website = field('What is the client website?', brief.website, 'https://');
-      var message = field('What is the main message?', brief.message, 'What should they remember?');
-      var theme = field('What is the theme?', '', 'A first visit, a day on the job');
-      var tones = window.VDScript.TONES.map(function (t) { var one = tick(t, false); one.input.value = t; return one; });
-      var own = field('Your own tone', '', 'Dry wit, like a neighbor talking');
-      var notes = tick('Include the kickoff notes', brief.notes.length > 0);
-      var talk = tick('Include the latest meeting transcript', false);
+      // Last time's answers for this video come first, then what is on file.
+      var last = brief.answers || {};
+      var length = field('How long should it be?', last.length || brief.length, '60 seconds');
+      var website = field('What is the client website?', last.website || brief.website, 'https://');
+      var message = field('What is the main message?', last.message || brief.message, 'What should they remember?');
+      var theme = field('What is the theme?', last.theme, 'A first visit, a day on the job');
+      var tones = window.VDScript.TONES.map(function (t) { var one = tick(t, (last.tones || []).indexOf(t) >= 0); one.input.value = t; return one; });
+      var own = field('Your own tone', last.own, 'Dry wit, like a neighbor talking');
+      var ideas = el('textarea', { rows: 5, maxlength: 2000, placeholder: 'A surprising opening, a shot you have in mind, a line you love' });
+      ideas.value = last.ideas || '';
+      var notes = tick('Include the kickoff notes', brief.notes.length > 0 && last.notes !== false);
+      var talk = tick('Include the latest meeting transcript', last.transcript === true);
       slides = [{ node: length.node }, { node: website.node }, { node: message.node }, { node: theme.node },
         { node: el('fieldset', { class: 'tones' }, el('legend', { text: 'What tone? Tick any that fit.' }),
-          el('div', {}, tones.map(function (t) { return t.node; })), own.node) }];
+          el('div', {}, tones.map(function (t) { return t.node; })), own.node) },
+        { node: el('label', {}, 'Any ideas to make it stand out?', ideas) }];
       if (brief.notes.length || brief.transcript) {
         slides.push({ node: el('fieldset', {}, el('legend', { text: 'What else should the writer see?' }),
           brief.notes.length ? notes.node : null, brief.transcript ? talk.node : null) });
       }
       slides.send = function () {
         var picked = tones.filter(function (t) { return t.input.checked; }).map(function (t) { return t.input.value; });
-        ask(window.VDScript.prompt(brief, { length: length.input.value.trim(), website: website.input.value.trim(),
-          message: message.input.value.trim(), theme: theme.input.value.trim(),
-          tone: window.VDScript.tone(picked, own.input.value),
-          notes: notes.input.checked, transcript: talk.input.checked }));
+        var entered = { length: length.input.value.trim(), website: website.input.value.trim(),
+          message: message.input.value.trim(), theme: theme.input.value.trim(), tones: picked, own: own.input.value.trim(),
+          ideas: ideas.value.trim(), notes: notes.input.checked, transcript: talk.input.checked };
+        ask(window.VDScript.prompt(brief, Object.assign({ tone: window.VDScript.tone(picked, entered.own) }, entered)));
+        // Kept for next time. A failure here must not get in the way of the script.
+        api('saveScriptAnswers', { deliverableId: d.id, answers: entered }).catch(function (error) {
+          say('Your answers were not saved: ' + error.message, true);
+        });
       };
     }
     function details() {
@@ -1037,7 +1046,7 @@ window.VDForm = function (kit) {
       body.replaceChildren(el('p', { class: 'note', text: 'Question ' + (at + 1) + ' of ' + slides.length }), slide,
         el('div', { class: 'script-go' }, back, next));
       win.save.hidden = win.save.disabled = true;
-      var first = slide.querySelector('input');
+      var first = slide.querySelector('input, textarea');
       if (first) first.focus();
     }
     function ask(request) {
