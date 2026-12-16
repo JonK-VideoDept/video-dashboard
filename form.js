@@ -993,26 +993,52 @@ window.VDForm = function (kit) {
       return [el('div', { class: 'script-read' }, el('p', { text: found.script }),
         found.questions.map(function (q) { return el('p', { text: q }); }))];
     }
-    function details() {
-      var length = field('Length', brief.length, '60 seconds'), website = field('Client website', brief.website, 'https://');
-      var message = field('Main message', brief.message, 'What should they remember?');
-      var theme = field('Theme', '', 'A first visit, a day on the job');
-      var tone = el('select', {}, ['Warm', 'Confident', 'Energetic', 'Plain'].map(function (t) { return el('option', { value: t, text: t }); }));
+    // One question to a slide. The answers stay put going back and forth.
+    var slides, at = 0;
+    function build() {
+      var length = field('How long should it be?', brief.length, '60 seconds');
+      var website = field('What is the client website?', brief.website, 'https://');
+      var message = field('What is the main message?', brief.message, 'What should they remember?');
+      var theme = field('What is the theme?', '', 'A first visit, a day on the job');
+      var tones = window.VDScript.TONES.map(function (t) { var one = tick(t, false); one.input.value = t; return one; });
+      var own = field('Your own tone', '', 'Dry wit, like a neighbor talking');
       var notes = tick('Include the kickoff notes', brief.notes.length > 0);
       var talk = tick('Include the latest meeting transcript', false);
-      var go = el('button', { type: 'button', class: 'primary', text: 'Copy and open ChatGPT', onclick: function () {
+      slides = [{ node: length.node }, { node: website.node }, { node: message.node }, { node: theme.node },
+        { node: el('fieldset', { class: 'tones' }, el('legend', { text: 'What tone? Tick any that fit.' }),
+          el('div', {}, tones.map(function (t) { return t.node; })), own.node) }];
+      if (brief.notes.length || brief.transcript) {
+        slides.push({ node: el('fieldset', {}, el('legend', { text: 'What else should the writer see?' }),
+          brief.notes.length ? notes.node : null, brief.transcript ? talk.node : null) });
+      }
+      slides.send = function () {
+        var picked = tones.filter(function (t) { return t.input.checked; }).map(function (t) { return t.input.value; });
         ask(window.VDScript.prompt(brief, { length: length.input.value.trim(), website: website.input.value.trim(),
-          message: message.input.value.trim(), theme: theme.input.value.trim(), tone: tone.value,
+          message: message.input.value.trim(), theme: theme.input.value.trim(),
+          tone: window.VDScript.tone(picked, own.input.value),
           notes: notes.input.checked, transcript: talk.input.checked }));
-      } });
-      var blank = el('button', { type: 'button', class: 'quiet', text: 'Make a blank doc instead', onclick: function () {
-        this.disabled = true;
-        make(null).catch(function (error) { say(error.message, true); });
-      } });
-      body.replaceChildren(length.node, website.node, message.node, theme.node, el('label', {}, 'Tone', tone),
-        brief.notes.length ? notes.node : el('p', { class: 'note', text: 'No kickoff notes saved for this job.' }),
-        brief.transcript ? talk.node : '', el('div', { class: 'script-go' }, go, blank));
+      };
+    }
+    function details() {
+      var last = at === slides.length - 1;
+      var move = function (by) { at += by; details(); };
+      var next = el('button', { type: 'button', class: 'primary', text: last ? 'Copy and open ChatGPT' : 'Next',
+        onclick: function () { if (last) slides.send(); else move(1); } });
+      var back = at ? el('button', { type: 'button', text: 'Back', onclick: function () { move(-1); } })
+        : el('button', { type: 'button', class: 'quiet', text: 'Make a blank doc instead', onclick: function () {
+          this.disabled = true;
+          make(null).catch(function (error) { say(error.message, true); });
+        } });
+      var slide = slides[at].node;
+      // Enter goes to the next question.
+      slide.onkeydown = function (event) {
+        if (event.key === 'Enter' && event.target.tagName === 'INPUT') { event.preventDefault(); next.click(); }
+      };
+      body.replaceChildren(el('p', { class: 'note', text: 'Question ' + (at + 1) + ' of ' + slides.length }), slide,
+        el('div', { class: 'script-go' }, back, next));
       win.save.hidden = win.save.disabled = true;
+      var first = slide.querySelector('input');
+      if (first) first.focus();
     }
     function ask(request) {
       var said = el('p', { class: 'note', role: 'status', text: 'Copied. In the ChatGPT window press Ctrl+V, then Enter. Copy its answer and paste it here.' });
@@ -1043,7 +1069,7 @@ window.VDForm = function (kit) {
           el('button', { type: 'button', text: 'Copy again and reopen ChatGPT', onclick: function () { copy(); beside(); } }),
           el('button', { type: 'button', class: 'quiet', text: 'Change the details', onclick: details })));
     }
-    api('scriptBrief', { deliverableId: d.id }).then(function (found) { brief = found; details(); })
+    api('scriptBrief', { deliverableId: d.id }).then(function (found) { brief = found; build(); details(); })
       .catch(function (error) { body.replaceChildren(el('p', { class: 'problem', role: 'alert', text: error.message })); });
   }
 

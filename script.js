@@ -11,6 +11,14 @@ window.VDScript = (function () {
       'five questions to send the people on camera, one per line']
   };
 
+  var TONES = ['Warm', 'Confident', 'Energetic', 'Plain', 'Friendly', 'Inspiring', 'Heartfelt', 'Playful', 'Bold',
+    'Professional', 'Calm', 'Cinematic', 'Documentary', 'Conversational', 'Proud', 'Hopeful', 'Funny', 'Urgent'];
+
+  // The ticked tones, then anything typed in.
+  function tone(picked, custom) {
+    return picked.concat(String(custom || '').trim() || []).join(', ');
+  }
+
   function prompt(brief, form) {
     var out = ['Write a video script.', '',
       'Client: ' + brief.client, 'Project: ' + brief.project,
@@ -77,5 +85,5 @@ window.VDScript = (function () {
     return (company === 'C119' ? voiceover : scenes)(cleaned(answer));
   }
 
-  return { prompt: prompt, parse: parse };
+  return { TONES: TONES, tone: tone, prompt: prompt, parse: parse };
 })();
