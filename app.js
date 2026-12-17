@@ -19,6 +19,7 @@
     BAD_RECURRING: 'Check the type, shape, month and length. A motion graphic or ad needs a length in seconds.',
     BAD_CAMPAIGN: 'Each row needs a month, a platform and at least one number. Numbers cannot be negative.',
     VD_ONLY: 'Only Video Dept. clients can be recurring.',
+    BAD_HOLD: 'Enter a whole number of days, weeks or months.',
     ALREADY_RECURRING: 'That client is already on the Recurring page.',
     CLIENT_REQUIRED: 'Add a client name first.',
     BAD_ORDER: 'The list changed. Refresh and move it again.',
@@ -483,7 +484,11 @@
   function priorityGroup(shown, compact) {
     var seen = {};
     // Anything with the client moves to a thin striped strip, so the first real task is on screen.
-    var parts = wall.splitClientHold(wall.priorityList(shown, data.priority));
+    var aside = wall.splitSnoozed(wall.priorityList(shown, data.priority), data.today);
+    var parts = wall.splitClientHold(aside.rest);
+    var snoozedBox = aside.held.length ? el('section', { class: 'client-hold snoozed' },
+      el('p', { class: 'client-hold-head' }, el('span', { text: 'On hold (' + aside.held.length + ')' }), el('span', { text: 'back soonest first' })),
+      aside.held.map(wall.snoozeRow)) : null;
     var held = parts.hold.length ? el('section', { class: 'client-hold' },
       el('p', { class: 'client-hold-head' }, el('span', { text: 'Waiting on client (' + parts.hold.length + ')' }), el('span', { text: 'longest wait first' })),
       parts.hold.map(wall.holdRow)) : null;
@@ -493,13 +498,13 @@
       seen[x.p.id] = true;
       return wall.ranked(x, i + 1, first);
     });
-    if (!cards.length && !held) return null;
+    if (!cards.length && !held && !snoozedBox) return null;
     var kind = compact ? 'group priority compact' : 'group priority';
     var mine = el('div', { class: kind + ' mine' }, cards);
     // The cards for jobs with Company 119 wait in a hidden list. What shows is a thin blue line each.
     var theirs = el('div', { class: kind + ' theirs' });
     // Both thin lists sit above the numbered cards: with the client first, then with Company 119.
-    var box = el('div', { class: 'priority-lists' }, held,
+    var box = el('div', { class: 'priority-lists' }, held, snoozedBox,
       el('section', { class: 'priority-theirs' },
         el('p', { class: 'client-hold-head theirs-head' }, el('span', { text: 'Waiting on Company 119' }), el('span', { text: 'assigned to someone else in ClickUp' })),
         el('div', { class: 'theirs-rows' }), theirs), mine);

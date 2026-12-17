@@ -539,6 +539,28 @@ window.VDWall = function (kit) {
       }, function () { draw(); if (onMoved) onMoved(live()); });
     }
 
+    // How long to put it aside for: a number, then days, weeks or months.
+    function holdBox(d) {
+      var held = d.holdUntil && d.holdUntil > data().today;
+      var amount = el('input', { type: 'number', min: 1, step: 1, value: '1', inputmode: 'numeric', 'aria-label': 'How long to hold ' + label(d) });
+      var unit = el('select', { 'aria-label': 'Days, weeks or months' },
+        ['days', 'weeks', 'months'].map(function (u) { return el('option', { value: u, text: u.charAt(0).toUpperCase() + u.slice(1) }); }));
+      var after = function (project) { if (removable || board) { if (onMoved) onMoved(project); } else kit.redraw(); };
+      var put = el('button', { type: 'button', class: 'primary', text: 'Put on hold', onclick: function () {
+        var n = Number(amount.value);
+        if (!(n >= 1) || Math.floor(n) !== n) { say('Enter a whole number, 1 or more.', true); return; }
+        popped[d.id] = '';
+        save(d, null, after, 'setDeliverable', { id: d.id, hold: { amount: n, unit: unit.value } });
+      } });
+      return el('div', { class: 'editor pop' },
+        el('span', { text: held ? 'On hold until ' + shortDay(d.holdUntil) + '. Change it' : 'Hold for' }), amount, unit, put,
+        held ? el('button', { type: 'button', text: 'Back to work now', onclick: function () {
+          popped[d.id] = '';
+          save(d, null, after, 'setDeliverable', { id: d.id, hold: null });
+        } }) : null,
+        el('button', { type: 'button', class: 'quiet', text: 'Close', onclick: function () { pop(d, 'hold'); } }));
+    }
+
     // The date this one is promised for, red once it has passed.
     function dueTag(d) {
       if (!d.dueOn || d.at === 'Delivered') return null;
@@ -564,11 +586,14 @@ window.VDWall = function (kit) {
       return el('div', { class: 'what' }, icon(d.kind), el('span', { text: label(d) }),
         d.own && d.kind !== 'shoot' ? el('em', { text: 'Own schedule' }) : null,
         dueTag(d),
+        d.holdUntil && d.holdUntil > data().today && d.at !== 'Delivered' ? el('em', { class: 'due held', text: 'On hold until ' + shortDay(d.holdUntil) }) : null,
         kit.waitingOn && d.clickupTaskId && !d.clickupOff && d.kind !== 'shoot' && d.at !== 'Delivered' && live().company === 'C119' ? kit.waitingOn(d) : null,
         clickupMarks(d),
         kit.commentPill && d.clickupTaskId && !d.clickupOff && d.kind !== 'shoot' && live().company === 'C119' ? kit.commentPill(d) : null,
         board ? null : scriptLink(d, 'open-link'),
         board ? null : openLink(d),
+        d.at !== 'Delivered' && d.kind !== 'shoot' ? el('button', { type: 'button', class: 'snooze-btn', 'aria-label': (d.holdUntil ? 'On hold, ' : 'Put on hold, ') + label(d),
+          title: 'Put it aside for a while', text: d.holdUntil && d.holdUntil > data().today ? 'On hold' : 'Hold', onclick: function () { pop(d, 'hold'); } }) : null,
         el('button', { type: 'button', class: 'gear', 'aria-label': 'Edit ' + label(d), title: 'Edit', onclick: function () { edit(d); } },
           icon('gear')));
     }
@@ -611,6 +636,7 @@ window.VDWall = function (kit) {
       return [
         waiting ? el('p', { class: 'shoot-wait', text: 'Waiting on the shoot' }) : null,
         deliverableBar(live(), d, function (stage) { tap(d, stage); }, which),
+        which === 'hold' ? holdBox(d) : null,
         which === 'Shoot Booked' ? shootBox(d) : which === 'Script Writing' ? scriptBox(d) : null,
         which && which === stageOf(live(), d) && inReview(which) ? reviewBox(d)
           : reviewChip(d, stageOf(live(), d), function () { pop(d, stageOf(live(), d)); },
@@ -1014,6 +1040,32 @@ window.VDWall = function (kit) {
     return { hold: hold, rest: rest };
   }
 
+  // Put aside until a later day. On the day itself it is back.
+  function snoozed(x, today) { return !!(x.d && x.d.holdUntil && x.d.holdUntil > today); }
+
+  // Held items, soonest back first, and the rest in their own order.
+  function splitSnoozed(list, today) {
+    var held = [], rest = [];
+    list.forEach(function (x) { (snoozed(x, today) ? held : rest).push(x); });
+    held = held.map(function (x, i) { return { x: x, i: i }; })
+      .sort(function (a, b) { return a.x.d.holdUntil < b.x.d.holdUntil ? -1 : a.x.d.holdUntil > b.x.d.holdUntil ? 1 : a.i - b.i; })
+      .map(function (a) { return a.x; });
+    return { held: held, rest: rest };
+  }
+
+  function shortDay(date) {
+    return new Date(date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+
+  // A thin line for one put aside. It opens the project, where it can be brought back.
+  function snoozeRow(x) {
+    var name = priorityName(x);
+    return el('a', { class: 'hold-row snooze', href: '#p/' + x.p.id, title: name + '. On hold. Open it.' },
+      el('i', { 'aria-hidden': 'true' }),
+      el('b', { text: x.p.client || kit.nameOf(x.p) }, el('em', { text: label(x.d) })),
+      el('span', { class: 'chip', text: 'Back ' + shortDay(x.d.holdUntil) }));
+  }
+
   // The names in a card's "Assigned to A, B in ClickUp" note.
   function waitingNames(note) {
     var found = /^Assigned to (.+) in ClickUp$/.exec(note || '');
@@ -1160,7 +1212,7 @@ window.VDWall = function (kit) {
   }
 
   return { card: card, hero: hero, mark: mark, badge: badge, icon: icon, label: label, deliverables: deliverables, clickupState: clickupState,
-    board: board, boardItems: boardItems, priorityList: priorityList, mergeOrder: mergeOrder, ranked: ranked, renumber: renumber, splitWaiting: splitWaiting, onClientHold: onClientHold, splitClientHold: splitClientHold, holdRow: holdRow, theirsRow: theirsRow, waitingNames: waitingNames, contactNote: contactNote, showsContact: showsContact, contactTag: contactTag, contactChip: contactChip, clientContact: clientContact, dayOf: dayOf, projectStep: projectStep, projectSteps: projectSteps, stepSave: stepSave,
+    board: board, boardItems: boardItems, priorityList: priorityList, mergeOrder: mergeOrder, ranked: ranked, renumber: renumber, splitWaiting: splitWaiting, onClientHold: onClientHold, splitClientHold: splitClientHold, snoozed: snoozed, splitSnoozed: splitSnoozed, snoozeRow: snoozeRow, holdRow: holdRow, theirsRow: theirsRow, waitingNames: waitingNames, contactNote: contactNote, showsContact: showsContact, contactTag: contactTag, contactChip: contactChip, clientContact: clientContact, dayOf: dayOf, projectStep: projectStep, projectSteps: projectSteps, stepSave: stepSave,
     shootSave: shootSave, calendarText: calendarText, deliverableBar: deliverableBar, reviewChip: reviewChip, reviewMenu: reviewMenu, moveProject: moveProject,
     tapToOpen: tapToOpen, viewChoice: viewChoice, viewSwitch: viewSwitch, leadChip: leadChip, leadPicker: leadPicker, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,
     projectPhases: projectPhases, stageName: stageName, confirmMove: confirmMove, shoots: shoots };

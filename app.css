@@ -1230,3 +1230,11 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 .rec-nudge { display: grid; gap: 6px; margin-bottom: 14px; }
 .rec-nudge > div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; background: var(--gold); color: var(--ink); }
 .rec-nudge p { flex: 1 1 260px; margin: 0; font-size: 13px; }
+
+/* Put aside for a while. */
+.what button.snooze-btn { margin: 0 0 0 auto; padding: 4px 10px; border: 2px solid var(--ink); background: none; color: var(--ink); font-size: 10px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer; }
+.what button.snooze-btn:hover { background: var(--ink); color: var(--paper); }
+.what button.snooze-btn + button.gear { margin-left: 6px; }
+.due.held { color: var(--slate); }
+.hold-row.snooze i { background: var(--slate); }
+.editor.pop input[type=number] { width: 70px; }
