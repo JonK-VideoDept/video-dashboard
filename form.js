@@ -425,17 +425,18 @@ window.VDForm = function (kit) {
   // d is null for a job with no deliverables listed.
   function sendToClient(p, d, after) {
     var body = el('div', { class: 'wide-field' }, el('p', { class: 'note', role: 'status', text: 'Getting the email' }));
-    var win = windowFor('Send for review: ' + (d ? d.name : kit.nameOf(p)), 'It is with the client', [body], function () {
+    var win = windowFor('Email for first review: ' + (d ? d.name : kit.nameOf(p)), 'It is with the client', [body], function () {
       return api('setReview', d ? { deliverableId: d.id, status: 'sent' } : { projectId: p.id, status: 'sent' })
         .then(function () { return kit.refresh(); })
         .then(function () { close(); after(); kit.placeWaiting(); say('Marked as with the client'); });
     });
     win.save.disabled = true;
     var sure = el('input', { type: 'checkbox', onchange: function () { win.save.disabled = !this.checked; } });
-    api('getDraft', { projectId: p.id, templateId: 'deliver_edit' }).then(function (draft) {
+    api('getDraft', Object.assign({ projectId: p.id, templateId: 'deliver_edit' }, d ? { deliverableId: d.id } : {})).then(function (draft) {
       body.replaceChildren(
         el('p', { class: 'note', text: 'Nothing is sent from here. Open the email, send it from Gmail, then come back and confirm. The job only moves to waiting on the client when you do.' }),
         el('p', { class: 'note', text: draft.from ? 'From ' + draft.from + (draft.to ? ' to ' + draft.to : '. No contact email saved yet.') : 'Set "Whose client" on the job and save to pick the account.' }),
+        draft.noLink ? el('p', { class: 'problem', text: 'This video has no review link yet. Add it on the video first, or paste it into the email.' }) : null,
         el('div', { class: 'preview', text: 'Subject: ' + draft.subject + '\n\n' + draft.body }),
         el('div', { class: 'actions' }, draft.url ? kit.emailLink(draft) : null),
         el('label', { class: 'tick' }, sure, 'I sent it. It is with the client.'));

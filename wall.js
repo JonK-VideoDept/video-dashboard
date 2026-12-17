@@ -330,23 +330,25 @@ window.VDWall = function (kit) {
     var now = reviewStatus(item), inside = Number(item.internalRounds) || 0, client = Number(item.externalRounds) || 0;
     var says = {
       ready: 'The cut is finished. Nothing is sent.',
-      sent: how.clickup ? 'Opens a preview, then sends to the client lead and updates ClickUp.'
-        : how.mail && stage === 'External Review' ? 'Opens the email. It waits on the client only after you confirm it was sent.' : 'Marks it only. Nothing is sent.',
+      sent: how.clickup ? 'Opens a preview, then sends to the client lead and updates ClickUp.' : 'Marks it only. Nothing is sent.',
+      email: 'Opens a draft with the review link. It waits on the client only after you confirm it was sent.',
       edits: 'Back with you. Counts a revision round.',
       again: now !== 'edits' && now !== 'again' ? 'Use after "Needs edits".'
         : how.clickup ? 'Opens a preview, then sends the new cut to the lead.' : 'Marks it only. Nothing is sent.'
     };
     function choose(status) {
       // Sending again is allowed where there is something to send.
-      var emails = how.mail && stage === 'External Review' && status === 'sent';
+      if (status === 'email') return how.mail();
       var resend = how.clickup && status === 'sent';
-      if (status === now && !resend && !emails) return;
-      if (emails) return how.mail();
+      if (status === now && !resend) return;
       if (how.clickup && (status === 'sent' || status === 'again')) return item.revising ? how.newCut() : how.send();
       how.mark(status);
     }
+    // The first time a Video Dept. cut goes to the client, there is an email for it.
+    var names = REVIEW_NAMES.slice();
+    if (how.mail && stage === 'External Review' && !client) names.splice(1, 0, ['email', 'Email client for first review']);
     return el('div', { class: 'review-menu', role: 'group', 'aria-label': stage + ' status' },
-      REVIEW_NAMES.map(function (name, i) {
+      names.map(function (name, i) {
         return el('button', { type: 'button', 'aria-pressed': String(name[0] === now),
           disabled: name[0] === 'again' && now !== 'edits' && now !== 'again' ? true : undefined,
           onclick: function () { choose(name[0]); } },
