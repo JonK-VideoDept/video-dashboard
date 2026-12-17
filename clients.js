@@ -113,7 +113,7 @@ window.VDClients = function (kit, wall) {
           kit.editClient(job, client.jobs.length === 1);
         } }, wall.icon('gear'))),
       el('p', { class: 'contact', text: contact }),
-      prospect && kit.panda ? kit.panda.status(job) : null,
+      kit.panda ? kit.panda.status(job) : null,
       mine ? contactBox(client, mine) : null,
       site ? el('p', { class: 'contact' }, el('a', { href: site, target: '_blank', rel: 'noopener noreferrer', text: job.website })) : null,
       el('div', { class: 'actions' },
