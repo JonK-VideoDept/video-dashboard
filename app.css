@@ -1235,6 +1235,8 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 .what button.snooze-btn { margin: 0 0 0 auto; padding: 4px 10px; border: 2px solid var(--ink); background: none; color: var(--ink); font-size: 10px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer; }
 .what button.snooze-btn:hover { background: var(--ink); color: var(--paper); }
 .what button.snooze-btn + button.gear { margin-left: 6px; }
+.what button.snooze-btn + button.snooze-btn { margin-left: 6px; }
+.what button.wait-btn.on { background: var(--warm, #f5a623); border-color: var(--ink); }
 .due.held { color: var(--slate); }
 .hold-row.snooze i { background: var(--slate); }
 .editor.pop input[type=number] { width: 70px; }

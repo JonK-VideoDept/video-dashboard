@@ -592,6 +592,11 @@ window.VDWall = function (kit) {
         kit.commentPill && d.clickupTaskId && !d.clickupOff && d.kind !== 'shoot' && live().company === 'C119' ? kit.commentPill(d) : null,
         board ? null : scriptLink(d, 'open-link'),
         board ? null : openLink(d),
+        d.at !== 'Delivered' && d.kind !== 'shoot' ? el('button', { type: 'button', class: 'snooze-btn wait-btn' + (d.clientWait ? ' on' : ''), 'aria-pressed': d.clientWait ? 'true' : 'false',
+          'aria-label': (d.clientWait ? 'No longer waiting on client, ' : 'Waiting on client, ') + label(d), title: 'Mark this one as waiting on the client',
+          text: d.clientWait ? 'Waiting on client' : 'Wait on client', onclick: function () {
+            save(d, null, function (project) { if (removable || board) { if (onMoved) onMoved(project); } else kit.redraw(); }, 'setDeliverable', { id: d.id, clientWait: !d.clientWait });
+          } }) : null,
         d.at !== 'Delivered' && d.kind !== 'shoot' ? el('button', { type: 'button', class: 'snooze-btn', 'aria-label': (d.holdUntil ? 'On hold, ' : 'Put on hold, ') + label(d),
           title: 'Put it aside for a while', text: d.holdUntil && d.holdUntil > data().today ? 'On hold' : 'Hold', onclick: function () { pop(d, 'hold'); } }) : null,
         el('button', { type: 'button', class: 'gear', 'aria-label': 'Edit ' + label(d), title: 'Edit', onclick: function () { edit(d); } },
@@ -1025,7 +1030,7 @@ window.VDWall = function (kit) {
   function onClientHold(x) {
     // Video Dept. work is with the client once Jon has sent it and said so, not when it arrives in client review.
     var vd = x.p.company === 'VD';
-    if (x.d) return x.d.at === 'External Review' && (!vd || x.d.review === 'sent');
+    if (x.d) return x.d.clientWait === true || (x.d.at === 'External Review' && (!vd || x.d.review === 'sent'));
     return !!x.p.waiting || (x.p.stage === 'External Review' && !vd);
   }
 
@@ -1033,7 +1038,7 @@ window.VDWall = function (kit) {
   function splitClientHold(list) {
     var hold = [], rest = [];
     list.forEach(function (x) { (onClientHold(x) ? hold : rest).push(x); });
-    var since = function (x) { return x.p.waitingSince || '9999-99-99'; };
+    var since = function (x) { return (x.d && x.d.clientWait && x.d.clientSince) || x.p.waitingSince || '9999-99-99'; };
     hold = hold.map(function (x, i) { return { x: x, i: i }; })
       .sort(function (a, b) { return since(a.x) < since(b.x) ? -1 : since(a.x) > since(b.x) ? 1 : a.i - b.i; })
       .map(function (a) { return a.x; });
@@ -1084,7 +1089,7 @@ window.VDWall = function (kit) {
 
   // One thin card-style line for a job with the client. It opens the project, where the deliverable's buttons are.
   function holdRow(x) {
-    var name = priorityName(x), waited = x.p.waitingSince ? kit.dayCount(x.p.waitingSince, data().today) : 0;
+    var name = priorityName(x), from = (x.d && x.d.clientWait && x.d.clientSince) || x.p.waitingSince, waited = from ? kit.dayCount(from, data().today) : 0;
     var days = waited > 0 ? waited + (waited === 1 ? ' day' : ' days') : 'Waiting';
     var what = x.d ? label(x.d) : '';
     var paid = kit.billing && x.d && x.p.company === 'VD' ? kit.billing.note(x.d) : '';
