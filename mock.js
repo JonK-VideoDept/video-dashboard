@@ -157,6 +157,15 @@
       return Promise.resolve({ ok: true, json: function () { return Promise.resolve({ matches: matches }); } });
     };
     window.UrlFetchApp = { fetch: function (url, options) {
+      if (url.indexOf('api.pandadoc.com') >= 0) {
+        var stamp = function (n) { return window.addDays(day, -n) + 'T15:00:00Z'; };
+        var body = /\/details$/.test(url) ? { pricing: { tables: [{ items: [{ name: 'Welcome video, 60 sec, horizontal', qty: '1' }, { name: 'Vertical cutdowns, 15 sec', qty: '3' }, { name: 'Square social cut, 30 sec', qty: '2' }, { name: 'Travel', qty: '0' }] }] } }
+          : { results: [
+            { id: 'demoLakeview1', name: 'Lakeview Dental Welcome Video Agreement', status: 'document.completed', date_sent: stamp(9), date_completed: stamp(1), date_modified: stamp(1) },
+            { id: 'demoOrchard22', name: 'Orchard Homes Tour proposal', status: 'document.viewed', date_sent: stamp(8), date_completed: null, date_modified: stamp(2) },
+            { id: 'demoGranite33', name: 'Granite Gym Ads proposal', status: 'document.sent', date_sent: stamp(9), date_completed: null, date_modified: stamp(9) }] };
+        return { getResponseCode: function () { return 200; }, getContentText: function () { return JSON.stringify(body); } };
+      }
       if (url.indexOf('api.clickup.com') < 0) {
         var picture = document.createElement('canvas');
         picture.width = 600; picture.height = 400;
@@ -223,6 +232,8 @@
     add({ client: 'Bluebird Schools', title: 'Giving Day Donation Videos', company: 'VD', stage: 'File Org', shootOn: ago(4), statusNote: 'Footage backed up.', lastContact: ago(4) });
     add({ client: 'Orchard Homes', title: 'Orchard Homes Tour', kind: 'prospect', company: 'VD', proposalOn: ago(8), lastContact: ago(8), contactName: 'Mia Chen', emails: 'mia@example.com', statusNote: 'Proposal sent.' });
     add({ client: 'Granite Gym', title: 'Granite Gym Ads', kind: 'prospect', stage: 'Hold', lastContact: ago(40), statusNote: 'Revisit in spring.' });
+    add({ client: 'Lakeview Dental', title: 'Lakeview Dental Welcome Video', kind: 'prospect', company: 'VD', proposalOn: ago(9), contactName: 'Priya Shah', emails: 'priya@example.com' });
+    window.PropertiesService.getScriptProperties().setProperty('PANDADOC_KEY', 'demo');
     var mark = document.createElement('canvas');
     mark.width = 120; mark.height = 120;
     var pen = mark.getContext('2d');
@@ -281,7 +292,7 @@
     window.writeTab_('Review', [{ row: 8, projectId: willow.id, client: willow.client, reason: 'No company (Video Dept. or Company 119)' }]);
   }
 
-  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Billing', 'Website', 'Kickoff', 'Calendar', 'Scheduler', 'Transcripts', 'Shoots', 'Scripts', 'Costing', 'ShootBooking', 'DaysOff', 'ShootItems', 'Workload', 'ClickUpUpdate', 'ClickUpComments', 'MailScan', 'Contact', 'Tidy', 'Recurring'].reduce(function (chain, name) {
+  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Billing', 'Website', 'Kickoff', 'Calendar', 'Scheduler', 'Transcripts', 'Shoots', 'Scripts', 'Costing', 'ShootBooking', 'DaysOff', 'ShootItems', 'Workload', 'ClickUpUpdate', 'ClickUpComments', 'MailScan', 'Contact', 'Tidy', 'Recurring', 'PandaDoc'].reduce(function (chain, name) {
     return chain.then(function () {
       return fetch('../src/' + name + '.gs').then(function (r) {
         if (!r.ok) throw new Error('Demo mode only works in the local preview.');

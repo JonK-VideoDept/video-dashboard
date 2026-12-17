@@ -20,6 +20,12 @@
     BAD_CAMPAIGN: 'Each row needs a month, a platform and at least one number. Numbers cannot be negative.',
     VD_ONLY: 'Only Video Dept. clients can be recurring.',
     BAD_HOLD: 'Enter a whole number of days, weeks or months.',
+    PANDADOC_NO_KEY: 'PandaDoc is not connected yet. Add PANDADOC_KEY to the script settings.',
+    PANDADOC_BAD_KEY: 'PandaDoc did not accept the key. Check PANDADOC_KEY in the script settings.',
+    PANDADOC_ERROR: 'PandaDoc did not answer. Try again in a minute.',
+    BAD_PANDADOC: 'Those PandaDoc results could not be saved.',
+    ALREADY_STARTED: 'That job was already started.',
+    NOT_SIGNED: 'That agreement is not signed yet.',
     ALREADY_RECURRING: 'That client is already on the Recurring page.',
     CLIENT_REQUIRED: 'Add a client name first.',
     BAD_ORDER: 'The list changed. Refresh and move it again.',
@@ -579,6 +585,7 @@
         wall.viewSwitch(shape, function (next) { view.set(next); redraw(); })),
       data.schedulerTrouble ? el('p', { class: 'trouble', role: 'alert', text: data.schedulerTrouble }) : null,
       recurring.banner(),
+      kit.panda.banner(),
       shown.length ? null : el('p', { class: 'empty', text: 'Nothing on the list.' }),
       priorityGroup(shown, shape === 'list')));
     wall.fetchPhotos();
@@ -1045,6 +1052,7 @@
   kit.window = sheets.window;
   kit.closeWindow = sheets.close;
   var recurring = window.VDRecurring(kit);
+  kit.panda = window.VDPandaDoc(kit);
   kit.showPriority = function () { filter.company = ''; view.set('priority'); };
   var home = window.VDHome(kit, wall, sheets);
   kit.shootLink = function (p) { home.shootWindow(p); };

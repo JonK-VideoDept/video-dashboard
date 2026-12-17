@@ -66,6 +66,7 @@ window.VDClients = function (kit, wall) {
     var shown = list.filter(function (c) { return !filter || c.state === filter; });
     var rows = el('ul', {}, shown.map(function (c) { return row(c, chosen && c.key === chosen.key); }));
     return el('aside', {},
+      kit.panda ? kit.panda.banner() : null,
       el('a', { class: 'button primary add-client', href: '#new', text: 'New client' }),
       el('div', { class: 'filters' }, FILTERS.map(function (f) {
         return el('button', { type: 'button', 'aria-pressed': String(filter === f[0]), text: f[1], onclick: function () { filter = f[0]; kit.redraw(); } });
@@ -73,6 +74,7 @@ window.VDClients = function (kit, wall) {
       shown.length ? rows : el('p', { class: 'empty', text: 'Nobody here.' }),
       el('div', { class: 'under' },
         el('a', { class: 'button', href: '#new/prospect', text: 'New prospect' }),
+        kit.panda ? el('button', { type: 'button', text: 'Check PandaDoc', onclick: function () { kit.panda.check(); } }) : null,
         el('button', { type: 'button', text: 'Check ClickUp for new videos', onclick: kit.newFromClickup })));
   }
 
@@ -111,6 +113,7 @@ window.VDClients = function (kit, wall) {
           kit.editClient(job, client.jobs.length === 1);
         } }, wall.icon('gear'))),
       el('p', { class: 'contact', text: contact }),
+      prospect && kit.panda ? kit.panda.status(job) : null,
       mine ? contactBox(client, mine) : null,
       site ? el('p', { class: 'contact' }, el('a', { href: site, target: '_blank', rel: 'noopener noreferrer', text: job.website })) : null,
       el('div', { class: 'actions' },

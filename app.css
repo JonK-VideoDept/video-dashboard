@@ -1238,3 +1238,18 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 .due.held { color: var(--slate); }
 .hold-row.snooze i { background: var(--slate); }
 .editor.pop input[type=number] { width: 70px; }
+
+/* PandaDoc. */
+.rec-nudge.panda-signed > div { background: #3B7D5A; color: #fff; }
+.rec-nudge.panda-signed button { border-color: #fff; color: #fff; background: none; }
+.rec-nudge.panda-signed button.primary { background: #fff; color: var(--ink); }
+.panda-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; font-size: 12px; font-weight: 600; }
+.panda-line i { width: 9px; height: 9px; border-radius: 50%; background: var(--slate); }
+.panda-line.sent i { background: var(--gold); } .panda-line.viewed i { background: var(--blue); } .panda-line.signed i { background: #3B7D5A; } .panda-line.declined i { background: var(--red); }
+.panda-line .late { color: var(--red); }
+.panda-line a { margin-left: auto; font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; }
+.panda-item { display: grid; grid-template-columns: 24px minmax(0, 1fr) 56px 130px 80px; gap: 6px; align-items: center; margin-bottom: 6px; }
+.panda-facts { display: grid; grid-template-columns: 100px 1fr; gap: 4px 10px; font-size: 13px; margin: 0 0 12px; }
+.panda-facts dt { color: var(--slate); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; } .panda-facts dd { margin: 0; }
+.panda-found { display: grid; grid-template-columns: 24px 140px minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 13px; }
+.panda-found em { font-style: normal; color: var(--slate); }
