@@ -308,7 +308,7 @@ window.VDWall = function (kit) {
   }
 
   // The statuses of a review. Tap the current phase, or the status itself, to change it.
-  var REVIEW_NAMES = [['ready', 'Ready for review'], ['sent', 'Sent for review'], ['edits', 'Needs edits / revisions'],
+  var REVIEW_NAMES = [['ready', 'Ready for review'], ['send', 'Send for review'], ['sent', 'Sent for review'], ['edits', 'Needs edits / revisions'],
     ['again', 'Edits are in, ready for another review']];
 
   function reviewStatus(item) { return item.revising ? 'edits' : item.review || 'ready'; }
@@ -330,7 +330,8 @@ window.VDWall = function (kit) {
     var now = reviewStatus(item), inside = Number(item.internalRounds) || 0, client = Number(item.externalRounds) || 0;
     var says = {
       ready: 'The cut is finished. Nothing is sent.',
-      sent: how.clickup ? 'Opens a preview, then sends to the client lead and updates ClickUp.' : 'Marks it only. Nothing is sent.',
+      send: 'Opens a preview, then sends to the client lead and updates ClickUp. It moves to Sent by itself.',
+      sent: 'Already sent. Marks it only, nothing is sent.',
       email: (client ? 'Opens a draft of the revised cut with the review link.' : 'Opens a draft with the review link.') + ' It waits on the client only after you confirm it was sent.',
       edits: 'Back with you. Counts a revision round.',
       again: now !== 'edits' && now !== 'again' ? 'Use after "Needs edits".'
@@ -339,13 +340,14 @@ window.VDWall = function (kit) {
     function choose(status) {
       // Sending again is allowed where there is something to send.
       if (status === 'email') return how.mail();
-      var resend = how.clickup && status === 'sent';
+      var resend = how.clickup && status === 'send';
       if (status === now && !resend) return;
-      if (how.clickup && (status === 'sent' || status === 'again')) return item.revising ? how.newCut() : how.send();
+      if (how.clickup && (status === 'send' || status === 'again')) return item.revising ? how.newCut() : how.send();
       how.mark(status);
     }
     // Video Dept. cuts going to the client have an email for the first review and for each revised cut.
-    var names = REVIEW_NAMES.slice();
+    // "Send for review" only has something to send where ClickUp does the sending.
+    var names = REVIEW_NAMES.filter(function (name) { return name[0] !== 'send' || how.clickup; });
     if (how.mail && stage === 'External Review') names.splice(1, 0, ['email', client ? 'Email client the revised cut' : 'Email client for first review']);
     return el('div', { class: 'review-menu', role: 'group', 'aria-label': stage + ' status' },
       names.map(function (name, i) {
