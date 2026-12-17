@@ -1258,3 +1258,10 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 .panda-facts dt { color: var(--slate); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; } .panda-facts dd { margin: 0; }
 .panda-found { display: grid; grid-template-columns: 24px 140px minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 13px; }
 .panda-found em { font-style: normal; color: var(--slate); }
+
+/* Client and project dropdowns on a deliverable card. */
+.where.place { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 6px; }
+.where.place select.place-pick { width: auto; max-width: 100%; padding: 5px 8px; font: 600 13px Poppins, system-ui, sans-serif; }
+.where.place a { font-size: 12px; font-weight: 600; color: var(--slate); }
+.card.pri .where.place { font-size: 13px; }
+.card.pri .where.place a { font-size: 12px; }

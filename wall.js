@@ -675,7 +675,7 @@ window.VDWall = function (kit) {
         openLink(d, 'button'));
       return el('article', { class: d.kind === 'shoot' ? 'dcard shoot' : 'dcard' }, stillColumn(d),
         // In the priority list the client and project lead, with the deliverable under them.
-        el('div', { class: 'body' }, only === undefined ? null : where(), heading(d), work(d), payBar(d),
+        el('div', { class: 'body' }, place(d), heading(d), work(d), payBar(d),
           el('div', { class: 'tail' }, chips(live()), tools), popped[d.id] === 'scripts' ? scriptMenu(d) : null));
     }
 
@@ -740,6 +740,34 @@ window.VDWall = function (kit) {
         el('span', { text: 'Archive ' + kit.nameOf(live()) + '? It moves to Past in Clients, and you can restore it there.' }),
         el('button', { type: 'button', class: 'primary', text: 'Archive', onclick: function () { projectMenu = false; kit.archive(live(), true); } }),
         el('button', { type: 'button', class: 'quiet', text: 'Close', onclick: function () { projectMenu = false; draw(); } }));
+    }
+
+    // The client and project this deliverable belongs to. Each is a list. The client narrows the projects.
+    function place(d) {
+      var project = live();
+      var same = (data().projects || []).filter(function (x) { return x.company === project.company; });
+      var clients = [];
+      same.forEach(function (x) { if (clients.indexOf(x.client) < 0) clients.push(x.client); });
+      clients.sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
+      var option = function (value, text, on) { return el('option', { value: value, text: text, selected: on ? true : null }); };
+      var who = el('select', { class: 'place-pick', 'aria-label': 'Client for ' + label(d) },
+        clients.map(function (c) { return option(c, c, c === project.client); }));
+      var which = el('select', { class: 'place-pick', 'aria-label': 'Project for ' + label(d) });
+      function fill(client, chosen) {
+        var list = same.filter(function (x) { return x.client === client; });
+        which.replaceChildren.apply(which, (chosen ? [] : [option('', 'Choose a project', true)]).concat(list.map(function (x) {
+          return option(x.id, kit.nameOf(x), chosen && x.id === project.id);
+        })));
+      }
+      fill(project.client, true);
+      who.onchange = function () { fill(who.value, false); which.focus(); };
+      which.onchange = function () {
+        if (!which.value || which.value === project.id) return;
+        var to = same.filter(function (x) { return x.id === which.value; })[0];
+        which.disabled = who.disabled = true;
+        whole('moveDeliverable', { id: d.id, projectId: which.value }, function () { return 'Moved to ' + (to ? kit.nameOf(to) : 'the project'); });
+      };
+      return el('div', { class: 'where place' }, who, which, el('a', { href: '#p/' + p.id, text: 'Open' }));
     }
 
     function where(withGear) {
