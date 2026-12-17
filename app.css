@@ -580,6 +580,9 @@ button.revise:hover, button.revise.on { background: var(--red); color: var(--whi
 .card.pri .where { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; font-size: 20px; line-height: 1.3; overflow-wrap: anywhere; }
 .card.pri .where b { font-weight: 800; }
 .card.pri .where + .what { margin-top: -6px; font-size: 13px; font-weight: 500; }
+.where button.gear { margin-left: auto; align-self: center; }
+.where.project-gear { justify-content: flex-end; }
+.project-menu { margin: 6px 0; }
 .card.pri .where a { color: var(--slate); font-size: 16px; font-weight: 600; }
 .group.priority.sorting .card.pri { grid-template-columns: 58px minmax(0, 1fr); margin-bottom: 4px; }
 .group.priority.sorting .card.pri .number { height: 40px; font-size: 20px; }

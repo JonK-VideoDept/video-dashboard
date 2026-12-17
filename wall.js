@@ -728,16 +728,31 @@ window.VDWall = function (kit) {
       } });
     }
 
-    function where() {
+    // A project with no deliverables has no card gear of its own, so the project's gear offers Archive.
+    var projectMenu = false;
+    function projectGear() {
+      return el('button', { type: 'button', class: 'gear', 'aria-label': 'Project options for ' + kit.nameOf(live()), 'aria-expanded': String(projectMenu),
+        title: 'Project options', onclick: function () { projectMenu = !projectMenu; draw(); } }, icon('gear'));
+    }
+    function projectBox() {
+      if (!projectMenu) return null;
+      return el('div', { class: 'editor pop project-menu' },
+        el('span', { text: 'Archive ' + kit.nameOf(live()) + '? It moves to Past in Clients, and you can restore it there.' }),
+        el('button', { type: 'button', class: 'primary', text: 'Archive', onclick: function () { projectMenu = false; kit.archive(live(), true); } }),
+        el('button', { type: 'button', class: 'quiet', text: 'Close', onclick: function () { projectMenu = false; draw(); } }));
+    }
+
+    function where(withGear) {
       var project = live(), name = kit.nameOf(project);
       return el('div', { class: 'where' }, el('b', { text: project.client }),
-        name === project.client ? el('a', { href: '#p/' + p.id, text: 'Open client' }) : el('a', { href: '#p/' + p.id, text: name }));
+        name === project.client ? el('a', { href: '#p/' + p.id, text: 'Open client' }) : el('a', { href: '#p/' + p.id, text: name }),
+        withGear ? projectGear() : null);
     }
 
     function drawOne() {
       var one = mine(p).filter(function (d) { return d.id === only; })[0];
       var card = only ? one && tile(one) : el('article', { class: 'dcard' }, stillColumn(),
-        el('div', { class: 'body' }, where(), stageBlock(live()), el('div', { class: 'tail' }, chips(live()), el('div', { class: 'tools' }, fromClickup(), add()))));
+        el('div', { class: 'body' }, where(!mine(p).length), projectBox(), stageBlock(live()), el('div', { class: 'tail' }, chips(live()), el('div', { class: 'tools' }, fromClickup(), add()))));
       box.replaceChildren.apply(box, card ? [card] : []);
       fetchPhotos();
     }
@@ -746,7 +761,7 @@ window.VDWall = function (kit) {
       var items = boardItems(p), none = !items.open.length && !items.done.length;
       // A project with nothing listed stands in as its own card.
       var alone = none ? el('article', { class: 'dcard' }, stillColumn(),
-        el('div', { class: 'body' }, stageBlock(live()), el('div', { class: 'tail' }, chips(live())))) : null;
+        el('div', { class: 'body' }, el('div', { class: 'where project-gear' }, projectGear()), projectBox(), stageBlock(live()), el('div', { class: 'tail' }, chips(live())))) : null;
       var done = items.done.length ? el('button', { type: 'button', class: 'add', 'aria-expanded': String(!!shownDone[p.id]),
         text: (shownDone[p.id] ? 'Hide ' : 'Show ') + items.done.length + ' delivered',
         onclick: function () { shownDone[p.id] = !shownDone[p.id]; draw(); } }) : null;
