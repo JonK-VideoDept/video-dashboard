@@ -331,7 +331,7 @@ window.VDWall = function (kit) {
     var says = {
       ready: 'The cut is finished. Nothing is sent.',
       sent: how.clickup ? 'Opens a preview, then sends to the client lead and updates ClickUp.' : 'Marks it only. Nothing is sent.',
-      email: 'Opens a draft with the review link. It waits on the client only after you confirm it was sent.',
+      email: (client ? 'Opens a draft of the revised cut with the review link.' : 'Opens a draft with the review link.') + ' It waits on the client only after you confirm it was sent.',
       edits: 'Back with you. Counts a revision round.',
       again: now !== 'edits' && now !== 'again' ? 'Use after "Needs edits".'
         : how.clickup ? 'Opens a preview, then sends the new cut to the lead.' : 'Marks it only. Nothing is sent.'
@@ -344,9 +344,9 @@ window.VDWall = function (kit) {
       if (how.clickup && (status === 'sent' || status === 'again')) return item.revising ? how.newCut() : how.send();
       how.mark(status);
     }
-    // The first time a Video Dept. cut goes to the client, there is an email for it.
+    // Video Dept. cuts going to the client have an email for the first review and for each revised cut.
     var names = REVIEW_NAMES.slice();
-    if (how.mail && stage === 'External Review' && !client) names.splice(1, 0, ['email', 'Email client for first review']);
+    if (how.mail && stage === 'External Review') names.splice(1, 0, ['email', client ? 'Email client the revised cut' : 'Email client for first review']);
     return el('div', { class: 'review-menu', role: 'group', 'aria-label': stage + ' status' },
       names.map(function (name, i) {
         return el('button', { type: 'button', 'aria-pressed': String(name[0] === now),
