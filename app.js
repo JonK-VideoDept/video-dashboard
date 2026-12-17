@@ -16,6 +16,10 @@
     SIGN_IN_AGAIN: 'Please sign in again.',
     GOOGLE_NOT_SET: 'Google sign-in is not switched on in your script yet.',
     NOT_FOUND: 'That item is no longer there. Reload the page.',
+    BAD_RECURRING: 'Check the type, shape, month and length. A motion graphic or ad needs a length in seconds.',
+    BAD_CAMPAIGN: 'Each row needs a month, a platform and at least one number. Numbers cannot be negative.',
+    VD_ONLY: 'Only Video Dept. clients can be recurring.',
+    ALREADY_RECURRING: 'That client is already on the Recurring page.',
     CLIENT_REQUIRED: 'Add a client name first.',
     BAD_ORDER: 'The list changed. Refresh and move it again.',
     BAD_LOGO: 'That picture could not be used as a logo.',
@@ -294,7 +298,7 @@
 
   // The list a project was opened from, and how far down it was scrolled.
   var from = null;
-  var LISTS = { '': 'home', '#home': 'home', '#workload': 'workload calendar', '#priority': 'priority', '#clients': 'clients', '#completed': 'completed' };
+  var LISTS = { '': 'home', '#home': 'home', '#workload': 'workload calendar', '#priority': 'priority', '#clients': 'clients', '#completed': 'completed', '#recurring': 'recurring' };
 
   function backTo(kind) {
     var hash = from ? from.hash : '#clients';
@@ -948,6 +952,7 @@
     else if (view === 'cost') costing.show();
     else if (view === 'workload') workload.show();
     else if (view === 'completed') completed.show();
+    else if (view === 'recurring') recurring.show();
     // The job form saves every field, so it is never filled from an old list.
     else if ((view === 'c' || view === 'p') && stale) return holding();
     else if (view === 'c') clients.show(decodeURIComponent(parts[1] || ''), parts[2]);
@@ -1031,6 +1036,9 @@
   kit.deliverables = function (p, onMoved) { return wall.deliverables(p, true, onMoved); };
   var kickoffs = window.VDKickoff(kit);
   var completed = window.VDCompleted(kit, wall);
+  kit.window = sheets.window;
+  kit.closeWindow = sheets.close;
+  var recurring = window.VDRecurring(kit);
   kit.showPriority = function () { filter.company = ''; view.set('priority'); };
   var home = window.VDHome(kit, wall, sheets);
   kit.shootLink = function (p) { home.shootWindow(p); };

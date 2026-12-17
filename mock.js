@@ -68,6 +68,13 @@
   window.CacheService = { getScriptCache: function () {
     return { get: function (k) { return cache[k] || null; }, put: function (k, v) { cache[k] = v; }, remove: function (k) { delete cache[k]; } };
   } };
+  // A pretend inbox with one new results email, for the Recurring page.
+  window.GmailApp = { search: function () {
+    var message = { isDraft: function () { return false; }, getId: function () { return 'demo3'; }, getFrom: function () { return 'Meta <noreply@facebookmail.com>'; },
+      getSubject: function () { return 'Your Pfabes campaign results'; }, getDate: function () { return { toISOString: function () { return day + 'T14:00:00.000Z'; } }; },
+      getPlainBody: function () { return 'Campaign results\nAmount spent: $1,350.40\nImpressions: 190,200\nReach: 63,000\nLink clicks: 2,260\n'; } };
+    return [{ getId: function () { return 'demoT'; }, getMessages: function () { return [message]; } }];
+  } };
   window.Utilities = {
     DigestAlgorithm: { SHA_256: 1 },
     computeDigest: function (_, text) { return Array.from(text).map(function (c) { return c.charCodeAt(0) % 127; }); },
@@ -259,10 +266,22 @@
     call('addShootCards');
     // A shoot link for the booking page demo: book.html?shoot=demo&mock=1
     window.writeTab_('ShootLinks', [{ token: 'demo', projectId: idOf('Harbor Dental'), hours: 4, madeOn: day, bookedOn: '' }]);
+    // Pfabes broadcasts every month. Invented numbers, and a pretend confirmation email waiting in the inbox.
+    var thisMonth = day.slice(0, 7), lastMonth = window.addDays(thisMonth + '-01', -1).slice(0, 7), monthBefore = window.addDays(lastMonth + '-01', -1).slice(0, 7);
+    call('saveRecurring', { client: 'Pfabes', what: 'Broadcasting', platforms: ['Meta'],
+      plan: [{ type: 'motion', shape: '9:16', length: '10 sec', count: 1 }, { type: 'still', shape: '1:1', count: 1 }] });
+    var recId = window.readTab_('Recurring')[0].id;
+    var plans = [{ type: 'motion', shape: '9:16', length: '10' }, { type: 'still', shape: '1:1' }];
+    call('makeRecurringWork', { id: recId, month: monthBefore, items: plans });
+    call('makeRecurringWork', { id: recId, month: lastMonth, items: plans });
+    window.readTab_('RecurringWork').forEach(function (w, i) { call('setDeliverable', { id: w.deliverableId, stage: i === 2 ? 'Edit' : 'Delivered' }); });
+    call('saveCampaigns', { recurringId: recId, rows: [
+      { month: monthBefore, platform: 'Meta', spend: 1000, impressions: 120500, reach: 42100, clicks: 1310, emailId: 'demo1', emailLink: 'https://mail.google.com/mail/u/0/#all/demo1', emailOn: window.addDays(thisMonth + '-01', -32) },
+      { month: lastMonth, platform: 'Meta', spend: 1200, impressions: 161800, reach: 55400, clicks: 1870, emailId: 'demo2', emailLink: 'https://mail.google.com/mail/u/0/#all/demo2', emailOn: window.addDays(thisMonth + '-01', -2) }] });
     window.writeTab_('Review', [{ row: 8, projectId: willow.id, client: willow.client, reason: 'No company (Video Dept. or Company 119)' }]);
   }
 
-  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Billing', 'Website', 'Kickoff', 'Calendar', 'Scheduler', 'Transcripts', 'Shoots', 'Scripts', 'Costing', 'ShootBooking', 'DaysOff', 'ShootItems', 'Workload', 'ClickUpUpdate', 'ClickUpComments', 'MailScan', 'Contact', 'Tidy'].reduce(function (chain, name) {
+  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Billing', 'Website', 'Kickoff', 'Calendar', 'Scheduler', 'Transcripts', 'Shoots', 'Scripts', 'Costing', 'ShootBooking', 'DaysOff', 'ShootItems', 'Workload', 'ClickUpUpdate', 'ClickUpComments', 'MailScan', 'Contact', 'Tidy', 'Recurring'].reduce(function (chain, name) {
     return chain.then(function () {
       return fetch('../src/' + name + '.gs').then(function (r) {
         if (!r.ok) throw new Error('Demo mode only works in the local preview.');

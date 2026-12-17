@@ -1139,5 +1139,5 @@ window.VDForm = function (kit) {
       .catch(function (error) { body.replaceChildren(el('p', { class: 'problem', role: 'alert', text: error.message })); });
   }
 
-  return { startScript: startScript, chooseNew: chooseNew, newProject: newProject, addDeliverable: addDeliverable, fromClickup: fromClickup, updateClickup: updateClickup, sendNewCut: sendNewCut, sendToClient: sendToClient, fixSpelling: fixSpelling, connectClickup: connectClickup, editDeliverable: editDeliverable, newFromClickup: newFromClickup, findPhoto: findPhoto, editClient: editClient, close: close };
+  return { startScript: startScript, chooseNew: chooseNew, newProject: newProject, addDeliverable: addDeliverable, fromClickup: fromClickup, updateClickup: updateClickup, sendNewCut: sendNewCut, sendToClient: sendToClient, fixSpelling: fixSpelling, window: windowFor, connectClickup: connectClickup, editDeliverable: editDeliverable, newFromClickup: newFromClickup, findPhoto: findPhoto, editClient: editClient, close: close };
 };
