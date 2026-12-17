@@ -869,7 +869,9 @@
       var set = function (value) { details.inputs.stage.value = value; typed = true; drawTrack(); say('Press Save changes to keep the new stage'); };
       // Only for the saved phase: a phase picked but not saved has no review to mark yet.
       var reviewing = !many && stage === now.stage;
-      var menu = reviewing ? wall.reviewMenu(Object.assign({ review: now.review }, marked), stage, { mark: mark }) : null;
+      var menu = reviewing ? wall.reviewMenu(Object.assign({ review: now.review }, marked), stage, { mark: mark, mail: p.company === 'VD' ? function () {
+        sheets.sendToClient(p, null, function () { menuOpen = false; if (!typed) return render(); details.inputs.waiting.checked = !!find(p.id).waiting; drawTrack(); });
+      } : null }) : null;
       if (menu) menu.hidden = !menuOpen;
       var toggle = function () { menuOpen = !menuOpen; drawTrack(); };
       progress.replaceChildren(many ? wall.projectSteps(marked) : wall.projectPhases(marked, false, set, toggle),
@@ -993,6 +995,7 @@
     fromClickup: function (p, after) { sheets.fromClickup(p, after); },
     updateClickup: function (p, d, after, review) { sheets.updateClickup(p, d, after, review); },
     sendNewCut: function (p, d, after) { sheets.sendNewCut(p, d, after); },
+    sendToClient: function (p, d, after) { sheets.sendToClient(p, d, after); },
     sendingOff: function (key) { sendOff.expect(key); },
     startScript: function (p, d, after) { sheets.startScript(p, d, after); },
     placeWaiting: function () { placeWaiting(); },

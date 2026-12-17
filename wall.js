@@ -318,7 +318,8 @@ window.VDWall = function (kit) {
     var now = reviewStatus(item), round = Number(stage === 'Internal Review' ? item.internalRounds : item.externalRounds);
     var text = now === 'edits' ? 'Needs edits' + (round ? ', round ' + round : '')
       : now === 'sent' ? 'Sent for review' + (lead && PEOPLE[lead] ? ' to ' + PEOPLE[lead].name : '')
-      : now === 'again' ? 'Ready for another review' : 'Ready for review';
+      : now === 'again' ? (stage === 'External Review' ? 'Ready to send again' : 'Ready for another review')
+      : stage === 'External Review' ? 'Ready to send to client' : 'Ready for review';
     return el('div', { class: 'review-now' }, el('button', { type: 'button', class: 'rstatus ' + now, text: text,
       title: 'Change the review status', onclick: toggle }));
   }
@@ -329,15 +330,18 @@ window.VDWall = function (kit) {
     var now = reviewStatus(item), inside = Number(item.internalRounds) || 0, client = Number(item.externalRounds) || 0;
     var says = {
       ready: 'The cut is finished. Nothing is sent.',
-      sent: how.clickup ? 'Opens a preview, then sends to the client lead and updates ClickUp.' : 'Marks it only. Nothing is sent.',
+      sent: how.clickup ? 'Opens a preview, then sends to the client lead and updates ClickUp.'
+        : how.mail && stage === 'External Review' ? 'Opens the email. It waits on the client only after you confirm it was sent.' : 'Marks it only. Nothing is sent.',
       edits: 'Back with you. Counts a revision round.',
       again: now !== 'edits' && now !== 'again' ? 'Use after "Needs edits".'
         : how.clickup ? 'Opens a preview, then sends the new cut to the lead.' : 'Marks it only. Nothing is sent.'
     };
     function choose(status) {
       // Sending again is allowed where there is something to send.
+      var emails = how.mail && stage === 'External Review' && status === 'sent';
       var resend = how.clickup && status === 'sent';
-      if (status === now && !resend) return;
+      if (status === now && !resend && !emails) return;
+      if (emails) return how.mail();
       if (how.clickup && (status === 'sent' || status === 'again')) return item.revising ? how.newCut() : how.send();
       how.mark(status);
     }
@@ -369,7 +373,7 @@ window.VDWall = function (kit) {
     var many = mine(p).length > 0;
     var menu = many ? null : reviewMenu(p, p.stage, { mark: function (status) {
       kit.change('setReview', { projectId: p.id, status: status }, 'Status saved');
-    } });
+    }, mail: p.company === 'VD' ? function () { kit.sendToClient(p, null, function () { kit.redraw(); }); } : null });
     if (menu) menu.hidden = true;
     var toggle = function () { menu.hidden = !menu.hidden; };
     return el('div', { class: 'progress' }, many ? projectSteps(p) : projectPhases(p, false, null, toggle),
@@ -474,6 +478,7 @@ window.VDWall = function (kit) {
       return reviewMenu(d, stageOf(live(), d), {
         clickup: live().company === 'C119' && !d.clickupOff,
         send: function () { kit.updateClickup(live(), d, done, 'sent'); },
+        mail: live().company === 'VD' ? function () { kit.sendToClient(live(), d, done); } : null,
         newCut: function () { kit.sendNewCut(live(), d, done); },
         mark: function (status) { setStatus(d, status); }
       });
@@ -990,8 +995,10 @@ window.VDWall = function (kit) {
 
   // With the client: sent for their review, so there is nothing for Jon to do until they answer.
   function onClientHold(x) {
-    if (x.d) return x.d.at === 'External Review';
-    return !!x.p.waiting || x.p.stage === 'External Review';
+    // Video Dept. work is with the client once Jon has sent it and said so, not when it arrives in client review.
+    var vd = x.p.company === 'VD';
+    if (x.d) return x.d.at === 'External Review' && (!vd || x.d.review === 'sent');
+    return !!x.p.waiting || (x.p.stage === 'External Review' && !vd);
   }
 
   // Held items, longest wait first (no date goes last), and the rest in their own order.
