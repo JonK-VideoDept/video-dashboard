@@ -573,6 +573,7 @@
       el('div', { class: 'filters' }, choose('', 'All'), choose('VD', 'Video Dept.'), choose('C119', 'Company 119'),
         wall.viewSwitch(shape, function (next) { view.set(next); redraw(); })),
       data.schedulerTrouble ? el('p', { class: 'trouble', role: 'alert', text: data.schedulerTrouble }) : null,
+      recurring.banner(),
       shown.length ? null : el('p', { class: 'empty', text: 'Nothing on the list.' }),
       priorityGroup(shown, shape === 'list')));
     wall.fetchPhotos();

@@ -101,7 +101,17 @@ var VDRecurringPlan = window.VDRecurringPlan = (function () {
     return rows.map(function (r) { return most ? Math.round(100 * (Number(r.impressions) || 0) / most) : 0; });
   }
 
-  return { monthLabel: monthLabel, monthChoices: monthChoices, itemLabel: itemLabel, summary: summary, keyOf: keyOf, monthRows: monthRows,
+  // From the 24th: each client whose plan is not all made for next month, with what is missing.
+  function nudges(data, today) {
+    if (!data.recurring || +today.slice(8, 10) < 24) return [];
+    var next = monthChoices(today)[1];
+    return data.recurring.clients.filter(function (r) { return (r.plan || []).length; }).map(function (r) {
+      var items = monthRows(r, next, data).filter(function (row) { return !row.deliverable; }).map(function (row) { return row.item; });
+      return { rec: r, month: next, items: items };
+    }).filter(function (n) { return n.items.length; });
+  }
+
+  return { nudges: nudges, monthLabel: monthLabel, monthChoices: monthChoices, itemLabel: itemLabel, summary: summary, keyOf: keyOf, monthRows: monthRows,
     monthGroups: monthGroups, lastItems: lastItems, standing: standing, progress: progress, money: money, count: count, bars: bars };
 })();
 
@@ -351,6 +361,30 @@ window.VDRecurring = function (kit) {
     return win;
   }
 
+  // ---------- The end-of-month question, shown on Priority and on this page ----------
+
+  var SNOOZE = 'vd.rec.snooze';
+  function snoozed() { try { return JSON.parse(localStorage.getItem(SNOOZE) || '{}'); } catch (error) { return {}; } }
+
+  function banner() {
+    var d = data();
+    var mine = plan.nudges(d, d.today).filter(function (n) { return snoozed()[n.rec.id + n.month] !== d.today; });
+    if (!mine.length) return null;
+    return el('section', { class: 'rec-nudge', role: 'status' }, mine.map(function (n) {
+      var name = plan.monthLabel(n.month), what = n.items.length + (n.items.length === 1 ? ' item' : ' items');
+      return el('div', {}, el('p', {}, el('b', { text: n.rec.client + ': ' }), 'Create ' + name + '? ' + what + ' from the monthly plan.'),
+        el('button', { type: 'button', class: 'primary', text: 'Create ' + name, 'aria-label': 'Create ' + name + ' for ' + n.rec.client, onclick: function () {
+          kit.change('makeRecurringWork', { id: n.rec.id, month: n.month, items: n.items, platforms: n.rec.platforms }, 'Made ' + what + ' for ' + name);
+        } }),
+        el('button', { type: 'button', text: 'Not now', 'aria-label': 'Ask again tomorrow about ' + n.rec.client, onclick: function () {
+          var all = snoozed();
+          all[n.rec.id + n.month] = d.today;
+          try { localStorage.setItem(SNOOZE, JSON.stringify(all)); } catch (error) { /* it asks again next time */ }
+          kit.redraw();
+        } }));
+    }));
+  }
+
   // ---------- The page ----------
 
   function show() {
@@ -363,12 +397,12 @@ window.VDRecurring = function (kit) {
       return el('button', { type: 'button', class: 'who', 'aria-pressed': String(rec && r.id === rec.id), onclick: function () { ui.picked = r.id; ui.platforms = null; kit.redraw(); } },
         el('b', { text: r.client }), el('small', { text: summary }));
     }), el('button', { type: 'button', class: 'primary', text: 'Add recurring client', onclick: addWindow }));
-    var main = rec ? el('div', { class: 'rec-main' },
+    var main = rec ? el('div', { class: 'rec-main' }, banner(),
       el('div', { class: 'rec-head' }, el('h2', { text: rec.client }), el('i', { class: 'vd', text: 'Video Dept.' }), el('a', { class: 'button', href: '#p/' + rec.projectId, text: 'Open job' })),
       platformsPanel(rec), planPanel(rec), makePanel(rec), workPanel(rec), resultsPanel(rec))
       : el('div', { class: 'rec-main' }, el('p', { class: 'empty', text: 'No recurring clients yet. Add one, such as a client you broadcast for every month.' }));
     kit.page('Recurring', 'Clients whose work repeats every month', el('div', { class: 'rec-grid' }, side, main));
   }
 
-  return { show: show };
+  return { show: show, banner: banner };
 };

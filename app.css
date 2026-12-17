@@ -1225,3 +1225,8 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
   .rec-bars { display: none; }
   .rec-row { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* The end-of-month question about next month's work. */
+.rec-nudge { display: grid; gap: 6px; margin-bottom: 14px; }
+.rec-nudge > div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; background: var(--gold); color: var(--ink); }
+.rec-nudge p { flex: 1 1 260px; margin: 0; font-size: 13px; }
