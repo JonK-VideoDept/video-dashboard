@@ -341,8 +341,9 @@ window.VDWall = function (kit) {
       // Sending again is allowed where there is something to send.
       if (status === 'email') return how.mail();
       var resend = how.clickup && status === 'send';
-      if (status === now && !resend) return;
-      if (how.clickup && (status === 'send' || status === 'again')) return item.revising ? how.newCut() : how.send();
+      var again = how.clickup && status === 'again' && now === 'again';
+      if (status === now && !resend && !again) return;
+      if (how.clickup && (status === 'send' || status === 'again')) return item.revising || again ? how.newCut() : how.send();
       how.mark(status);
     }
     // Video Dept. cuts going to the client have an email for the first review and for each revised cut.
