@@ -33,15 +33,17 @@ window.VDMeetings = function (kit) {
   function choices(m) {
     var wanted = m.projectId || (m.suggest && m.suggest.projectId) || '';
     var clients = window.VDClientList(data()).slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
-    return [el('option', { value: '', text: 'Choose a client' })].concat(clients.map(function (c) {
+    // The new ones sit on top, so a long list does not hide them.
+    return [el('option', { value: '', text: 'Choose a client' }), el('option', { value: 'new-client', text: '+ New client' }),
+      el('option', { value: 'new', text: '+ New prospect' })].concat(clients.map(function (c) {
       var mine = c.jobs.filter(function (j) { return j.id === wanted; })[0];
       return el('option', { value: (mine || c.jobs[0]).id, text: c.name, selected: !!mine });
-    }), el('option', { value: 'new', text: '+ New prospect' }));
+    }));
   }
 
   function meetingRow(m, past, reload) {
     var pick = el('select', { 'aria-label': 'Client for ' + m.title }, choices(m));
-    var name = el('input', { value: (m.guests[0] || {}).name || '', maxlength: 120, 'aria-label': 'New prospect name', placeholder: 'Company or person', hidden: true });
+    var name = el('input', { value: (m.guests[0] || {}).name || '', maxlength: 120, 'aria-label': 'New name', placeholder: 'Company or person', hidden: true });
     var why = m.suggest && m.suggest.why === 'the title' ? 'Suggested from the title' : m.suggest ? 'Suggested from ' + m.suggest.why : '';
     var note = m.transcript ? chip('Transcript on the client page', true)
       : past ? chip(m.ready ? 'Transcript ready (' + SOURCES[m.ready] + ')' : 'No transcript found', !!m.ready) : null;
@@ -57,9 +59,9 @@ window.VDMeetings = function (kit) {
       }).catch(function (error) { go.disabled = false; kit.say(error.message, true); });
     };
     var go = el('button', { type: 'button', class: 'primary', text: m.projectId ? 'Move' : m.ready ? 'Connect + pull' : 'Connect', onclick: function () {
-      if (pick.value === 'new') {
+      if (pick.value === 'new' || pick.value === 'new-client') {
         if (!name.value.trim()) { name.focus(); return; }
-        send('connectMeeting', { eventId: m.eventId, newClient: name.value.trim() });
+        send('connectMeeting', { eventId: m.eventId, newClient: name.value.trim(), signed: pick.value === 'new-client' });
       } else if (pick.value) send('connectMeeting', { eventId: m.eventId, projectId: pick.value });
       else pick.focus();
     } });
@@ -67,7 +69,7 @@ window.VDMeetings = function (kit) {
     go.hidden = !!m.projectId;
     var was = pick.value;
     pick.addEventListener('change', function () {
-      name.hidden = pick.value !== 'new';
+      name.hidden = pick.value.indexOf('new') !== 0;
       if (m.projectId) go.hidden = pick.value === was || !pick.value;
     });
     var off = !m.projectId ? null : el('button', { type: 'button', class: 'quiet', text: 'Disconnect', onclick: function () {
