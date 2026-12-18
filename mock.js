@@ -54,11 +54,27 @@
         booked[id] = Object.assign({ status: 'confirmed' }, event);
         return { id: id, hangoutLink: 'https://meet.google.com/demo-meet-link' };
       },
-      get: function (calendarId, id) { return booked[id]; },
+      list: function () { return { items: pretendMeetings() }; },
+      get: function (calendarId, id) { return booked[id] || pretendMeetings().filter(function (e) { return e.id === id; })[0]; },
       patch: function (change, calendarId, id) { Object.assign(booked[id] || {}, change); return { id: id }; },
       remove: function (calendarId, id) { delete booked[id]; }
     }
   };
+  // Made-up video calls for the Meetings window. One past call has a transcript.
+  function pretendMeetings() {
+    var call = function (id, title, days, hour, who, address, extra) {
+      var date = window.addDays(day, days);
+      return Object.assign({ id: id, summary: title, status: 'confirmed', hangoutLink: 'https://meet.google.com/demo-meet-link',
+        start: { dateTime: date + 'T' + hour + ':00:00-05:00' }, end: { dateTime: date + 'T' + (hour + 1) + ':00:00-05:00' },
+        attendees: [{ email: 'jon@videodept.com', self: true }, { email: address, displayName: who }] }, extra);
+    };
+    return [
+      call('m1', 'Edit review', -2, 10, 'Morgan Bell', 'dana@example.com', { attachments: [{ title: 'Edit review - Transcript', fileUrl: 'https://docs.google.com/', mimeType: 'application/vnd.google-apps.document' }] }),
+      call('m2', 'Intro call', -4, 13, 'Chris Vale', 'chris@elsewhere.example'),
+      call('m3', 'Spring campaign kickoff', 0, 14, 'Priya Shah', 'priya@example.com'),
+      call('m4', '30 minute meeting', 4, 11, 'Lee Park', 'lee@unknown.example', { hangoutLink: '', location: 'https://us02web.zoom.us/j/84112223333' })
+    ];
+  }
   window.SpreadsheetApp = { flush: function () {}, getActiveSpreadsheet: function () {
     return { getSheetByName: function (n) { return tabs[n] || null; }, insertSheet: function (n) { return (tabs[n] = sheet()); } };
   } };
@@ -292,7 +308,7 @@
     window.writeTab_('Review', [{ row: 8, projectId: willow.id, client: willow.client, reason: 'No company (Video Dept. or Company 119)' }]);
   }
 
-  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Billing', 'Website', 'Kickoff', 'Calendar', 'Scheduler', 'Transcripts', 'Shoots', 'Scripts', 'Costing', 'ShootBooking', 'DaysOff', 'ShootItems', 'Workload', 'ClickUpUpdate', 'ClickUpComments', 'MailScan', 'Contact', 'Tidy', 'Recurring', 'PandaDoc'].reduce(function (chain, name) {
+  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Billing', 'Website', 'Kickoff', 'Calendar', 'Scheduler', 'Transcripts', 'Meetings', 'Shoots', 'Scripts', 'Costing', 'ShootBooking', 'DaysOff', 'ShootItems', 'Workload', 'ClickUpUpdate', 'ClickUpComments', 'MailScan', 'Contact', 'Tidy', 'Recurring', 'PandaDoc'].reduce(function (chain, name) {
     return chain.then(function () {
       return fetch('../src/' + name + '.gs').then(function (r) {
         if (!r.ok) throw new Error('Demo mode only works in the local preview.');

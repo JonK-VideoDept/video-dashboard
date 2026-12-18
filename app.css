@@ -1265,3 +1265,27 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 .where.place a { font-size: 12px; font-weight: 600; color: var(--slate); }
 .card.pri .where.place { font-size: 13px; }
 .card.pri .where.place a { font-size: 12px; }
+
+/* Meetings. */
+.meet-window { width: min(880px, calc(100vw - 20px)); }
+.meet-tabs { display: flex; gap: 6px; }
+.meet-tabs button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+.meet-day { margin: 14px 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--slate); }
+.meet-row { display: grid; grid-template-columns: 74px minmax(0, 1fr) 210px 130px; gap: 12px; align-items: center; margin-bottom: 6px; padding: 10px 12px; background: var(--white); }
+.meet-time { font-size: 13px; font-weight: 700; }
+.meet-what b, .meet-what > span, .meet-pick .hint { display: block; overflow-wrap: anywhere; }
+.meet-what > span { font-size: 12px; color: var(--slate); }
+.meet-pick select, .meet-pick input { width: 100%; }
+.meet-pick input { margin-top: 4px; }
+.meet-pick .hint { margin-top: 3px; font-size: 11px; color: var(--slate); }
+.meet-what > span.meet-chip { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-weight: 600; color: var(--ink); }
+.meet-chip i { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--slate); }
+.meet-chip.ready i { background: #3B7D5A; }
+.meet-do { display: flex; flex-direction: column; align-items: stretch; gap: 4px; text-align: center; }
+.meet-do [hidden], .meet-pick [hidden] { display: none; }
+.meet-done { font-size: 12px; font-weight: 700; color: #3B7D5A; }
+.meet-line { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line); }
+.meet-line time { width: 150px; font-size: 12px; font-weight: 700; }
+.meet-line span { flex: 1 1 200px; }
+.meet-line em { font-style: normal; font-size: 12px; color: var(--slate); }
+@media (max-width: 700px) { .meet-row { grid-template-columns: 64px minmax(0, 1fr); } .meet-pick, .meet-do { grid-column: 2; } }

@@ -152,6 +152,15 @@ window.VDHome = function (kit, wall, sheets) {
       icon(drawing), el('span', {}, el('b', { text: name }), el('span', { text: words })));
   }
 
+  // The count comes from the calendar, so it arrives a moment after the page.
+  function meetingsTile() {
+    var button = tile('Meetings', 'Connect calls to clients', 'schedule', kit.meetings.open);
+    kit.meetings.pending().then(function (n) {
+      if (n) button.querySelector('span span').textContent = n + ' to connect';
+    }).catch(function () {});
+    return button;
+  }
+
   function show(app) {
     var running = data().projects.filter(function (p) { return p.stage !== 'Delivered' && p.stage !== 'Hold'; });
     var list = wall.priorityList(running, data().priority);
@@ -165,7 +174,8 @@ window.VDHome = function (kit, wall, sheets) {
         tile('Schedule a shoot', 'The client picks the time', 'camera', function () { shootWindow(); }),
         tile('Cost a job', 'Build it, then export the sheet', 'cost', function () { location.hash = '#cost'; }),
         tile('Start a script', 'Pick a video', 'script', scriptWindow),
-        tile('Workload Calendar', 'When your list will get done', 'schedule', function () { location.hash = '#workload'; })),
+        tile('Workload Calendar', 'When your list will get done', 'schedule', function () { location.hash = '#workload'; }),
+        meetingsTile()),
       list.length ? el('section', { class: 'next-up' }, el('h2', { text: 'Top of your list' }),
         el('ol', { class: 'rows' }, list.slice(0, 3).map(function (x, i) {
           return el('li', {}, el('a', { href: '#p/' + x.p.id }, el('i', { text: String(i + 1) }),

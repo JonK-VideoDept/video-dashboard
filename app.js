@@ -120,8 +120,8 @@
   // ---------- Talking to the script ----------
 
   // Photos arrive quietly behind the page. Everything else shows the loading icon if it drags.
-  var QUIET = ['getPhotos', 'saveKickoff', 'bookings', 'findTranscripts', 'clickupComments', 'clickupThread', 'clickupComment', 'clickupPeople', 'saveScriptAnswers']; // each shows its own waiting line, or none
-  var READS = ['getAll', 'getDraft', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView', 'clickupDeliverables', 'clickupNewTasks', 'clickupDraft', 'clickupTask', 'clickupPeople', 'getKickoff', 'getCosting', 'getWorkload', 'scriptBrief', 'saveScriptAnswers'];
+  var QUIET = ['getPhotos', 'saveKickoff', 'bookings', 'listMeetings', 'findTranscripts', 'clickupComments', 'clickupThread', 'clickupComment', 'clickupPeople', 'saveScriptAnswers']; // each shows its own waiting line, or none
+  var READS = ['getAll', 'listMeetings', 'getDraft', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView', 'clickupDeliverables', 'clickupNewTasks', 'clickupDraft', 'clickupTask', 'clickupPeople', 'getKickoff', 'getCosting', 'getWorkload', 'scriptBrief', 'saveScriptAnswers'];
 
   function api(action, payload) {
     var answer = ask(action, payload);
@@ -159,6 +159,7 @@
     result.emails = result.emails || {};
     result.bookings = result.bookings || [];
     result.transcripts = result.transcripts || [];
+    result.meetings = result.meetings || [];
     return result;
   }
 
@@ -189,7 +190,9 @@
     return b.type !== 'shoot' && Date.parse(b.end) < Date.now() && !data.transcripts.some(function (t) { return t.bookingId === b.id; });
   }
   function lookForTranscripts() {
-    if (looked || !data.bookings.some(lacking)) return;
+    // A connected meeting counts too: one coming up may have moved.
+    var unheard = data.meetings.some(function (m) { return !data.transcripts.some(function (t) { return t.bookingId === 'M:' + m.eventId; }); });
+    if (looked || !(unheard || data.bookings.some(lacking))) return;
     looked = true;
     api('findTranscripts').then(function (result) {
       // Found ones show on the next redraw, without wiping anything being typed.
@@ -1053,6 +1056,7 @@
   kit.closeWindow = sheets.close;
   var recurring = window.VDRecurring(kit);
   kit.panda = window.VDPandaDoc(kit);
+  kit.meetings = window.VDMeetings(kit);
   kit.showPriority = function () { filter.company = ''; view.set('priority'); };
   var home = window.VDHome(kit, wall, sheets);
   kit.shootLink = function (p) { home.shootWindow(p); };

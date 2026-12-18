@@ -193,6 +193,8 @@ window.VDClients = function (kit, wall) {
       if (many) main.append(el('h4', { text: kit.nameOf(j) }));
       main.append(wall.deliverables(j, true, j.id === job.id ? block.moved : null, true));
     });
+    var meetings = kit.meetings.section(client.jobs);
+    if (meetings) main.append(meetings);
     var past = history(client.jobs);
     if (past) main.append(past);
     if (many) {
