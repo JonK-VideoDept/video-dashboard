@@ -27,6 +27,8 @@ window.VDMeetings = function (kit) {
   function link(url, text) { return el('a', { href: safe(url), target: '_blank', rel: 'noopener noreferrer', text: text }); }
   function chip(text, good) { return el('span', { class: good ? 'meet-chip ready' : 'meet-chip' }, el('i', { 'aria-hidden': 'true' }), text); }
 
+  function kickoffLink(id) { return el('a', { class: 'button', href: '#k/' + id, text: 'Kickoff notes' }); }
+
   // One choice per client. A meeting already on one of their other jobs keeps that job.
   function choices(m) {
     var wanted = m.projectId || (m.suggest && m.suggest.projectId) || '';
@@ -73,12 +75,14 @@ window.VDMeetings = function (kit) {
         send('disconnectMeeting', { eventId: m.eventId }, 'Disconnected');
       }
     } });
+    // A connected call that is still coming can start its kickoff notes; the document is made from that page.
+    var kickoff = m.projectId && !past ? kickoffLink(m.projectId) : null;
     return el('div', { class: 'meet-row' },
       el('div', { class: 'meet-time', text: m.time }),
       el('div', { class: 'meet-what' }, el('b', { text: m.title }),
         el('span', { text: m.guests.map(function (g) { return g.name; }).concat(m.platform).join(', ') }), note),
       el('div', { class: 'meet-pick' }, pick, name, why ? el('span', { class: 'hint', text: why }) : null),
-      el('div', { class: 'meet-do' }, m.projectId ? el('span', { class: 'meet-done', text: '✓ Connected' }) : null, go, off));
+      el('div', { class: 'meet-do' }, m.projectId ? el('span', { class: 'meet-done', text: '✓ Connected' }) : null, kickoff, go, off));
   }
 
   function open() {
@@ -133,6 +137,7 @@ window.VDMeetings = function (kit) {
       var kept = data().transcripts.filter(function (t) { return t.bookingId === 'M:' + m.eventId && t.url; })[0];
       return el('div', { class: 'meet-line' },
         el('time', { text: day(m.date) + ', ' + m.time }), el('span', { text: m.title }),
+        over(m) ? null : kickoffLink(m.projectId),
         !over(m) ? link(m.join, 'Join') : kept ? link(kept.url, 'Open transcript') : el('em', { text: 'No transcript yet' }));
     }));
   }
