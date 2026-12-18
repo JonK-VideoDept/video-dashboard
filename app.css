@@ -1256,7 +1256,7 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 .panda-item { display: grid; grid-template-columns: 24px minmax(0, 1fr) 56px 130px 80px; gap: 6px; align-items: center; margin-bottom: 6px; }
 .panda-facts { display: grid; grid-template-columns: 100px 1fr; gap: 4px 10px; font-size: 13px; margin: 0 0 12px; }
 .panda-facts dt { color: var(--slate); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; } .panda-facts dd { margin: 0; }
-.panda-found { display: grid; grid-template-columns: 24px 140px minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 13px; }
+.panda-found, .sheet-form label.panda-found { display: grid; grid-template-columns: 24px 140px minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 13px; }
 .panda-found em { font-style: normal; color: var(--slate); }
 
 /* Client and project dropdowns on a deliverable card. */
