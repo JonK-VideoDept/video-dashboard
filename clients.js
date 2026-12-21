@@ -47,7 +47,7 @@ window.VDClientList = function (data) {
 window.VDClients = function (kit, wall) {
   var el = kit.el, data = kit.data;
   var FILTERS = [['', 'All'], ['active', 'Active'], ['prospect', 'Prospects'], ['past', 'Past']];
-  var filter = '';
+  var filter = 'active'; // the list opens on active clients; All is one click away
 
   function all() { return window.VDClientList(data()); }
 
