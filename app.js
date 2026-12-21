@@ -637,7 +637,6 @@
         field('stage', 'Stage', 'select', [['', 'Not set']].concat(ALL_STAGES.map(function (s) { return [s, s]; }))),
         field('section', 'Group', 'select', [['', 'Not set'], ['1X', '1X'], ['REC', 'REC']]),
         (inputs.lead = wall.leadPicker(p.lead)).node,
-        field('waiting', 'Waiting on the client', 'checkbox', null, true),
         field('statusNote', 'Where it stands', 'area', null, true),
         field('contactName', 'Contact name'), field('emails', 'Contact email'),
         field('lastContact', 'Last contact', 'date'), field('signedOn', 'Signed or first payment', 'date'),
@@ -891,17 +890,19 @@
       var set = function (value) { details.inputs.stage.value = value; typed = true; drawTrack(); say('Press Save changes to keep the new stage'); };
       // Only for the saved phase: a phase picked but not saved has no review to mark yet.
       var reviewing = !many && stage === now.stage;
-      var menu = reviewing ? wall.reviewMenu(Object.assign({ review: now.review }, marked), stage, { mark: mark, rounds: { projectId: p.id, set: function (count) {
+      var menu = reviewing ? wall.reviewMenu(Object.assign({ review: now.review }, marked), stage, { mark: mark, waiting: now.waiting === true, wait: function (on) {
+        api('saveProject', { id: p.id, waiting: on }).then(refresh).then(function () { say(on ? 'Waiting on client' : 'No longer waiting'); if (!typed) return render(); drawTrack(); }).catch(function (error) { say(error.message, true); });
+      }, rounds: { projectId: p.id, set: function (count) {
         api('setRounds', { projectId: p.id, phase: stage, count: count }).then(refresh).then(function () { say('Rounds saved'); if (!typed) return render(); drawTrack(); }).catch(function (error) { say(error.message, true); });
       } }, mail: function () {
-        sheets.sendToClient(p, null, function () { menuOpen = false; if (!typed) return render(); details.inputs.waiting.checked = !!find(p.id).waiting; drawTrack(); });
+        sheets.sendToClient(p, null, function () { menuOpen = false; if (!typed) return render(); drawTrack(); });
       } }) : null;
       if (menu) menu.hidden = !menuOpen;
       var toggle = function () { menuOpen = !menuOpen; drawTrack(); };
       progress.replaceChildren(many ? wall.projectSteps(marked) : wall.projectPhases(marked, false, set, toggle),
         el('div', { class: 'stage' },
           el('b', { text: wall.stageName(marked) }),
-          reviewing ? wall.reviewChip(Object.assign({ review: now.review }, marked), stage, toggle) : null,
+          reviewing ? wall.reviewChip(Object.assign({ review: now.review, waiting: now.waiting }, marked), stage, toggle) : null,
           el('button', { type: 'button', 'aria-pressed': String(stage === 'Hold'), text: 'Hold', onclick: function () { set('Hold'); } })),
         menu || '');
     }
@@ -913,7 +914,6 @@
         say('Status saved');
         // A full redraw would wipe unsaved typing, so then only the bar and the waiting box follow.
         if (!typed) return render();
-        details.inputs.waiting.checked = !!find(p.id).waiting;
         drawTrack();
       }).catch(function (error) { say(error.message, true); });
     }
@@ -931,7 +931,6 @@
         // The form must hold the new stage, or Save changes would put the old one back.
         details.inputs.stage.value = now.stage;
         details.inputs.deliveredOn.value = now.deliveredOn;
-        details.inputs.waiting.checked = !!now.waiting;
         // Only a date saved from a bar replaces what is in the box.
         if ((now.shootOn || '') !== shootWas) details.inputs.shootOn.value = shootWas = now.shootOn || '';
         drawTrack();

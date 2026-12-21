@@ -1373,3 +1373,9 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 @media (prefers-reduced-motion: no-preference) {
   .review-menu .rounds-box:not([hidden]) { animation: grow .28s cubic-bezier(.2, .8, .2, 1); }
 }
+
+/* Waiting on the client is the same chip as every other status. */
+.rstatus.wait, .rstatus.scriptSent, .rstatus.datesProposed, .rstatus.waitAssets { background: var(--warm, #f5a623); border-color: var(--ink); color: var(--ink); }
+.rstatus.wait:hover, .rstatus.scriptSent:hover, .rstatus.datesProposed:hover, .rstatus.waitAssets:hover { background: var(--ink); color: var(--white); }
+.rstatus.approved { border-color: var(--green, #52793F); color: var(--green, #52793F); }
+.rstatus.approved:hover { background: var(--green, #52793F); color: var(--white); }

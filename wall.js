@@ -244,7 +244,7 @@ window.VDWall = function (kit) {
         var i = stageIndex(phase[0]), dated = phase[0] === 'Shoot Booked' && shoot;
         var text = dated ? 'Shoot ' + kit.shortDate(shoot) : phase[1];
         var state = 'seg ' + BAR_COLORS[i] + (here >= 0 && i <= here ? ' on' : '') +
-          (i === here ? ' now' + (d.revising && inReview(at) ? ' revising' : '') + (inReview(at) || at === 'Shoot Booked' ? ' menu' : '') : '') + (dated ? ' dated' : '');
+          (i === here ? ' now' + (d.revising && inReview(at) ? ' revising' : '') + (hasMenu(at) ? ' menu' : '') : '') + (dated ? ' dated' : '');
         return el('button', { type: 'button', class: state, title: phase[0], 'aria-pressed': String(i === here),
           'aria-expanded': open === phase[0] ? 'true' : undefined, 'aria-label': label(d) + ': ' + (dated ? text : phase[0]),
           onclick: function () { pick(phase[0]); } },
@@ -276,12 +276,12 @@ window.VDWall = function (kit) {
     var here = PHASES.map(function (x) { return x[0]; }).indexOf(p.stage);
     return el('div', { class: 'bars', role: readonly ? 'img' : 'group', 'aria-label': 'Project: ' + (p.stage || 'not started') },
       list.map(function (phase, i) {
-        var state = 'seg ' + BAR_COLORS[i] + (i <= here ? ' on' : '') + (i === here ? ' now' + (p.revising && inReview(p.stage) ? ' revising' : '') + (current && inReview(p.stage) ? ' menu' : '') : '');
+        var state = 'seg ' + BAR_COLORS[i] + (i <= here ? ' on' : '') + (i === here ? ' now' + (p.revising && inReview(p.stage) ? ' revising' : '') + (current && hasMenu(p.stage) ? ' menu' : '') : '');
         var inside = [el('i', { class: 'bar' }), el('span', { class: 'dot' }, icon(phase[2])), el('span', { class: 'name', text: phase[1] })];
         if (readonly) return el('span', { class: state, title: phase[0] }, inside);
         return el('button', { type: 'button', class: state, title: phase[0], 'aria-pressed': String(i === here),
           'aria-label': 'Project: ' + phase[0], onclick: function () {
-            if (i === here) { if (current && inReview(p.stage)) current(); return; }
+            if (i === here) { if (current && hasMenu(p.stage)) current(); return; }
             if (pick) pick(phase[0]); else moveProject(p, phase[0]);
           } }, inside);
       }));
@@ -304,6 +304,25 @@ window.VDWall = function (kit) {
 
   function inReview(stage) { return stage === 'Internal Review' || stage === 'External Review'; }
 
+  // What each phase besides review can be marked as. The first is the usual one. The server keeps the same list.
+  var PHASE_STATUS = {
+    'Kickoff': [['usual', 'In progress']],
+    'Script Writing': [['usual', 'Drafting'], ['scriptSent', 'Sent to client for approval'], ['scriptEdits', 'Revisions requested'], ['approved', 'Approved']],
+    'Scheduling Shoot': [['usual', 'Scheduling'], ['datesProposed', 'Dates proposed']],
+    'Shoot Booked': [['usual', 'Booked'], ['confirmed', 'Confirmed with client'], ['reschedule', 'Needs reschedule']],
+    'File Org': [['usual', 'In progress'], ['waitAssets', 'Waiting on footage or assets from client'], ['waitMusic', 'Waiting on music or VO']],
+    'Edit': [['usual', 'In progress'], ['waitAssets', 'Waiting on footage or assets from client'], ['waitMusic', 'Waiting on music or VO']],
+    'Broadcast': [['usual', 'Not scheduled yet'], ['scheduled', 'Scheduled'], ['live', 'Live']]
+  };
+  var HOLD_STATUS = ['scriptSent', 'datesProposed', 'waitAssets'];
+  function hasMenu(stage) { return inReview(stage) || Object.prototype.hasOwnProperty.call(PHASE_STATUS, stage || ''); }
+  function phaseLabel(stage, key) {
+    if (key === 'waitCo') return 'Waiting on Company 119';
+    if (key === 'approved' && inReview(stage)) return 'Approved by client';
+    var found = (PHASE_STATUS[stage] || []).filter(function (s) { return s[0] === (key || 'usual'); })[0];
+    return found ? found[1] : '';
+  }
+
   // "revisions, round 2", for a project or a deliverable at that phase.
   function revisionText(item, stage) {
     var round = Number(stage === 'Internal Review' ? item.internalRounds : item.externalRounds);
@@ -317,14 +336,19 @@ window.VDWall = function (kit) {
   function reviewStatus(item) { return item.revising ? 'edits' : item.review || 'ready'; }
 
   function reviewChip(item, stage, toggle, lead) {
-    if (!inReview(stage)) return null;
+    if (!hasMenu(stage)) return null;
+    if (!inReview(stage)) {
+      var key = item.review || '', held = item.clientWait === true || (item.waiting === true && !key);
+      return el('div', { class: 'review-now' }, el('button', { type: 'button', class: 'rstatus ' + (held ? 'wait' : key || 'usual'),
+        text: held ? 'Waiting on client' : phaseLabel(stage, key) || phaseLabel(stage, ''), title: 'Change the status', onclick: toggle }));
+    }
     var now = reviewStatus(item), round = Number(stage === 'Internal Review' ? item.internalRounds : item.externalRounds);
-    var text = now === 'edits' ? 'Needs edits' + (round ? ', round ' + round : '')
+    var text = item.clientWait === true ? 'Waiting on client' : now === 'approved' ? 'Approved by client' : now === 'waitCo' ? 'Waiting on Company 119' : now === 'edits' ? 'Needs edits' + (round ? ', round ' + round : '')
       : now === 'sent' ? (lead ? 'Sent to client lead' + (PEOPLE[lead] ? ', ' + PEOPLE[lead].name : '') : 'Sent for review')
       : now === 'clientSent' ? 'Sent for review'
       : now === 'again' ? (stage === 'External Review' ? 'Ready to send again' : 'Ready for another review')
       : stage === 'External Review' ? 'Ready to send to client' : 'Ready for review';
-    return el('div', { class: 'review-now' }, el('button', { type: 'button', class: 'rstatus ' + now, text: text,
+    return el('div', { class: 'review-now' }, el('button', { type: 'button', class: 'rstatus ' + (item.clientWait === true ? 'wait' : now), text: text,
       title: 'Change the review status', onclick: toggle }));
   }
 
@@ -369,10 +393,27 @@ window.VDWall = function (kit) {
     return { chip: chip, box: box };
   }
 
+  // The menu for a phase that is not a review: its own statuses, then Waiting on Company 119 and Waiting on client.
+  function phaseMenu(item, stage, how) {
+    var now = item.review || 'usual', held = how.waiting === true;
+    var names = PHASE_STATUS[stage].concat([['waitCo', 'Waiting on Company 119']]);
+    var says = { waitCo: 'Handed to someone at Company 119. Marks it only.', waiting: held ? 'On. Press to take it off the waiting list.' : 'Puts it on the waiting list. It stays in this phase.' };
+    if (how.wait) names.push(['waiting', 'Waiting on client']);
+    return el('div', { class: 'review-menu', role: 'group', 'aria-label': stage + ' status' },
+      names.map(function (name, i) {
+        var key = name[0];
+        return el('button', { type: 'button', 'aria-pressed': String(key === 'waiting' ? held : key === now),
+          onclick: function () { if (key === 'waiting') return how.wait(!held); if (key !== now) how.mark(key); } },
+          el('i', { text: String(i + 1) }), el('span', {}, el('b', { text: name[1] }),
+            says[key] ? el('small', { text: says[key] }) : HOLD_STATUS.indexOf(key) >= 0 ? el('small', { text: 'Puts it on the waiting list.' }) : null));
+      }));
+  }
+
   // how: { clickup, send, newCut, mark(status), mail, wait, rounds }. clickup: sending also goes to the client lead there.
   // rounds: { projectId, deliverableId, set(count) } turns on the round counter.
   function reviewMenu(item, stage, how) {
-    if (!inReview(stage)) return null;
+    if (!hasMenu(stage)) return null;
+    if (!inReview(stage)) return phaseMenu(item, stage, how);
     var now = reviewStatus(item), external = stage === 'External Review';
     var lead = !!how.clickup;
     var says = {
@@ -403,6 +444,9 @@ window.VDWall = function (kit) {
       names.push([lead ? 'clientSent' : 'sent', 'Sent for review'], ['edits', 'Needs edits / revisions'], ['again', 'Edits are in, ready for another review']);
       if (lead) names.push(['send', 'Send to client lead'], ['sent', 'Sent to client lead'], ['sendAgain', 'Edits are in, send new cut to client lead']);
     }
+    names.push(['approved', 'Approved by client'], ['waitCo', 'Waiting on Company 119']);
+    says.approved = 'The client signed off. Marks it only.';
+    says.waitCo = 'Handed to someone at Company 119. Marks it only.';
     if (how.wait) {
       names.push(['waiting', 'Waiting on client']);
       says.waiting = how.waiting ? 'On. Press to take it off the waiting list.' : 'Puts it on the waiting list. It stays in this phase.';
@@ -572,6 +616,7 @@ window.VDWall = function (kit) {
       if (stage === 'Shoot Booked' || (stage === 'Script Writing' && hasScript(d))) return pop(d, stage);
       if (stage !== stageOf(live(), d)) move(d, stage);
       else if (inReview(stage)) pop(d, stage);
+      else if (hasMenu(stage)) pop(d, 'status');
     }
 
     function popButtons(d, stage, first) {
@@ -669,11 +714,6 @@ window.VDWall = function (kit) {
         kit.commentPill && d.clickupTaskId && !d.clickupOff && d.kind !== 'shoot' && live().company === 'C119' ? kit.commentPill(d) : null,
         board ? null : scriptLink(d, 'open-link'),
         board ? null : openLink(d),
-        d.at !== 'Delivered' && d.kind !== 'shoot' ? el('button', { type: 'button', class: 'snooze-btn wait-btn' + (d.clientWait ? ' on' : ''), 'aria-pressed': d.clientWait ? 'true' : 'false',
-          'aria-label': (d.clientWait ? 'No longer waiting on client, ' : 'Waiting on client, ') + label(d), title: 'Mark this one as waiting on the client',
-          text: d.clientWait ? 'Waiting on client' : 'Wait on client', onclick: function () {
-            save(d, null, function (project) { if (removable || board) { if (onMoved) onMoved(project); } else kit.redraw(); }, 'setDeliverable', { id: d.id, clientWait: !d.clientWait });
-          } }) : null,
         d.at !== 'Delivered' && d.kind !== 'shoot' ? el('button', { type: 'button', class: 'snooze-btn', 'aria-label': (d.holdUntil ? 'On hold, ' : 'Put on hold, ') + label(d),
           title: 'Put it aside for a while', text: d.holdUntil && d.holdUntil > data().today ? 'On hold' : 'Hold', onclick: function () { pop(d, 'hold'); } }) : null,
         el('button', { type: 'button', class: 'gear', 'aria-label': 'Edit ' + label(d), title: 'Edit', onclick: function () { edit(d); } },
@@ -720,8 +760,8 @@ window.VDWall = function (kit) {
         deliverableBar(live(), d, function (stage) { tap(d, stage); }, which),
         which === 'hold' ? holdBox(d) : null,
         which === 'Shoot Booked' ? shootBox(d) : which === 'Script Writing' ? scriptBox(d) : null,
-        which && which === stageOf(live(), d) && inReview(which) ? reviewBox(d)
-          : reviewChip(d, stageOf(live(), d), function () { pop(d, stageOf(live(), d)); },
+        which && ((which === stageOf(live(), d) && inReview(which)) || which === 'status') ? reviewBox(d)
+          : reviewChip(d, stageOf(live(), d), function () { pop(d, inReview(stageOf(live(), d)) ? stageOf(live(), d) : 'status'); },
             live().company === 'C119' && !d.clickupOff ? live().lead : ''),
         d.clickupDue && live().company === 'C119' ? el('div', { class: 'cu-due' },
           el('button', { type: 'button', text: 'Update ClickUp', onclick: function () { tellClickup(d); } })) : null
@@ -1156,7 +1196,7 @@ window.VDWall = function (kit) {
   // With the client: sent for their review, so there is nothing for Jon to do until they answer.
   function onClientHold(x) {
     // Client review alone does not hold anything. A cut is held once it is marked sent, and anything can be marked waiting by hand.
-    if (x.d) return x.d.clientWait === true || (x.d.at === 'External Review' && (x.d.review === 'sent' || x.d.review === 'clientSent'));
+    if (x.d) return x.d.clientWait === true || (x.d.at === 'External Review' && (x.d.review === 'sent' || x.d.review === 'clientSent')) || HOLD_STATUS.indexOf(x.d.review) >= 0;
     return !!x.p.waiting;
   }
 
