@@ -24,6 +24,7 @@
     PANDADOC_BAD_KEY: 'PandaDoc did not accept the key. Check PANDADOC_KEY in the script settings.',
     PANDADOC_ERROR: 'PandaDoc did not answer. Try again in a minute.',
     BAD_PANDADOC: 'Those PandaDoc results could not be saved.',
+    PANDADOC_TOO_BIG: 'That agreement is too large to download here. Open it in PandaDoc instead.',
     ALREADY_STARTED: 'That project was already started.',
     NOT_SIGNED: 'That agreement is not signed yet.',
     ALREADY_RECURRING: 'That client is already on the Recurring page.',
@@ -121,7 +122,7 @@
   // ---------- Talking to the script ----------
 
   // Photos arrive quietly behind the page. Everything else shows the loading icon if it drags.
-  var QUIET = ['getPhotos', 'saveKickoff', 'bookings', 'listMeetings', 'findTranscripts', 'clickupComments', 'clickupThread', 'clickupComment', 'clickupPeople', 'saveScriptAnswers', 'syncPandadoc', 'pandadocDone']; // each shows its own waiting line, or none
+  var QUIET = ['getPhotos', 'saveKickoff', 'bookings', 'listMeetings', 'findTranscripts', 'clickupComments', 'clickupThread', 'clickupComment', 'clickupPeople', 'saveScriptAnswers', 'syncPandadoc', 'pandadocDone', 'pandadocPdf']; // each shows its own waiting line, or none
   var READS = ['getAll', 'listMeetings', 'getDraft', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView', 'clickupDeliverables', 'clickupNewTasks', 'clickupDraft', 'clickupTask', 'clickupPeople', 'getKickoff', 'getCosting', 'getWorkload', 'scriptBrief', 'saveScriptAnswers'];
 
   function api(action, payload) {

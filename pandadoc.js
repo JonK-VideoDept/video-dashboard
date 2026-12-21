@@ -54,7 +54,7 @@ window.VDPandaDoc = function (kit) {
     if (!mine.length) return null;
     return el('section', { class: 'rec-nudge panda-signed', role: 'status' }, mine.map(function (r) {
       var steps = [isProspect(r) && !r.handled ? 'Project not started' : 'Project started', r.billed ? 'Billing emailed' : 'Billing not emailed'];
-      return el('div', {}, el('p', {}, el('b', { text: r.client + ' signed ' }), (r.completedOn ? day(r.completedOn) : '') + (amountText(r) ? '. ' + amountText(r) : '') + '.',
+      return el('div', {}, el('span', { class: 'panda-ico' }, kit.icon('cost')), el('p', {}, el('b', { text: r.client + ' signed ' }), (r.completedOn ? day(r.completedOn) : '') + (amountText(r) ? '. ' + amountText(r) : '') + '.',
           el('small', { class: 'steps', text: steps.join('. ') + '.' })),
         el('button', { type: 'button', class: 'primary', text: 'Review', 'aria-label': 'Review ' + r.client + ' signing', onclick: function () { signedWindow(r); } }),
         el('button', { type: 'button', text: 'Close', 'aria-label': 'Close the ' + r.client + ' notice', onclick: function () { close(r); } }));
@@ -132,6 +132,24 @@ window.VDPandaDoc = function (kit) {
     });
   }
 
+  // The signed agreement as a PDF, saved to Downloads so it can be dragged into the email.
+  function pdfButton(r) {
+    var button = el('button', { type: 'button', text: '1. Download signed agreement (PDF)', onclick: function () {
+      button.disabled = true;
+      button.textContent = 'Getting the PDF';
+      kit.api('pandadocPdf', { docId: r.docId }).then(function (file) {
+        var bytes = Uint8Array.from(atob(file.pdf), function (c) { return c.charCodeAt(0); });
+        var link = el('a', { href: URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), download: file.name });
+        document.body.appendChild(link);
+        link.click();
+        setTimeout(function () { URL.revokeObjectURL(link.href); link.remove(); }, 2000);
+        button.textContent = 'Downloaded. Download again';
+      }).catch(function (error) { button.textContent = '1. Download signed agreement (PDF)'; kit.say(error.message, true); })
+        .then(function () { button.disabled = false; });
+    } });
+    return button;
+  }
+
   // The email to billing@videodept.com. It opens in Gmail for Jon to send. Nothing goes out from here.
   function billWindow(r) {
     var body = el('div', { class: 'wide-field' }, el('p', { class: 'note', role: 'status', text: 'Getting the email' }));
@@ -143,10 +161,10 @@ window.VDPandaDoc = function (kit) {
     var sure = el('input', { type: 'checkbox', onchange: function () { win.save.disabled = !this.checked; } });
     kit.api('pandadocBillMail', { docId: r.docId }).then(function (mail) {
       body.replaceChildren(
-        el('p', { class: 'note', text: 'Nothing is sent from here. Open the email, send it from Gmail, then come back and tick the box.' }),
+        el('p', { class: 'note', text: 'Nothing is sent from here. A Gmail link cannot attach a file, so download the signed agreement first and drag it into the email. Send it from Gmail, then come back and tick the box.' }),
         el('p', { class: 'note', text: 'From ' + mail.from + ' to ' + mail.to }),
         el('div', { class: 'preview', text: 'Subject: ' + mail.subject + '\n\n' + mail.body }),
-        el('div', { class: 'actions' }, el('a', { class: 'button primary', href: mail.url, target: '_blank', rel: 'noopener noreferrer', text: 'Open email to billing',
+        el('div', { class: 'actions' }, pdfButton(r), el('a', { class: 'button primary', href: mail.url, target: '_blank', rel: 'noopener noreferrer', text: '2. Open email to billing',
           onclick: mail.copyBody ? function () { kit.copy(mail.body, 'Message copied. Paste it into the email.'); } : null })),
         el('label', { class: 'tick' }, sure, 'I sent it. Billing has the details.'));
     }).catch(function (error) {

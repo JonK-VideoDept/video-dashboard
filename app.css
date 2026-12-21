@@ -1398,3 +1398,12 @@ button.chip.clear-wait, .chips button.chip { cursor: pointer; font: inherit; }
 .panda-lost { font-size: 12px; margin: 0 0 8px; }
 .panda-lost a { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
 .panda-lost em { font-style: normal; opacity: .7; }
+
+/* A signing notice: the dashboard green, rounded, with the money icon. */
+.rec-nudge.panda-signed > div { background: var(--green); border-radius: 10px; }
+.rec-nudge.panda-signed button { border-radius: 6px; }
+.rec-nudge.panda-signed .panda-ico { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: rgba(255, 255, 255, .2); color: #fff; }
+.rec-nudge.panda-signed .panda-ico .i { width: 20px; height: 20px; margin: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.panda-line.signed i, .panda-counts .pc.signed b { background-color: var(--green); }
+.panda-counts .pc.signed b { background: none; color: var(--green); }
+.panda-line.signed i { background: var(--green); }

@@ -173,6 +173,9 @@
       return Promise.resolve({ ok: true, json: function () { return Promise.resolve({ matches: matches }); } });
     };
     window.UrlFetchApp = { fetch: function (url, options) {
+      if (url.indexOf('api.pandadoc.com') >= 0 && /\/download$/.test(url)) {
+        return { getResponseCode: function () { return 200; }, getContent: function () { return [37, 80, 68, 70, 45, 49, 46, 52, 10, 37, 37, 69, 79, 70]; }, getContentText: function () { return ''; } };
+      }
       if (url.indexOf('api.pandadoc.com') >= 0) {
         var stamp = function (n) { return window.addDays(day, -n) + 'T15:00:00Z'; };
         var body = /\/details$/.test(url) ? { grand_total: { amount: '5400.00', currency: 'USD' }, recipients: [{ first_name: 'Dana', last_name: 'Reyes', email: 'dana@lakeview.example' }],
