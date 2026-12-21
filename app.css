@@ -1407,3 +1407,22 @@ button.chip.clear-wait, .chips button.chip { cursor: pointer; font: inherit; }
 .panda-line.signed i, .panda-counts .pc.signed b { background-color: var(--green); }
 .panda-counts .pc.signed b { background: none; color: var(--green); }
 .panda-line.signed i { background: var(--green); }
+
+/* Contracts: one row per signed agreement. */
+.contracts { display: grid; gap: 10px; }
+.contract { display: grid; grid-template-columns: minmax(180px, 1.2fr) 2fr auto; gap: 8px 18px; align-items: center; padding: 12px 16px; background: var(--white); border: 1px solid var(--line); border-radius: 10px; }
+.contract .who { display: grid; min-width: 0; }
+.contract .who small { color: var(--slate); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contract .meta { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 13px; }
+.contract .tag { padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--slate); }
+.contract .tag.ok { border-color: var(--green); color: var(--green); }
+.contract .links { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.pdf-part { display: inline-flex; }
+@media (max-width: 800px) { .contract { grid-template-columns: 1fr; } .contract .links { justify-content: flex-start; } }
+
+/* Contracts rows sit on a white card in a dark page: say the text colour, and add the two menu icons. */
+.contract { color: var(--ink); }
+.contract .tag { white-space: nowrap; }
+.contract a.button, .contract button { color: var(--ink); }
+nav a[data-view="recurring"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12a8 8 0 1 1-2.600-5.900M20 3v5h-5'/%3E%3C/svg%3E"); }
+nav a[data-view="contracts"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h9l4 4v14H6zM9 10h7M9 14h7M9 18h4'/%3E%3C/svg%3E"); }

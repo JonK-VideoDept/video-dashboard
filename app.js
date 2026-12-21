@@ -122,7 +122,7 @@
   // ---------- Talking to the script ----------
 
   // Photos arrive quietly behind the page. Everything else shows the loading icon if it drags.
-  var QUIET = ['getPhotos', 'saveKickoff', 'bookings', 'listMeetings', 'findTranscripts', 'clickupComments', 'clickupThread', 'clickupComment', 'clickupPeople', 'saveScriptAnswers', 'syncPandadoc', 'pandadocDone', 'pandadocPdf']; // each shows its own waiting line, or none
+  var QUIET = ['getPhotos', 'saveKickoff', 'bookings', 'listMeetings', 'findTranscripts', 'clickupComments', 'clickupThread', 'clickupComment', 'clickupPeople', 'saveScriptAnswers', 'syncPandadoc', 'pandadocDone', 'pandadocFile']; // each shows its own waiting line, or none
   var READS = ['getAll', 'listMeetings', 'getDraft', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView', 'clickupDeliverables', 'clickupNewTasks', 'clickupDraft', 'clickupTask', 'clickupPeople', 'getKickoff', 'getCosting', 'getWorkload', 'scriptBrief', 'saveScriptAnswers'];
 
   function api(action, payload) {
@@ -310,7 +310,7 @@
 
   // The list a project was opened from, and how far down it was scrolled.
   var from = null;
-  var LISTS = { '': 'home', '#home': 'home', '#workload': 'workload calendar', '#priority': 'priority', '#clients': 'clients', '#completed': 'completed', '#recurring': 'recurring' };
+  var LISTS = { '': 'home', '#home': 'home', '#workload': 'workload calendar', '#priority': 'priority', '#clients': 'clients', '#completed': 'completed', '#recurring': 'recurring', '#contracts': 'contracts' };
 
   function backTo(kind) {
     var hash = from ? from.hash : '#clients';
@@ -982,6 +982,7 @@
     else if (view === 'workload') workload.show();
     else if (view === 'completed') completed.show();
     else if (view === 'recurring') recurring.show();
+    else if (view === 'contracts') kit.panda.contracts();
     // The job form saves every field, so it is never filled from an old list.
     else if ((view === 'c' || view === 'p') && stale) return holding();
     else if (view === 'c') clients.show(decodeURIComponent(parts[1] || ''), parts[2]);

@@ -132,22 +132,21 @@ window.VDPandaDoc = function (kit) {
     });
   }
 
-  // The signed agreement as a PDF, saved to Downloads so it can be dragged into the email.
-  function pdfButton(r) {
-    var button = el('button', { type: 'button', text: '1. Download signed agreement (PDF)', onclick: function () {
-      button.disabled = true;
-      button.textContent = 'Getting the PDF';
-      kit.api('pandadocPdf', { docId: r.docId }).then(function (file) {
-        var bytes = Uint8Array.from(atob(file.pdf), function (c) { return c.charCodeAt(0); });
-        var link = el('a', { href: URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), download: file.name });
-        document.body.appendChild(link);
-        link.click();
-        setTimeout(function () { URL.revokeObjectURL(link.href); link.remove(); }, 2000);
-        button.textContent = 'Downloaded. Download again';
-      }).catch(function (error) { button.textContent = '1. Download signed agreement (PDF)'; kit.say(error.message, true); })
-        .then(function () { button.disabled = false; });
-    } });
-    return button;
+  // The signed agreement, saved in Drive by the script. The link goes in the email.
+  function pdfPart(r, saved) {
+    var holder = el('span', { class: 'pdf-part' });
+    function ready(link) { holder.replaceChildren(el('a', { class: 'button', href: link, target: '_blank', rel: 'noopener noreferrer', text: 'Signed PDF in Drive' })); }
+    if (saved) ready(saved);
+    else {
+      var button = el('button', { type: 'button', text: 'Save signed PDF to Drive', onclick: function () {
+        button.disabled = true;
+        button.textContent = 'Saving the PDF';
+        kit.api('pandadocFile', { docId: r.docId }).then(function (file) { r.fileLink = file.fileLink; ready(file.fileLink); kit.refresh(); })
+          .catch(function (error) { button.disabled = false; button.textContent = 'Save signed PDF to Drive'; kit.say(error.message, true); });
+      } });
+      holder.appendChild(button);
+    }
+    return holder;
   }
 
   // The email to billing@videodept.com. It opens in Gmail for Jon to send. Nothing goes out from here.
@@ -161,10 +160,10 @@ window.VDPandaDoc = function (kit) {
     var sure = el('input', { type: 'checkbox', onchange: function () { win.save.disabled = !this.checked; } });
     kit.api('pandadocBillMail', { docId: r.docId }).then(function (mail) {
       body.replaceChildren(
-        el('p', { class: 'note', text: 'Nothing is sent from here. A Gmail link cannot attach a file, so download the signed agreement first and drag it into the email. Send it from Gmail, then come back and tick the box.' }),
+        el('p', { class: 'note', text: 'Nothing is sent from here. The email links to the signed agreement saved in Drive. Send it from Gmail, then come back and tick the box.' }),
         el('p', { class: 'note', text: 'From ' + mail.from + ' to ' + mail.to }),
         el('div', { class: 'preview', text: 'Subject: ' + mail.subject + '\n\n' + mail.body }),
-        el('div', { class: 'actions' }, pdfButton(r), el('a', { class: 'button primary', href: mail.url, target: '_blank', rel: 'noopener noreferrer', text: '2. Open email to billing',
+        el('div', { class: 'actions' }, pdfPart(r, mail.fileLink), el('a', { class: 'button primary', href: mail.url, target: '_blank', rel: 'noopener noreferrer', text: 'Open email to billing',
           onclick: mail.copyBody ? function () { kit.copy(mail.body, 'Message copied. Paste it into the email.'); } : null })),
         el('label', { class: 'tick' }, sure, 'I sent it. Billing has the details.'));
     }).catch(function (error) {
@@ -216,5 +215,24 @@ window.VDPandaDoc = function (kit) {
     }).catch(function (error) { kit.say(error.message, true); });
   }
 
-  return { status: status, banner: banner, check: check, waiting: waiting, strip: strip, sync: sync };
+  // The Contracts page: every signed agreement, with its PDF saved in Drive.
+  function contracts() {
+    var rows = (data().pandadocs || []).filter(function (r) { return r.status === 'signed'; })
+      .sort(function (a, b) { return String(b.completedOn || '').localeCompare(String(a.completedOn || '')); });
+    var body = rows.length ? el('div', { class: 'contracts' }, rows.map(function (r) {
+      var amount = amountText(r);
+      return el('div', { class: 'contract' },
+        el('div', { class: 'who' }, el('b', { text: r.client || r.name }), el('small', { text: r.name })),
+        el('div', { class: 'meta' }, el('span', { text: r.completedOn ? 'Signed ' + day(r.completedOn) : 'Signed' }), amount ? el('span', { text: amount }) : null,
+          el('span', { class: 'tag' + (r.billed ? ' ok' : '') , text: r.billed ? 'Billing emailed' : 'Billing not emailed' }),
+          el('span', { class: 'tag' + (r.handled ? ' ok' : ''), text: r.handled ? 'Project started' : 'Project not started' })),
+        el('div', { class: 'links' }, pdfPart(r, r.fileLink),
+          el('a', { class: 'button', href: r.link, target: '_blank', rel: 'noopener noreferrer', text: 'Open in PandaDoc' }),
+          r.projectId ? el('a', { class: 'button', href: '#p/' + r.projectId, text: 'Open project' }) : null,
+          !r.billed ? el('button', { type: 'button', text: 'Email billing', onclick: function () { billWindow(r); } }) : null));
+    })) : el('p', { class: 'empty', text: 'No signed agreements yet. They appear here when a client signs in PandaDoc, with the PDF saved in the Signed Contracts folder in Drive.' });
+    kit.page('Contracts', 'Signed PandaDoc agreements, saved in Drive', body);
+  }
+
+  return { status: status, banner: banner, check: check, waiting: waiting, strip: strip, sync: sync, contracts: contracts };
 };

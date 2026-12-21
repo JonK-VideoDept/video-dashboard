@@ -94,6 +94,7 @@
   window.Utilities = {
     DigestAlgorithm: { SHA_256: 1 },
     computeDigest: function (_, text) { return Array.from(text).map(function (c) { return c.charCodeAt(0) % 127; }); },
+    newBlob: function (bytes, type, name) { return { bytes: bytes, type: type, name: name }; },
     getUuid: function () { return Math.random().toString(16).slice(2, 10) + Math.random().toString(16).slice(2, 10); },
     formatDate: function (date, zone, pattern) { return (pattern === 'h:mm a' && date && date.time) || ((date && date.iso) || day) + (pattern === 'yyyy-MM-dd HH:mm' ? ' 14:05' : ''); }
   };
@@ -134,7 +135,9 @@
   var made = 0;
   var blank = { getParent: function () { return { getNumChildren: function () { return 0; } }; }, findText: function () { return null; }, getTables: function () { return []; }, replaceText: function () {} };
   window.DriveApp = {
-    getFoldersByName: function () { return { hasNext: function () { return true; }, next: function () { return {}; } }; },
+    Access: { DOMAIN_WITH_LINK: 1 }, Permission: { VIEW: 1 },
+    getFoldersByName: function () { return { hasNext: function () { return true; }, next: function () { return {
+      createFile: function (blob) { var id = 'demo-contract-' + (made += 1); return { setSharing: function () {}, getUrl: function () { return 'https://drive.google.com/file/d/' + id + '/view'; } }; } }; } }; },
     getFileById: function () { return { makeCopy: function () { var id = 'demo-script-' + (made += 1); return { getId: function () { return id; } }; } }; }
   };
   window.DocumentApp = { openById: function (id) {
