@@ -35,6 +35,15 @@ window.VDPandaDoc = function (kit) {
   function isProspect(r) { return (data().prospects || []).some(function (p) { return p.id === r.projectId; }); }
   function money(n) { return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
 
+  // The agreed total, or when the agreement has no pricing table the fee typed into it ("$850.00/month").
+  function amountText(r) {
+    if (r.total !== '' && r.total !== undefined && Number(r.total) > 0) return money(r.total);
+    var terms = r.terms || [];
+    var hit = terms.filter(function (t) { return /\$\s?\d/.test(t.value) && /total|fee|price|amount|cost|rate|retainer|monthly/i.test(t.name); })[0] ||
+      terms.filter(function (t) { return /^\s*\$\s?\d/.test(t.value); })[0];
+    return hit ? hit.value : '';
+  }
+
   function close(r) {
     return kit.api('pandadocDone', { docId: r.docId, what: 'dismissed' }).then(function () { return kit.refresh(); })
       .then(function () { kit.redraw(); }).catch(function (error) { kit.say(error.message, true); });
@@ -45,7 +54,7 @@ window.VDPandaDoc = function (kit) {
     if (!mine.length) return null;
     return el('section', { class: 'rec-nudge panda-signed', role: 'status' }, mine.map(function (r) {
       var steps = [isProspect(r) && !r.handled ? 'Project not started' : 'Project started', r.billed ? 'Billing emailed' : 'Billing not emailed'];
-      return el('div', {}, el('p', {}, el('b', { text: r.client + ' signed ' }), (r.completedOn ? day(r.completedOn) : '') + (r.total !== '' && r.total !== undefined ? '. ' + money(r.total) : '') + '.',
+      return el('div', {}, el('p', {}, el('b', { text: r.client + ' signed ' }), (r.completedOn ? day(r.completedOn) : '') + (amountText(r) ? '. ' + amountText(r) : '') + '.',
           el('small', { class: 'steps', text: steps.join('. ') + '.' })),
         el('button', { type: 'button', class: 'primary', text: 'Review', 'aria-label': 'Review ' + r.client + ' signing', onclick: function () { signedWindow(r); } }),
         el('button', { type: 'button', text: 'Close', 'aria-label': 'Close the ' + r.client + ' notice', onclick: function () { close(r); } }));
@@ -106,7 +115,7 @@ window.VDPandaDoc = function (kit) {
       el('dl', { class: 'panda-facts' },
         el('dt', { text: 'Signed on' }), el('dd', { text: r.completedOn ? day(r.completedOn) : 'Not known' }),
         r.signer ? [el('dt', { text: 'Signed by' }), el('dd', { text: (r.signer.name ? r.signer.name + ', ' : '') + r.signer.email })] : null,
-        el('dt', { text: 'Total' }), el('dd', { text: r.total !== '' && r.total !== undefined ? money(r.total) : 'Not found in the agreement' }),
+        el('dt', { text: Number(r.total) > 0 ? 'Total' : 'Amount' }), el('dd', { text: amountText(r) || 'Not found in the agreement' }),
         el('dt', { text: 'Agreement' }), el('dd', {}, el('a', { href: r.link, target: '_blank', rel: 'noopener noreferrer', text: r.name || 'Open in PandaDoc' }))),
       lines.length ? [el('p', { class: 'label', text: 'Work and prices' }), el('ul', { class: 'panda-lines' }, lines)] : null,
       (r.terms || []).length ? [el('p', { class: 'label', text: 'Payment details from the agreement' }),
