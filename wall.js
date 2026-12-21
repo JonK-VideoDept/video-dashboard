@@ -965,7 +965,10 @@ window.VDWall = function (kit) {
       image ? el('img', { src: image, alt: '' }) : el('b', { text: initials }));
   }
 
-  function chip(name, text, kind) { return el('span', { class: 'chip ' + (kind || '') }, icon(name), text); }
+  function chip(name, text, kind, press) {
+    return press ? el('button', { type: 'button', class: 'chip ' + (kind || ''), title: 'Not waiting on the client any more', onclick: press }, icon(name), text)
+      : el('span', { class: 'chip ' + (kind || '') }, icon(name), text);
+  }
 
   // Main contacts, with the headshot each company already shows on its website.
   // across and down are where the face sits in the picture; zoom is how close to crop to it.
@@ -1102,7 +1105,9 @@ window.VDWall = function (kit) {
         icon('camera'), p.shootOn ? (shootDays < 0 ? 'Shot ' : 'Shoot ') + kit.shortDate(p.shootOn) : 'Set shoot date'),
       contactChip(p),
       p.deadline ? chip('due', 'Due ' + kit.shortDate(p.deadline), p.deadline < today ? 'hot' : '') : null,
-      p.waiting ? chip('wait', 'Waiting on client' + (waited > 0 ? ' ' + waited + (waited === 1 ? ' day' : ' days') : ''), 'warm') : null,
+      p.waiting ? chip('wait', 'Waiting on client' + (waited > 0 ? ' ' + waited + (waited === 1 ? ' day' : ' days') : ''), 'warm', function () {
+        kit.change('saveProject', { id: p.id, waiting: false }, 'No longer waiting');
+      }) : null,
       leadChip(p.lead));
   }
 
@@ -1196,7 +1201,7 @@ window.VDWall = function (kit) {
   // With the client: sent for their review, so there is nothing for Jon to do until they answer.
   function onClientHold(x) {
     // Client review alone does not hold anything. A cut is held once it is marked sent, and anything can be marked waiting by hand.
-    if (x.d) return x.d.clientWait === true || (x.d.at === 'External Review' && (x.d.review === 'sent' || x.d.review === 'clientSent')) || HOLD_STATUS.indexOf(x.d.review) >= 0;
+    if (x.d) return x.d.clientWait === true || (x.d.at === 'External Review' && (x.d.review === 'clientSent' || (x.d.review === 'sent' && x.p.company !== 'C119'))) || HOLD_STATUS.indexOf(x.d.review) >= 0;
     return !!x.p.waiting;
   }
 
@@ -1263,7 +1268,13 @@ window.VDWall = function (kit) {
       el('i', { 'aria-hidden': 'true' }),
       el('b', { text: x.d ? x.p.client || kit.nameOf(x.p) : kit.nameOf(x.p) }, what ? el('em', { text: what }) : null),
       paid ? el('small', { class: 'hold-paid', text: paid }) : null,
-      el('span', { class: 'chip warm', text: days }));
+      el('button', { type: 'button', class: 'chip warm clear-wait', text: days, title: 'Not waiting on the client any more', onclick: function (event) {
+        event.preventDefault(); event.stopPropagation();
+        var d = x.d;
+        if (d && d.clientWait) kit.change('setDeliverable', { id: d.id, clientWait: false }, 'No longer waiting');
+        else if (d && HOLD_STATUS.concat(['sent', 'clientSent']).indexOf(d.review) >= 0) kit.change('setReview', { deliverableId: d.id, status: d.review === 'sent' || d.review === 'clientSent' ? 'ready' : 'usual' }, 'No longer waiting');
+        else kit.change('saveProject', { id: x.p.id, waiting: false }, 'No longer waiting');
+      } }));
   }
 
   function outside(url, text, kind, name) {

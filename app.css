@@ -1379,3 +1379,6 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 .rstatus.wait:hover, .rstatus.scriptSent:hover, .rstatus.datesProposed:hover, .rstatus.waitAssets:hover { background: var(--ink); color: var(--white); }
 .rstatus.approved { border-color: var(--green, #52793F); color: var(--green, #52793F); }
 .rstatus.approved:hover { background: var(--green, #52793F); color: var(--white); }
+
+button.chip.clear-wait, .chips button.chip { cursor: pointer; font: inherit; }
+.hold-row button.clear-wait:hover, .chips button.chip:hover { background: var(--ink); color: var(--white); }
