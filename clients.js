@@ -55,25 +55,42 @@ window.VDClients = function (kit, wall) {
     return '#c/' + encodeURIComponent(String(job.client || job.title || '').trim().toLowerCase());
   }
 
-  function row(client, chosen) {
-    var line = el('span', { class: client.alert ? 'line alert' : 'line', text: client.line });
-    var link = el('a', { href: '#c/' + encodeURIComponent(client.key), 'aria-current': chosen ? 'page' : false },
-      el('strong', { text: client.name }), line);
-    return el('li', {}, link);
+  var query = '';
+
+  // The Clients page opens on a searchable list. Opening a client shows only that client, with a way back to the list.
+  function card(client) {
+    return el('a', { class: 'client-card ' + client.state + (client.alert ? ' alert' : ''), href: '#c/' + encodeURIComponent(client.key), 'data-name': client.name.toLowerCase() },
+      el('strong', { text: client.name }), el('span', { class: 'line', text: client.line }));
   }
 
-  function side(list, chosen) {
-    var shown = list.filter(function (c) { return !filter || c.state === filter; });
-    var rows = el('ul', {}, shown.map(function (c) { return row(c, chosen && c.key === chosen.key); }));
-    return el('aside', {},
+  function listPage(list) {
+    var grid = el('div', { class: 'client-grid' });
+    var count = el('p', { class: 'client-count', role: 'status' });
+    function paint() {
+      var q = query.trim().toLowerCase();
+      var shown = list.filter(function (c) { return (!filter || c.state === filter) && (!q || c.name.toLowerCase().indexOf(q) >= 0); });
+      grid.replaceChildren.apply(grid, shown.map(card));
+      if (!shown.length) grid.append(el('p', { class: 'empty', text: q ? 'No client matches "' + query.trim() + '".' : 'Nobody here.' }));
+      count.textContent = shown.length + (shown.length === 1 ? ' client' : ' clients');
+    }
+    var search = el('input', { type: 'search', class: 'client-search', placeholder: 'Search clients', 'aria-label': 'Search clients', value: query, autocomplete: 'off',
+      oninput: function () { query = search.value; paint(); },
+      onkeydown: function (event) {
+        if (event.key === 'Enter') { var first = grid.querySelector('a.client-card'); if (first) location.hash = first.getAttribute('href'); }
+        if (event.key === 'Escape') { search.value = ''; query = ''; paint(); }
+      } });
+    var filters = el('div', { class: 'filters' }, FILTERS.map(function (f) {
+      return el('button', { type: 'button', 'aria-pressed': String(filter === f[0]), text: f[1], onclick: function () { filter = f[0]; kit.redraw(); } });
+    }));
+    paint();
+    setTimeout(function () { if (search.isConnected && !('ontouchstart' in window)) search.focus(); }, 0);
+    return el('div', { class: 'client-list' },
       kit.panda ? kit.panda.banner() : null,
       kit.panda ? kit.panda.strip() : null,
-      el('a', { class: 'button primary add-client', href: '#new', text: 'New client' }),
-      el('div', { class: 'filters' }, FILTERS.map(function (f) {
-        return el('button', { type: 'button', 'aria-pressed': String(filter === f[0]), text: f[1], onclick: function () { filter = f[0]; kit.redraw(); } });
-      })),
-      shown.length ? rows : el('p', { class: 'empty', text: 'Nobody here.' }),
+      el('div', { class: 'client-tools' }, search, filters, count),
+      grid,
       el('div', { class: 'under' },
+        el('a', { class: 'button primary', href: '#new', text: 'New client' }),
         el('a', { class: 'button', href: '#new/prospect', text: 'New prospect' }),
         kit.panda ? el('button', { type: 'button', text: 'Check PandaDoc', onclick: function () { kit.panda.check(); } }) : null,
         el('button', { type: 'button', text: 'Check ClickUp for new videos', onclick: kit.newFromClickup })));
@@ -154,7 +171,6 @@ window.VDClients = function (kit, wall) {
     var list = all();
     var client = list.filter(function (c) { return c.jobs.some(function (j) { return j.id === onScreen.job; }); })[0];
     if (!client) return;
-    onScreen.layout.replaceChild(side(list, client), onScreen.layout.firstChild);
     var old = onScreen.main.querySelector('.delivery-history'), next = history(client.jobs);
     if (!old || !next) return;
     Array.prototype.forEach.call(old.querySelectorAll('details[open]'), function (d) {
@@ -175,12 +191,10 @@ window.VDClients = function (kit, wall) {
   function show(key, jobId) {
     var list = all();
     var client = list.filter(function (c) { return c.key === key || c.jobs.some(function (j) { return j.id === jobId; }); })[0];
-    var picked = !!client;
-    if (!client) client = list.filter(function (c) { return !filter || c.state === filter; })[0];
+    if (!client) { kit.page('Clients', '', listPage(list)); return; }
     var main = el('section', { class: 'client' });
-    var layout = el('div', { class: picked ? 'clients picked' : 'clients' }, side(list, client), main);
+    var layout = el('div', { class: 'clients picked solo' }, main);
     kit.page('Clients', '', layout);
-    if (!client) return;
 
     var job = client.jobs.filter(function (j) { return j.id === jobId; })[0] || client.jobs[0];
     onScreen = { layout: layout, main: main, job: job.id };
