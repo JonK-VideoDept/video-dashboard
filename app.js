@@ -543,7 +543,8 @@
   }
 
   // ClickUp answers after the page is drawn, so cards move when it does.
-  function placeWaiting(box) {
+  function placeWaiting(box) { motion.run(function () { placeNow(box); }); }
+  function placeNow(box) {
     box = box || document.querySelector('.priority-lists');
     if (!box) return;
     // Not while a card is being dragged.

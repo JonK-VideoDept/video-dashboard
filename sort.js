@@ -10,15 +10,33 @@ window.VDSort = function (save) {
   function isCard(node) { return !!node && node.classList.contains('card'); }
   function middle(node) { var box = node.getBoundingClientRect(); return box.top + box.height / 2; }
 
+  // Every card in the group glides from where it was to where the change puts it. The held card stays under the finger.
+  function glide(group, change, except) {
+    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var list = cards(group), tops = list.map(function (card) { return card.getBoundingClientRect().top; });
+    change();
+    if (calm) return;
+    list.forEach(function (card, i) {
+      if (card === except || !card.animate) return;
+      var gap = tops[i] - card.getBoundingClientRect().top;
+      if (Math.abs(gap) > 1) card.animate([{ transform: 'translateY(' + gap + 'px)' }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+    });
+  }
+
   // The neighbours step around the held card, so the node under the finger never leaves the page.
   function place() {
     var card = held.card, group = held.group;
-    while (isCard(card.previousElementSibling) && held.y < middle(card.previousElementSibling)) {
-      group.insertBefore(card.previousElementSibling, card.nextElementSibling);
-    }
-    while (isCard(card.nextElementSibling) && held.y > middle(card.nextElementSibling)) {
-      group.insertBefore(card.nextElementSibling, card);
-    }
+    var up = isCard(card.previousElementSibling) && held.y < middle(card.previousElementSibling);
+    var down = isCard(card.nextElementSibling) && held.y > middle(card.nextElementSibling);
+    if (!up && !down) return;
+    glide(group, function () {
+      while (isCard(card.previousElementSibling) && held.y < middle(card.previousElementSibling)) {
+        group.insertBefore(card.previousElementSibling, card.nextElementSibling);
+      }
+      while (isCard(card.nextElementSibling) && held.y > middle(card.nextElementSibling)) {
+        group.insertBefore(card.nextElementSibling, card);
+      }
+    }, card);
   }
 
   function move(event) { held.y = event.clientY; place(); }
@@ -36,9 +54,11 @@ window.VDSort = function (save) {
     window.removeEventListener('pointermove', move);
     window.removeEventListener('pointerup', drop);
     window.removeEventListener('pointercancel', drop);
-    was.group.classList.remove('sorting');
-    was.group.style.minHeight = '';
-    was.card.classList.remove('dragging');
+    glide(was.group, function () {
+      was.group.classList.remove('sorting');
+      was.group.style.minHeight = '';
+      was.card.classList.remove('dragging');
+    });
     was.card.scrollIntoView({ block: 'nearest' });
     swallowClick();
     var after = ids(was.group);
@@ -52,8 +72,10 @@ window.VDSort = function (save) {
     held = { card: card, group: group, before: ids(group).join(), y: event.clientY };
     // The group keeps its height, so the page can always scroll the held card back under the finger.
     group.style.minHeight = group.offsetHeight + 'px';
-    group.classList.add('sorting');
-    card.classList.add('dragging');
+    glide(group, function () {
+      group.classList.add('sorting');
+      card.classList.add('dragging');
+    });
     window.scrollBy({ top: middle(card) - event.clientY, behavior: 'instant' });
     held.timer = setInterval(edge, 30);
     window.addEventListener('pointermove', move);
@@ -119,7 +141,7 @@ window.VDSort = function (save) {
     event.preventDefault();
     var other = up ? card.previousElementSibling : card.nextElementSibling;
     if (!isCard(other)) return;
-    card.parentNode.insertBefore(other, up ? card.nextElementSibling : card);
+    glide(card.parentNode, function () { card.parentNode.insertBefore(other, up ? card.nextElementSibling : card); });
     card.scrollIntoView({ block: 'nearest' });
     save(ids(card.parentNode));
   }

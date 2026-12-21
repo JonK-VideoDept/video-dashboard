@@ -1158,7 +1158,7 @@ window.VDWall = function (kit) {
   function theirsRow(x, names) {
     var what = x.d ? label(x.d) : '';
     var who = names.join(', ');
-    return el('a', { class: 'theirs-row', href: '#p/' + x.p.id, title: priorityName(x) + '. With ' + (who || 'someone at Company 119') + '. Open it.' },
+    return el('a', { class: 'theirs-row', href: '#p/' + x.p.id, 'data-flip': 'c:' + x.key, title: priorityName(x) + '. With ' + (who || 'someone at Company 119') + '. Open it.' },
       badge(x.p.company),
       el('b', { class: 't', text: x.d ? x.p.client || kit.nameOf(x.p) : kit.nameOf(x.p) }, what ? el('em', { text: what }) : null),
       el('span', { class: 'chip', text: who || 'Company 119' }));

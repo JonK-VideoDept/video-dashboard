@@ -15,7 +15,10 @@
 
     function measure() {
       var out = {};
-      keyed().forEach(function (n) { out[n.getAttribute('data-flip')] = { node: n, rect: n.getBoundingClientRect(), parent: n.parentElement }; });
+      keyed().forEach(function (n) {
+        var rect = n.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) out[n.getAttribute('data-flip')] = { node: n, rect: rect, parent: n.parentElement };
+      });
       return out;
     }
 
