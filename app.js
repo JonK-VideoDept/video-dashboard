@@ -937,9 +937,17 @@
 
   // ---------- Routing ----------
 
+  var shownView = null, settle = 0;
   function render() {
     typed = false;
     var parts = location.hash.replace('#', '').split('/'), view = parts[0] || 'home';
+    // Cards slide in on the first drawing and when the page changes, not on every refresh.
+    if (view !== shownView) {
+      shownView = view;
+      document.body.classList.add('entering');
+      clearTimeout(settle);
+      settle = setTimeout(function () { document.body.classList.remove('entering'); }, 900);
+    }
     // Projects and Prospects are now Clients; old links land there.
     if (view === 'board' || view === 'projects' || view === 'prospects') {
       history.replaceState(null, '', '#clients');

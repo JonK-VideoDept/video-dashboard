@@ -243,7 +243,7 @@ window.VDWall = function (kit) {
         var i = stageIndex(phase[0]), dated = phase[0] === 'Shoot Booked' && shoot;
         var text = dated ? 'Shoot ' + kit.shortDate(shoot) : phase[1];
         var state = 'seg ' + BAR_COLORS[i] + (here >= 0 && i <= here ? ' on' : '') +
-          (i === here ? ' now' + (d.revising && inReview(at) ? ' revising' : '') : '') + (dated ? ' dated' : '');
+          (i === here ? ' now' + (d.revising && inReview(at) ? ' revising' : '') + (inReview(at) || at === 'Shoot Booked' ? ' menu' : '') : '') + (dated ? ' dated' : '');
         return el('button', { type: 'button', class: state, title: phase[0], 'aria-pressed': String(i === here),
           'aria-expanded': open === phase[0] ? 'true' : undefined, 'aria-label': label(d) + ': ' + (dated ? text : phase[0]),
           onclick: function () { pick(phase[0]); } },
@@ -275,7 +275,7 @@ window.VDWall = function (kit) {
     var here = PHASES.map(function (x) { return x[0]; }).indexOf(p.stage);
     return el('div', { class: 'bars', role: readonly ? 'img' : 'group', 'aria-label': 'Project: ' + (p.stage || 'not started') },
       list.map(function (phase, i) {
-        var state = 'seg ' + BAR_COLORS[i] + (i <= here ? ' on' : '') + (i === here ? ' now' + (p.revising && inReview(p.stage) ? ' revising' : '') : '');
+        var state = 'seg ' + BAR_COLORS[i] + (i <= here ? ' on' : '') + (i === here ? ' now' + (p.revising && inReview(p.stage) ? ' revising' : '') + (current && inReview(p.stage) ? ' menu' : '') : '');
         var inside = [el('i', { class: 'bar' }), el('span', { class: 'dot' }, icon(phase[2])), el('span', { class: 'name', text: phase[1] })];
         if (readonly) return el('span', { class: state, title: phase[0] }, inside);
         return el('button', { type: 'button', class: state, title: phase[0], 'aria-pressed': String(i === here),
