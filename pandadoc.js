@@ -16,7 +16,7 @@ window.VDPandaDoc = function (kit) {
   function status(job) {
     var r = rowFor(job.id);
     if (!r) return null;
-    var text = r.status === 'signed' ? (r.handled ? 'Signed ' + day(r.completedOn) + '. Project started.' : 'Signed ' + day(r.completedOn))
+    var text = r.status === 'signed' ? (r.handled ? 'Signed ' + day(r.completedOn) + '. Client set up.' : 'Signed ' + day(r.completedOn))
       : r.status === 'viewed' ? 'Proposal viewed ' + day(r.modifiedOn) : r.status === 'declined' ? 'Proposal declined ' + day(r.modifiedOn)
         : 'Proposal sent ' + day(r.sentOn);
     var late = (r.status === 'sent' || r.status === 'viewed') && r.sentOn && ago(r.sentOn) >= 7;
@@ -32,6 +32,8 @@ window.VDPandaDoc = function (kit) {
     }).sort(function (a, b) { return a.completedOn < b.completedOn ? 1 : -1; });
   }
 
+  // Set up when the client is already a running client, or a signing already moved the prospect over.
+  function setUp(r) { return !isProspect(r) || r.handled === true; }
   function isProspect(r) { return (data().prospects || []).some(function (p) { return p.id === r.projectId; }); }
   function money(n) { return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
 
@@ -53,7 +55,7 @@ window.VDPandaDoc = function (kit) {
     var mine = waiting();
     if (!mine.length) return null;
     return el('section', { class: 'rec-nudge panda-signed', role: 'status' }, mine.map(function (r) {
-      var steps = [isProspect(r) && !r.handled ? 'Project not started' : 'Project started', r.billed ? 'Billing emailed' : 'Billing not emailed'];
+      var steps = [isProspect(r) && !r.handled ? 'Client not set up' : 'Client set up', r.billed ? 'Billing emailed' : 'Billing not emailed'];
       return el('div', {}, el('span', { class: 'panda-ico' }, kit.icon('cost')), el('p', {}, el('b', { text: r.client + ' signed ' }), (r.completedOn ? day(r.completedOn) : '') + (amountText(r) ? '. ' + amountText(r) : '') + '.',
           el('small', { class: 'steps', text: steps.join('. ') + '.' })),
         el('button', { type: 'button', class: 'primary', text: 'Review', 'aria-label': 'Review ' + r.client + ' signing', onclick: function () { signedWindow(r); } }),
@@ -122,8 +124,8 @@ window.VDPandaDoc = function (kit) {
         el('ul', { class: 'panda-lines' }, r.terms.map(function (t) { return el('li', {}, el('b', { text: t.name + ': ' }), t.value); }))] : null,
       el('div', { class: 'panda-steps' },
         el('p', { class: 'label', text: '1. Client dashboard' }),
-        started ? el('p', { class: 'note', text: 'The project is started.' })
-          : el('button', { type: 'button', class: 'primary', text: 'Start project', onclick: function () { startWindow(r); } }),
+        started ? el('p', { class: 'note', text: 'The client is set up on the dashboard.' })
+          : el('button', { type: 'button', class: 'primary', text: 'Set up client', onclick: function () { startWindow(r); } }),
         el('p', { class: 'label', text: '2. Billing' }),
         r.billed ? el('p', { class: 'note', text: 'Billing was emailed.' }) : null,
         el('button', { type: 'button', class: r.billed ? '' : 'primary', text: r.billed ? 'Open the billing email again' : 'Email billing', onclick: function () { billWindow(r); } })),
@@ -225,7 +227,7 @@ window.VDPandaDoc = function (kit) {
         el('div', { class: 'who' }, el('b', { text: r.client || r.name }), el('small', { text: r.name })),
         el('div', { class: 'meta' }, el('span', { text: r.completedOn ? 'Signed ' + day(r.completedOn) : 'Signed' }), amount ? el('span', { text: amount }) : null,
           el('span', { class: 'tag' + (r.billed ? ' ok' : '') , text: r.billed ? 'Billing emailed' : 'Billing not emailed' }),
-          el('span', { class: 'tag' + (r.handled ? ' ok' : ''), text: r.handled ? 'Project started' : 'Project not started' })),
+          el('span', { class: 'tag' + (setUp(r) ? ' ok' : ''), text: setUp(r) ? 'Client set up' : 'Client not set up' })),
         el('div', { class: 'links' }, pdfPart(r, r.fileLink),
           el('a', { class: 'button', href: r.link, target: '_blank', rel: 'noopener noreferrer', text: 'Open in PandaDoc' }),
           r.projectId ? el('a', { class: 'button', href: '#p/' + r.projectId, text: 'Open project' }) : null,
