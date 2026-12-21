@@ -340,6 +340,7 @@ window.VDWall = function (kit) {
         : how.clickup ? 'Opens a preview, then sends the new cut to the lead.' : 'Marks it only. Nothing is sent.'
     };
     function choose(status) {
+      if (status === 'waiting') return how.wait(!how.waiting);
       // Sending again is allowed where there is something to send.
       if (status === 'email') return how.mail();
       var resend = how.clickup && status === 'send';
@@ -352,9 +353,13 @@ window.VDWall = function (kit) {
     // "Send for review" only has something to send where ClickUp does the sending.
     var names = REVIEW_NAMES.filter(function (name) { return name[0] !== 'send' || how.clickup; });
     if (how.mail && stage === 'External Review') names.splice(1, 0, ['email', client ? 'Email client the revised cut' : 'Email client for first review']);
+    if (how.wait) {
+      names.push(['waiting', 'Waiting on client']);
+      says.waiting = how.waiting ? 'On. Press to take it off the waiting list.' : 'Puts it on the waiting list. It stays in this phase.';
+    }
     return el('div', { class: 'review-menu', role: 'group', 'aria-label': stage + ' status' },
       names.map(function (name, i) {
-        return el('button', { type: 'button', 'aria-pressed': String(name[0] === now),
+        return el('button', { type: 'button', 'aria-pressed': String(name[0] === 'waiting' ? !!how.waiting : name[0] === now),
           disabled: name[0] === 'again' && now !== 'edits' && now !== 'again' ? true : undefined,
           onclick: function () { choose(name[0]); } },
           el('i', { text: String(i + 1) }), el('span', {}, el('b', { text: name[1] }), el('small', { text: says[name[0]] })));
@@ -380,7 +385,7 @@ window.VDWall = function (kit) {
     var many = mine(p).length > 0;
     var menu = many ? null : reviewMenu(p, p.stage, { mark: function (status) {
       kit.change('setReview', { projectId: p.id, status: status }, 'Status saved');
-    }, mail: p.company === 'VD' ? function () { kit.sendToClient(p, null, function () { kit.redraw(); }); } : null });
+    }, waiting: !!p.waiting, wait: function (on) { kit.change('saveProject', { id: p.id, waiting: on }, on ? 'Waiting on client' : 'No longer waiting'); }, mail: p.company === 'VD' ? function () { kit.sendToClient(p, null, function () { kit.redraw(); }); } : null });
     if (menu) menu.hidden = true;
     var toggle = function () { menu.hidden = !menu.hidden; };
     return el('div', { class: 'progress' }, many ? projectSteps(p) : projectPhases(p, false, null, toggle),
@@ -487,6 +492,8 @@ window.VDWall = function (kit) {
         send: function () { kit.updateClickup(live(), d, done, 'sent'); },
         mail: live().company === 'VD' ? function () { kit.sendToClient(live(), d, done); } : null,
         newCut: function () { kit.sendNewCut(live(), d, done); },
+        waiting: d.clientWait === true,
+        wait: function (on) { save(d, null, function () { popped[d.id] = ''; kit.redraw(); }, 'setDeliverable', { id: d.id, clientWait: on }); },
         mark: function (status) { setStatus(d, status); }
       });
     }
@@ -1083,10 +1090,10 @@ window.VDWall = function (kit) {
 
   // With the client: sent for their review, so there is nothing for Jon to do until they answer.
   function onClientHold(x) {
-    // Video Dept. work is with the client once Jon has sent it and said so, not when it arrives in client review.
     var vd = x.p.company === 'VD';
-    if (x.d) return x.d.clientWait === true || (x.d.at === 'External Review' && (!vd || x.d.review === 'sent'));
-    return !!x.p.waiting || (x.p.stage === 'External Review' && !vd);
+    // Client review alone does not hold anything. A Video Dept. cut is held once sent, and anything can be marked waiting by hand.
+    if (x.d) return x.d.clientWait === true || (vd && x.d.at === 'External Review' && x.d.review === 'sent');
+    return !!x.p.waiting;
   }
 
   // Held items, longest wait first (no date goes last), and the rest in their own order.
