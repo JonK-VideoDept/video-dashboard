@@ -177,11 +177,11 @@ window.VDPandaDoc = function (kit) {
     var lines = (r.items || []).map(itemLine);
     var win = kit.window(r.client + ' signed', 'Move to Kickoff', [el('div', { class: 'wide-field' },
       el('dl', { class: 'panda-facts' },
-        el('dt', { text: 'Becomes' }), el('dd', { text: 'Video Dept. project at Kickoff' }),
+        el('dt', { text: 'Becomes' }), el('dd', { text: 'Video Dept. client at Kickoff' }),
         el('dt', { text: 'Signed on' }), el('dd', { text: r.completedOn ? day(r.completedOn) + ' (from PandaDoc)' : 'today' }),
         el('dt', { text: 'Agreement' }), el('dd', {}, el('a', { href: r.link, target: '_blank', rel: 'noopener noreferrer', text: r.name || 'Open in PandaDoc' }))),
       el('p', { class: 'label', text: 'Deliverables from the agreement' }),
-      lines.length ? lines.map(function (l) { return l.node; }) : el('p', { class: 'note', text: 'No line items were found in the agreement. Add the deliverables on the project.' }),
+      lines.length ? lines.map(function (l) { return l.node; }) : el('p', { class: 'note', text: 'No line items were found in the agreement. Add the deliverables on the client.' }),
       lines.length ? el('p', { class: 'note', text: 'The type and length are guessed from each name. Correct them here. Untick a line to skip it.' }) : null,
       el('p', { class: 'note', text: 'What is already listed on the prospect stays.' }))], function () {
       var items = lines.map(function (l) { return l.read(); }).filter(Boolean);
@@ -230,7 +230,7 @@ window.VDPandaDoc = function (kit) {
           el('span', { class: 'tag' + (setUp(r) ? ' ok' : ''), text: setUp(r) ? 'Client set up' : 'Client not set up' })),
         el('div', { class: 'links' }, pdfPart(r, r.fileLink),
           el('a', { class: 'button', href: r.link, target: '_blank', rel: 'noopener noreferrer', text: 'Open in PandaDoc' }),
-          r.projectId ? el('a', { class: 'button', href: '#p/' + r.projectId, text: 'Open project' }) : null,
+          r.projectId ? el('a', { class: 'button', href: '#p/' + r.projectId, text: 'Open client' }) : null,
           !r.billed ? el('button', { type: 'button', text: 'Email billing', onclick: function () { billWindow(r); } }) : null));
     })) : el('p', { class: 'empty', text: 'No signed agreements yet. They appear here when a client signs in PandaDoc, with the PDF saved in the Signed Contracts folder in Drive.' });
     kit.page('Contracts', 'Signed PandaDoc agreements, saved in Drive', body);

@@ -25,7 +25,7 @@
     PANDADOC_ERROR: 'PandaDoc did not answer. Try again in a minute.',
     BAD_PANDADOC: 'Those PandaDoc results could not be saved.',
     PANDADOC_TOO_BIG: 'That agreement is too large to download here. Open it in PandaDoc instead.',
-    ALREADY_STARTED: 'That project was already started.',
+    ALREADY_STARTED: 'That client was already set up.',
     NOT_SIGNED: 'That agreement is not signed yet.',
     ALREADY_RECURRING: 'That client is already on the Recurring page.',
     CLIENT_REQUIRED: 'Add a client name first.',
@@ -310,7 +310,7 @@
 
   // The list a project was opened from, and how far down it was scrolled.
   var from = null;
-  var LISTS = { '': 'home', '#home': 'home', '#workload': 'workload calendar', '#priority': 'priority', '#clients': 'clients', '#completed': 'completed', '#recurring': 'recurring', '#contracts': 'contracts' };
+  var LISTS = { '': 'home', '#home': 'home', '#workload': 'workload calendar', '#priority': 'priority', '#clients': 'clients', '#completed': 'completed', '#recurring': 'recurring', '#contracts': 'contracts', '#projects': 'projects' };
 
   function backTo(kind) {
     var hash = from ? from.hash : '#clients';
@@ -923,7 +923,7 @@
     var shootWas = p.shootOn || '';
 
     var link = /^https?:\/\//.test(p.link || '')
-      ? el('p', {}, el('a', { class: 'button', href: p.link, target: '_blank', rel: 'noopener noreferrer', text: 'Open project link' })) : null;
+      ? el('p', {}, el('a', { class: 'button', href: p.link, target: '_blank', rel: 'noopener noreferrer', text: 'Open link' })) : null;
     var shelf = el('p', { class: 'shelf' }, el('button', { type: 'button', text: p.archivedOn ? 'Restore from archive' : 'Archive',
       onclick: function () { archive(p, !p.archivedOn); } }));
     return {
@@ -954,7 +954,7 @@
       settle = setTimeout(function () { document.body.classList.remove('entering'); }, 900);
     }
     // Projects and Prospects are now Clients; old links land there.
-    if (view === 'board' || view === 'projects' || view === 'prospects') {
+    if (view === 'board' || view === 'prospects') {
       history.replaceState(null, '', '#clients');
       seen = location.hash;
       view = 'clients';
@@ -983,6 +983,7 @@
     else if (view === 'completed') completed.show();
     else if (view === 'recurring') recurring.show();
     else if (view === 'contracts') kit.panda.contracts();
+    else if (view === 'projects') clients.projects();
     // The job form saves every field, so it is never filled from an old list.
     else if ((view === 'c' || view === 'p') && stale) return holding();
     else if (view === 'c') clients.show(decodeURIComponent(parts[1] || ''), parts[2]);

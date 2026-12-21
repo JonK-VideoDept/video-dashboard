@@ -1446,3 +1446,5 @@ nav a[data-view="contracts"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='htt
 .client-grid .empty { grid-column: 1 / -1; }
 .clients.solo { grid-template-columns: minmax(0, 1fr); }
 .clients.solo .client > .back { display: inline-block; margin-bottom: 12px; }
+
+nav a[data-view="projects"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 10h18v10H3zM3 10l17-5.500M7.500 8.800l2-3.400M12.500 7.300l2-3.400'/%3E%3C/svg%3E"); }

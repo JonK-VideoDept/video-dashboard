@@ -96,6 +96,36 @@ window.VDClients = function (kit, wall) {
         el('button', { type: 'button', text: 'Check ClickUp for new videos', onclick: kit.newFromClickup })));
   }
 
+  // Every project: the groups that deliverables are connected to from the dropdown on each deliverable.
+  var projectQuery = '';
+  function projectsPage() {
+    var d = data();
+    var list = (d.projects || []).map(function (p) {
+      var mine = (d.deliverables || []).filter(function (x) { return x.projectId === p.id; });
+      var open = mine.filter(function (x) { return x.at !== 'Delivered'; }).length;
+      return { p: p, name: kit.nameOf(p), line: p.client + (mine.length ? ' · ' + (open ? open + ' open of ' : '') + mine.length + (mine.length === 1 ? ' deliverable' : ' deliverables') : ' · no deliverables') + (p.archivedOn ? ' · archived' : '') };
+    }).sort(function (a, b) { return (a.p.archivedOn ? 1 : 0) - (b.p.archivedOn ? 1 : 0) || a.name.localeCompare(b.name); });
+    var grid = el('div', { class: 'client-grid' }), count = el('p', { class: 'client-count', role: 'status' });
+    function paint() {
+      var q = projectQuery.trim().toLowerCase();
+      var shown = list.filter(function (x) { return !q || x.name.toLowerCase().indexOf(q) >= 0 || String(x.p.client).toLowerCase().indexOf(q) >= 0; });
+      grid.replaceChildren.apply(grid, shown.map(function (x) {
+        return el('a', { class: 'client-card ' + (x.p.archivedOn ? 'past' : 'active'), href: '#p/' + x.p.id }, el('strong', { text: x.name }), el('span', { class: 'line', text: x.line }));
+      }));
+      if (!shown.length) grid.append(el('p', { class: 'empty', text: q ? 'No project matches "' + projectQuery.trim() + '".' : 'No projects yet.' }));
+      count.textContent = shown.length + (shown.length === 1 ? ' project' : ' projects');
+    }
+    var search = el('input', { type: 'search', class: 'client-search', placeholder: 'Search projects', 'aria-label': 'Search projects', value: projectQuery, autocomplete: 'off',
+      oninput: function () { projectQuery = search.value; paint(); },
+      onkeydown: function (event) {
+        if (event.key === 'Enter') { var first = grid.querySelector('a.client-card'); if (first) location.hash = first.getAttribute('href'); }
+        if (event.key === 'Escape') { search.value = ''; projectQuery = ''; paint(); }
+      } });
+    paint();
+    setTimeout(function () { if (search.isConnected && !('ontouchstart' in window)) search.focus(); }, 0);
+    kit.page('Projects', 'Deliverables are connected to a project from the dropdown on each deliverable', el('div', { class: 'client-list' }, el('div', { class: 'client-tools' }, search, count), grid));
+  }
+
   // Who needs to move next, and the last few times there was contact.
   function contactBox(client, job) {
     var found = wall.clientContact(job);
@@ -222,5 +252,5 @@ window.VDClients = function (kit, wall) {
     wall.fetchPhotos();
   }
 
-  return { show: show, hashOf: hashOf, saved: saved };
+  return { show: show, projects: projectsPage, hashOf: hashOf, saved: saved };
 };

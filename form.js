@@ -435,8 +435,8 @@ window.VDForm = function (kit) {
     var sure = el('input', { type: 'checkbox', onchange: function () { win.save.disabled = !this.checked; } });
     api('getDraft', Object.assign({ projectId: p.id, templateId: again ? 'revised_cut' : 'deliver_edit' }, d ? { deliverableId: d.id } : {})).then(function (draft) {
       body.replaceChildren(
-        el('p', { class: 'note', text: 'Nothing is sent from here. Open the email, send it from Gmail, then come back and confirm. The project only moves to waiting on the client when you do.' }),
-        el('p', { class: 'note', text: draft.from ? 'From ' + draft.from + (draft.to ? ' to ' + draft.to : '. No contact email saved yet.') : 'Set "Whose client" on the project and save to pick the account.' }),
+        el('p', { class: 'note', text: 'Nothing is sent from here. Open the email, send it from Gmail, then come back and confirm. It only moves to waiting on the client when you do.' }),
+        el('p', { class: 'note', text: draft.from ? 'From ' + draft.from + (draft.to ? ' to ' + draft.to : '. No contact email saved yet.') : 'Set "Whose client" on the client and save to pick the account.' }),
         draft.noLink ? el('p', { class: 'problem', text: 'This video has no review link yet. Add it on the video first, or paste it into the email.' }) : null,
         el('div', { class: 'preview', text: 'Subject: ' + draft.subject + '\n\n' + draft.body }),
         el('div', { class: 'actions' }, draft.url ? kit.emailLink(draft) : null),
@@ -741,11 +741,11 @@ window.VDForm = function (kit) {
     function choose() {
       body.replaceChildren(line('Looking through ClickUp'));
       api('clickupMatches', { projectId: p.id }).then(function (found) {
-        var picker = el('select', { 'aria-label': 'ClickUp project' },
-          el('option', { value: '', text: 'Pick the ClickUp project' }),
+        var picker = el('select', { 'aria-label': 'ClickUp item' },
+          el('option', { value: '', text: 'Pick the ClickUp item' }),
           found.targets.map(function (t) { return el('option', { value: t.key, text: t.name }); }));
         if (found.targets[0] && found.targets[0].match) picker.value = found.targets[0].key;
-        body.replaceChildren(line('Which ClickUp project is this?'), picker,
+        body.replaceChildren(line('Which ClickUp item is this?'), picker,
           el('button', { type: 'button', class: 'primary', text: 'Check it', onclick: function () {
             if (!picker.value) return;
             var target = picker.value;

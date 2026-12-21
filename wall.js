@@ -256,7 +256,7 @@ window.VDWall = function (kit) {
   function projectSteps(p) {
     var step = projectStep(p, mine(p));
     var icons = ['script', 'camera', 'edit', step.names[3] === 'Broadcast' ? 'broadcast' : 'delivered'];
-    return el('div', { class: 'phases four', role: 'img', 'aria-label': 'Project: ' + (p.stage === 'Hold' ? 'on hold' : step.names[step.at] || 'not started') },
+    return el('div', { class: 'phases four', role: 'img', 'aria-label': 'Stage: ' + (p.stage === 'Hold' ? 'on hold' : step.names[step.at] || 'not started') },
       step.names.map(function (name, i) {
         var state = i === step.at ? 'now' : i < step.at ? 'done' : '';
         return el('span', { class: 'ph ' + state }, el('span', { class: 'dot' }, icon(icons[i])), el('span', { class: 'name', text: name }));
@@ -274,13 +274,13 @@ window.VDWall = function (kit) {
   function projectPhases(p, readonly, pick, current) {
     var list = mine(p).length ? PHASES.slice(0, -1) : PHASES;
     var here = PHASES.map(function (x) { return x[0]; }).indexOf(p.stage);
-    return el('div', { class: 'bars', role: readonly ? 'img' : 'group', 'aria-label': 'Project: ' + (p.stage || 'not started') },
+    return el('div', { class: 'bars', role: readonly ? 'img' : 'group', 'aria-label': 'Stage: ' + (p.stage || 'not started') },
       list.map(function (phase, i) {
         var state = 'seg ' + BAR_COLORS[i] + (i <= here ? ' on' : '') + (i === here ? ' now' + (p.revising && inReview(p.stage) ? ' revising' : '') + (current && hasMenu(p.stage) ? ' menu' : '') : '');
         var inside = [el('i', { class: 'bar' }), el('span', { class: 'dot' }, icon(phase[2])), el('span', { class: 'name', text: phase[1] })];
         if (readonly) return el('span', { class: state, title: phase[0] }, inside);
         return el('button', { type: 'button', class: state, title: phase[0], 'aria-pressed': String(i === here),
-          'aria-label': 'Project: ' + phase[0], onclick: function () {
+          'aria-label': 'Stage: ' + phase[0], onclick: function () {
             if (i === here) { if (current && hasMenu(p.stage)) current(); return; }
             if (pick) pick(phase[0]); else moveProject(p, phase[0]);
           } }, inside);
@@ -291,9 +291,9 @@ window.VDWall = function (kit) {
   function confirmMove(p, stage) {
     var set = mine(p).filter(function (d) { return !d.own && d.stage && d.stage !== 'Delivered'; });
     if (stage !== 'Hold' && p.stage !== 'Hold' && set.length) {
-      return window.confirm('Move the whole project to ' + stage + '? Deliverables not yet delivered move with it.');
+      return window.confirm('Move everything here to ' + stage + '? Deliverables not yet delivered move with it.');
     }
-    return stage !== 'Delivered' || window.confirm('Mark the whole project Delivered?');
+    return stage !== 'Delivered' || window.confirm('Mark everything here Delivered?');
   }
 
   function moveProject(p, stage) {
@@ -564,14 +564,14 @@ window.VDWall = function (kit) {
       var project = live(), step = stepSave(project, d, stage);
       if (step.action === 'saveProject') {
         var name = stage === 'Shoot Booked' ? 'Shoot' : stage;
-        if (project.stage === 'Hold' ? !window.confirm('Take this project off hold and move it to ' + name + '?')
-          : stageIndex(project.stage) >= stageIndex('Edit') ? !window.confirm('Move the whole project back to ' + name + '?')
+        if (project.stage === 'Hold' ? !window.confirm('Take this off hold and move it to ' + name + '?')
+          : stageIndex(project.stage) >= stageIndex('Edit') ? !window.confirm('Move everything here back to ' + name + '?')
           : !confirmMove(project, stage)) return;
         return whole(step.action, step.payload, function () { return 'Moved to ' + name; });
       }
       var rest = mine(p).filter(function (x) { return x.id !== d.id; });
       if (stage === 'Delivered' && project.stage !== 'Hold' && rest.every(function (x) { return x.at === 'Delivered'; })
-        && !window.confirm('That is the last one. Mark the whole project Delivered?')) return;
+        && !window.confirm('That is the last one. Mark everything here Delivered?')) return;
       d.at = d.stage = stage;
       draw();
       save(d, { stage: stage });
@@ -633,7 +633,7 @@ window.VDWall = function (kit) {
         popped[d.id] = '';
         whole(step.action, step.payload, function (result) { return calendarText(result.calendar); });
       } });
-      return el('div', { class: 'editor pop' }, el('span', { text: d.own ? 'Shoot date' : 'Shoot date for the whole project' }), input,
+      return el('div', { class: 'editor pop' }, el('span', { text: d.own ? 'Shoot date' : 'Shoot date for all of them' }), input,
         popButtons(d, 'Shoot Booked', saveDate));
     }
 
@@ -846,8 +846,8 @@ window.VDWall = function (kit) {
     // A project with no deliverables has no card gear of its own, so the project's gear offers Archive.
     var projectMenu = false;
     function projectGear() {
-      return el('button', { type: 'button', class: 'gear', 'aria-label': 'Project options for ' + kit.nameOf(live()), 'aria-expanded': String(projectMenu),
-        title: 'Project options', onclick: function () { projectMenu = !projectMenu; draw(); } }, icon('gear'));
+      return el('button', { type: 'button', class: 'gear', 'aria-label': 'Options for ' + kit.nameOf(live()), 'aria-expanded': String(projectMenu),
+        title: 'Options', onclick: function () { projectMenu = !projectMenu; draw(); } }, icon('gear'));
     }
     function projectBox() {
       if (!projectMenu) return null;
@@ -1384,7 +1384,7 @@ window.VDWall = function (kit) {
         next.client !== kit.nameOf(next) ? el('p', { class: 'who', text: next.client }) : null
       ];
     } else {
-      words = [el('p', { class: 'when', text: long(today, { weekday: 'long', month: 'long', day: 'numeric' }) }), el('h1', { text: heading || 'Projects' })];
+      words = [el('p', { class: 'when', text: long(today, { weekday: 'long', month: 'long', day: 'numeric' }) }), el('h1', { text: heading || 'Deliverables' })];
     }
     var box = el('div', { class: 'hero' }, el('div', {}, words), actions ? el('div', { class: 'band-actions' }, actions) : null);
     paint(box, '');

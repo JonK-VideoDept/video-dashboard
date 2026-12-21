@@ -98,7 +98,7 @@ window.VDHome = function (kit, wall, sheets) {
     };
     pick.addEventListener('change', draw);
     draw();
-    win('New project call', [el('label', { class: 'wide-field' }, 'Who is the email for?', pick), out]);
+    win('New client call', [el('label', { class: 'wide-field' }, 'Who is the email for?', pick), out]);
   }
 
   function kickoffWindow(chosen) {
@@ -169,10 +169,10 @@ window.VDHome = function (kit, wall, sheets) {
       data().schedulerTrouble ? el('p', { class: 'trouble', role: 'alert', text: data().schedulerTrouble }) : null,
       el('div', { class: 'tiles' },
         tile('Priority', count ? count + ' to deliver, in priority order' : 'Your priority list', 'rows', openList, true),
-        tile('New project call', 'Link for someone new, 20 minutes', 'client', function () { introWindow(); }),
+        tile('New client call', 'Link for someone new, 20 minutes', 'client', function () { introWindow(); }),
         tile('Schedule a kickoff', 'Link for signed clients, 45 minutes', 'kickoff', function () { kickoffWindow(); }),
         tile('Schedule a shoot', 'The client picks the time', 'camera', function () { shootWindow(); }),
-        tile('Cost a project', 'Build it, then export the sheet', 'cost', function () { location.hash = '#cost'; }),
+        tile('Cost a deliverable', 'Build it, then export the sheet', 'cost', function () { location.hash = '#cost'; }),
         tile('Start a script', 'Pick a video', 'script', scriptWindow),
         tile('Workload Calendar', 'When your list will get done', 'schedule', function () { location.hash = '#workload'; }),
         meetingsTile()),
