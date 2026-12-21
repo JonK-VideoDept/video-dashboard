@@ -319,7 +319,7 @@ window.VDWall = function (kit) {
     if (!inReview(stage)) return null;
     var now = reviewStatus(item), round = Number(stage === 'Internal Review' ? item.internalRounds : item.externalRounds);
     var text = now === 'edits' ? 'Needs edits' + (round ? ', round ' + round : '')
-      : now === 'sent' ? 'Sent for review' + (lead && PEOPLE[lead] ? ' to ' + PEOPLE[lead].name : '')
+      : now === 'sent' ? (lead ? 'Sent to client lead' + (PEOPLE[lead] ? ', ' + PEOPLE[lead].name : '') : 'Sent for review')
       : now === 'again' ? (stage === 'External Review' ? 'Ready to send again' : 'Ready for another review')
       : stage === 'External Review' ? 'Ready to send to client' : 'Ready for review';
     return el('div', { class: 'review-now' }, el('button', { type: 'button', class: 'rstatus ' + now, text: text,
@@ -332,12 +332,12 @@ window.VDWall = function (kit) {
     var now = reviewStatus(item), inside = Number(item.internalRounds) || 0, client = Number(item.externalRounds) || 0;
     var says = {
       ready: 'The cut is finished. Nothing is sent.',
-      send: 'Opens a preview, then sends to the client lead and updates ClickUp. It moves to Sent by itself.',
-      sent: 'Already sent. Marks it only, nothing is sent.',
+      send: 'Opens a preview, then sends it to the client lead in ClickUp. It moves to Sent by itself.',
+      sent: 'Already sent to the client lead. Marks it only, nothing is sent.',
       email: (client ? 'Opens a draft of the revised cut with the review link.' : 'Opens a draft with the review link.') + ' It waits on the client only after you confirm it was sent.',
       edits: 'Back with you. Counts a revision round.',
       again: now !== 'edits' && now !== 'again' ? 'Use after "Needs edits".'
-        : how.clickup ? 'Opens a preview, then sends the new cut to the lead.' : 'Marks it only. Nothing is sent.'
+        : how.clickup ? 'Opens a preview, then sends the new cut to the client lead.' : 'Marks it only. Nothing is sent.'
     };
     function choose(status) {
       if (status === 'waiting') return how.wait(!how.waiting);
@@ -352,6 +352,11 @@ window.VDWall = function (kit) {
     // Video Dept. cuts going to the client have an email for the first review and for each revised cut.
     // "Send for review" only has something to send where ClickUp does the sending.
     var names = REVIEW_NAMES.filter(function (name) { return name[0] !== 'send' || how.clickup; });
+    // Company 119: the cut goes to the client lead in ClickUp, so the options say so.
+    if (how.clickup) {
+      var lead = { send: 'Send to client lead', sent: 'Sent to client lead', again: 'Edits are in, send new cut to client lead' };
+      names = names.map(function (name) { return lead[name[0]] ? [name[0], lead[name[0]]] : name; });
+    }
     if (how.mail && stage === 'External Review') names.splice(1, 0, ['email', client ? 'Email client the revised cut' : 'Email client for first review']);
     if (how.wait) {
       names.push(['waiting', 'Waiting on client']);
