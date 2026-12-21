@@ -390,7 +390,7 @@ window.VDWall = function (kit) {
     var many = mine(p).length > 0;
     var menu = many ? null : reviewMenu(p, p.stage, { mark: function (status) {
       kit.change('setReview', { projectId: p.id, status: status }, 'Status saved');
-    }, waiting: !!p.waiting, wait: function (on) { kit.change('saveProject', { id: p.id, waiting: on }, on ? 'Waiting on client' : 'No longer waiting'); }, mail: p.company === 'VD' ? function () { kit.sendToClient(p, null, function () { kit.redraw(); }); } : null });
+    }, waiting: !!p.waiting, wait: function (on) { kit.change('saveProject', { id: p.id, waiting: on }, on ? 'Waiting on client' : 'No longer waiting'); }, mail: function () { kit.sendToClient(p, null, function () { kit.redraw(); }); } });
     if (menu) menu.hidden = true;
     var toggle = function () { menu.hidden = !menu.hidden; };
     return el('div', { class: 'progress' }, many ? projectSteps(p) : projectPhases(p, false, null, toggle),
@@ -495,7 +495,7 @@ window.VDWall = function (kit) {
       return reviewMenu(d, stageOf(live(), d), {
         clickup: live().company === 'C119' && !d.clickupOff,
         send: function () { kit.updateClickup(live(), d, done, 'sent'); },
-        mail: live().company === 'VD' ? function () { kit.sendToClient(live(), d, done); } : null,
+        mail: function () { kit.sendToClient(live(), d, done); },
         newCut: function () { kit.sendNewCut(live(), d, done); },
         waiting: d.clientWait === true,
         wait: function (on) { save(d, null, function () { popped[d.id] = ''; kit.redraw(); }, 'setDeliverable', { id: d.id, clientWait: on }); },
@@ -1095,9 +1095,8 @@ window.VDWall = function (kit) {
 
   // With the client: sent for their review, so there is nothing for Jon to do until they answer.
   function onClientHold(x) {
-    var vd = x.p.company === 'VD';
-    // Client review alone does not hold anything. A Video Dept. cut is held once sent, and anything can be marked waiting by hand.
-    if (x.d) return x.d.clientWait === true || (vd && x.d.at === 'External Review' && x.d.review === 'sent');
+    // Client review alone does not hold anything. A cut is held once it is marked sent, and anything can be marked waiting by hand.
+    if (x.d) return x.d.clientWait === true || (x.d.at === 'External Review' && x.d.review === 'sent');
     return !!x.p.waiting;
   }
 
