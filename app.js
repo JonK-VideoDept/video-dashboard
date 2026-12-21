@@ -513,11 +513,11 @@
     var mine = el('div', { class: kind + ' mine' }, cards);
     // The cards for jobs with Company 119 wait in a hidden list. What shows is a thin blue line each.
     var theirs = el('div', { class: kind + ' theirs' });
-    // Both thin lists sit above the numbered cards: with the client first, then with Company 119.
-    var box = el('div', { class: 'priority-lists' }, held, snoozedBox,
+    // The numbered cards come first. The thin lists sit under them: with the client, on hold, then with Company 119.
+    var box = el('div', { class: 'priority-lists' }, mine, held, snoozedBox,
       el('section', { class: 'priority-theirs' },
         el('p', { class: 'client-hold-head theirs-head' }, el('span', { text: 'Waiting on Company 119' }), el('span', { text: 'assigned to someone else in ClickUp' })),
-        el('div', { class: 'theirs-rows' }), theirs), mine);
+        el('div', { class: 'theirs-rows' }), theirs));
     placeWaiting(box);
     return box;
   }

@@ -1382,3 +1382,7 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 
 button.chip.clear-wait, .chips button.chip { cursor: pointer; font: inherit; }
 .hold-row button.clear-wait:hover, .chips button.chip:hover { background: var(--ink); color: var(--white); }
+
+/* The waiting lists sit under the numbered cards. */
+.priority-lists > .group.mine { margin-bottom: 22px; }
+.priority-lists > .client-hold, .priority-lists > .priority-theirs { margin: 0 0 14px; }
