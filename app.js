@@ -966,7 +966,7 @@
       seen = location.hash;
       view = 'priority';
     }
-    var tab = view === 'c' || view === 'p' || view === 'k' ? 'clients' : view;
+    var tab = view === 'c' || view === 'p' || view === 'k' ? 'clients' : view === 'clients' && parts[1] === '1x' ? 'clients1x' : view;
     Array.prototype.forEach.call(nav.querySelectorAll('a'), function (a) {
       if (a.dataset.view === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
@@ -989,7 +989,7 @@
     else if (view === 'c') clients.show(decodeURIComponent(parts[1] || ''), parts[2]);
     // A link to one job opens its client with that job picked.
     else if (view === 'p') clients.show('', parts[1]);
-    else if (view === 'clients') clients.show('');
+    else if (view === 'clients') { clients.scope(parts[1] === '1x' ? '1x' : ''); clients.show(''); }
     else if (view === 'k' && stale) return holding();
     else if (view === 'k') kickoffs.show(parts[1]);
     else if (view === 'new') newProspect();

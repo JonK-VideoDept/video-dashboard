@@ -1449,3 +1449,16 @@ nav a[data-view="contracts"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='htt
 
 nav a[data-view="projects"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 10h18v10H3zM3 10l17-5.500M7.500 8.800l2-3.400M12.500 7.300l2-3.400'/%3E%3C/svg%3E"); }
 .kind-link { display: inline-flex; color: inherit; }
+
+/* Clients has Recurring clients and 1X clients underneath it. */
+.nav-group { position: relative; display: inline-flex; }
+.nav-sub { display: none; position: absolute; top: 100%; left: 0; z-index: 60; min-width: 100%; flex-direction: column; padding: 6px 0; background: var(--ink); border: 1px solid rgba(255,255,255,.18); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.nav-group:hover .nav-sub, .nav-group:focus-within .nav-sub { display: flex; }
+.nav-sub a { white-space: nowrap; border-bottom: 0; }
+.nav-sub a[aria-current="page"] { color: var(--paper); box-shadow: inset 3px 0 0 var(--red); }
+.nav-group:has(.nav-sub [aria-current]) > a { border-bottom-color: var(--red); }
+nav a[data-view="clients1x"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h6l2 3h10v12H3z'/%3E%3C/svg%3E"); }
+@media (max-width: 560px) {
+  .nav-group, .nav-sub { display: contents; }
+  .nav-sub a { padding: 6px 2px; }
+}

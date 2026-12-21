@@ -56,6 +56,12 @@ window.VDClients = function (kit, wall) {
   }
 
   var query = '';
+  var scopeOf = ''; // '1x' shows only clients that are not recurring
+  function recurringNames() {
+    var r = data().recurring; var names = {};
+    (r ? r.clients : []).forEach(function (x) { names[String(x.client || '').trim().toLowerCase()] = true; });
+    return names;
+  }
 
   // The Clients page opens on a searchable list. Opening a client shows only that client, with a way back to the list.
   function card(client) {
@@ -65,10 +71,11 @@ window.VDClients = function (kit, wall) {
 
   function listPage(list) {
     var grid = el('div', { class: 'client-grid' });
+    var skip = recurringNames();
     var count = el('p', { class: 'client-count', role: 'status' });
     function paint() {
       var q = query.trim().toLowerCase();
-      var shown = list.filter(function (c) { return (!filter || c.state === filter) && (!q || c.name.toLowerCase().indexOf(q) >= 0); });
+      var shown = list.filter(function (c) { return (!filter || c.state === filter) && (!q || c.name.toLowerCase().indexOf(q) >= 0) && !(scopeOf === '1x' && skip[c.key]); });
       grid.replaceChildren.apply(grid, shown.map(card));
       if (!shown.length) grid.append(el('p', { class: 'empty', text: q ? 'No client matches "' + query.trim() + '".' : 'Nobody here.' }));
       count.textContent = shown.length + (shown.length === 1 ? ' client' : ' clients');
@@ -221,7 +228,7 @@ window.VDClients = function (kit, wall) {
   function show(key, jobId) {
     var list = all();
     var client = list.filter(function (c) { return c.key === key || c.jobs.some(function (j) { return j.id === jobId; }); })[0];
-    if (!client) { kit.page('Clients', '', listPage(list)); return; }
+    if (!client) { kit.page(scopeOf === '1x' ? '1X clients' : 'Clients', '', listPage(list)); return; }
     var main = el('section', { class: 'client' });
     var layout = el('div', { class: 'clients picked solo' }, main);
     kit.page('Clients', '', layout);
@@ -252,5 +259,5 @@ window.VDClients = function (kit, wall) {
     wall.fetchPhotos();
   }
 
-  return { show: show, projects: projectsPage, hashOf: hashOf, saved: saved };
+  return { show: show, scope: function (s) { scopeOf = s; }, projects: projectsPage, hashOf: hashOf, saved: saved };
 };
