@@ -288,9 +288,9 @@ window.VDWall = function (kit) {
   function confirmMove(p, stage) {
     var set = mine(p).filter(function (d) { return !d.own && d.stage && d.stage !== 'Delivered'; });
     if (stage !== 'Hold' && p.stage !== 'Hold' && set.length) {
-      return window.confirm('Move the whole job to ' + stage + '? Deliverables not yet delivered move with it.');
+      return window.confirm('Move the whole project to ' + stage + '? Deliverables not yet delivered move with it.');
     }
-    return stage !== 'Delivered' || window.confirm('Mark the whole job Delivered?');
+    return stage !== 'Delivered' || window.confirm('Mark the whole project Delivered?');
   }
 
   function moveProject(p, stage) {
@@ -457,14 +457,14 @@ window.VDWall = function (kit) {
       var project = live(), step = stepSave(project, d, stage);
       if (step.action === 'saveProject') {
         var name = stage === 'Shoot Booked' ? 'Shoot' : stage;
-        if (project.stage === 'Hold' ? !window.confirm('Take this job off hold and move it to ' + name + '?')
-          : stageIndex(project.stage) >= stageIndex('Edit') ? !window.confirm('Move the whole job back to ' + name + '?')
+        if (project.stage === 'Hold' ? !window.confirm('Take this project off hold and move it to ' + name + '?')
+          : stageIndex(project.stage) >= stageIndex('Edit') ? !window.confirm('Move the whole project back to ' + name + '?')
           : !confirmMove(project, stage)) return;
         return whole(step.action, step.payload, function () { return 'Moved to ' + name; });
       }
       var rest = mine(p).filter(function (x) { return x.id !== d.id; });
       if (stage === 'Delivered' && project.stage !== 'Hold' && rest.every(function (x) { return x.at === 'Delivered'; })
-        && !window.confirm('That is the last one. Mark the whole job Delivered?')) return;
+        && !window.confirm('That is the last one. Mark the whole project Delivered?')) return;
       d.at = d.stage = stage;
       draw();
       save(d, { stage: stage });
@@ -514,7 +514,7 @@ window.VDWall = function (kit) {
         popped[d.id] = '';
         whole(step.action, step.payload, function (result) { return calendarText(result.calendar); });
       } });
-      return el('div', { class: 'editor pop' }, el('span', { text: d.own ? 'Shoot date' : 'Shoot date for the whole job' }), input,
+      return el('div', { class: 'editor pop' }, el('span', { text: d.own ? 'Shoot date' : 'Shoot date for the whole project' }), input,
         popButtons(d, 'Shoot Booked', saveDate));
     }
 

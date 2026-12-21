@@ -18,7 +18,7 @@ window.VDPandaDoc = function (kit) {
   function status(job) {
     var r = rowFor(job.id);
     if (!r) return null;
-    var text = r.status === 'signed' ? (r.handled ? 'Signed ' + day(r.completedOn) + '. Job started.' : 'Signed ' + day(r.completedOn))
+    var text = r.status === 'signed' ? (r.handled ? 'Signed ' + day(r.completedOn) + '. Project started.' : 'Signed ' + day(r.completedOn))
       : r.status === 'viewed' ? 'Proposal viewed ' + day(r.modifiedOn) : r.status === 'declined' ? 'Proposal declined ' + day(r.modifiedOn)
         : 'Proposal sent ' + day(r.sentOn);
     var late = (r.status === 'sent' || r.status === 'viewed') && r.sentOn && ago(r.sentOn) >= 7;
@@ -39,7 +39,7 @@ window.VDPandaDoc = function (kit) {
     var mine = waiting();
     if (!mine.length) return null;
     return el('section', { class: 'rec-nudge panda-signed', role: 'status' }, mine.map(function (r) {
-      return el('div', {}, el('p', {}, el('b', { text: r.client + ' signed ' }), 'the agreement' + (r.completedOn ? ' on ' + day(r.completedOn) : '') + '. Move them to a Video Dept. job?'),
+      return el('div', {}, el('p', {}, el('b', { text: r.client + ' signed ' }), 'the agreement' + (r.completedOn ? ' on ' + day(r.completedOn) : '') + '. Move them to a Video Dept. project?'),
         el('button', { type: 'button', class: 'primary', text: 'Review', 'aria-label': 'Review ' + r.client + ' signing', onclick: function () { startWindow(r); } }),
         el('button', { type: 'button', text: 'Not now', 'aria-label': 'Ask again tomorrow about ' + r.client, onclick: function () {
           var all = snoozed();
@@ -65,11 +65,11 @@ window.VDPandaDoc = function (kit) {
     var lines = (r.items || []).map(itemLine);
     var win = kit.window(r.client + ' signed', 'Move to Kickoff', [el('div', { class: 'wide-field' },
       el('dl', { class: 'panda-facts' },
-        el('dt', { text: 'Becomes' }), el('dd', { text: 'Video Dept. job at Kickoff' }),
+        el('dt', { text: 'Becomes' }), el('dd', { text: 'Video Dept. project at Kickoff' }),
         el('dt', { text: 'Signed on' }), el('dd', { text: r.completedOn ? day(r.completedOn) + ' (from PandaDoc)' : 'today' }),
         el('dt', { text: 'Agreement' }), el('dd', {}, el('a', { href: r.link, target: '_blank', rel: 'noopener noreferrer', text: r.name || 'Open in PandaDoc' }))),
       el('p', { class: 'label', text: 'Deliverables from the agreement' }),
-      lines.length ? lines.map(function (l) { return l.node; }) : el('p', { class: 'note', text: 'No line items were found in the agreement. Add the deliverables on the job.' }),
+      lines.length ? lines.map(function (l) { return l.node; }) : el('p', { class: 'note', text: 'No line items were found in the agreement. Add the deliverables on the project.' }),
       lines.length ? el('p', { class: 'note', text: 'The type and length are guessed from each name. Correct them here. Untick a line to skip it.' }) : null,
       el('p', { class: 'note', text: 'What is already listed on the prospect stays.' }))], function () {
       var items = lines.map(function (l) { return l.read(); }).filter(Boolean);

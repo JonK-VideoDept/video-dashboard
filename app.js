@@ -24,7 +24,7 @@
     PANDADOC_BAD_KEY: 'PandaDoc did not accept the key. Check PANDADOC_KEY in the script settings.',
     PANDADOC_ERROR: 'PandaDoc did not answer. Try again in a minute.',
     BAD_PANDADOC: 'Those PandaDoc results could not be saved.',
-    ALREADY_STARTED: 'That job was already started.',
+    ALREADY_STARTED: 'That project was already started.',
     NOT_SIGNED: 'That agreement is not signed yet.',
     ALREADY_RECURRING: 'That client is already on the Recurring page.',
     CLIENT_REQUIRED: 'Add a client name first.',
@@ -629,7 +629,7 @@
     },
       el('h2', { text: 'Details' }),
       el('div', { class: 'fields' },
-        field('client', 'Client'), field('title', onClient ? 'Label' : 'Job name'),
+        field('client', 'Client'), field('title', onClient ? 'Label' : 'Project name'),
         field('kind', 'Type', 'select', [['project', 'Signed work'], ['prospect', 'Prospect']]),
         field('company', 'Whose client', 'select', [['', 'Not set'], ['VD', 'Video Dept.'], ['C119', 'Company 119']]),
         field('stage', 'Stage', 'select', [['', 'Not set']].concat(ALL_STAGES.map(function (s) { return [s, s]; }))),
@@ -918,7 +918,7 @@
     var shootWas = p.shootOn || '';
 
     var link = /^https?:\/\//.test(p.link || '')
-      ? el('p', {}, el('a', { class: 'button', href: p.link, target: '_blank', rel: 'noopener noreferrer', text: 'Open job link' })) : null;
+      ? el('p', {}, el('a', { class: 'button', href: p.link, target: '_blank', rel: 'noopener noreferrer', text: 'Open project link' })) : null;
     var shelf = el('p', { class: 'shelf' }, el('button', { type: 'button', text: p.archivedOn ? 'Restore from archive' : 'Archive',
       onclick: function () { archive(p, !p.archivedOn); } }));
     return {

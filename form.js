@@ -244,7 +244,7 @@ window.VDForm = function (kit) {
         return kit.refresh().then(function () {
           close();
           kit.redraw();
-          var projects = done.projects ? ' and ' + done.projects + (done.projects === 1 ? ' new job' : ' new jobs') : '';
+          var projects = done.projects ? ' and ' + done.projects + (done.projects === 1 ? ' new project' : ' new projects') : '';
           say(done.added ? 'Added ' + done.added + (done.added === 1 ? ' deliverable' : ' deliverables') + projects : 'Saved');
         });
       });
@@ -260,7 +260,7 @@ window.VDForm = function (kit) {
     function section(g) {
       var mine = data().projects.filter(function (p) { return !p.archivedOn; });
       g.where = el('select', { 'aria-label': 'Where ' + g.name + ' goes' },
-        el('option', { value: '', text: 'New job: ' + (g.title === g.client ? g.client : g.client + ', ' + g.title) }),
+        el('option', { value: '', text: 'New project: ' + (g.title === g.client ? g.client : g.client + ', ' + g.title) }),
         mine.map(function (p) {
           var name = kit.nameOf(p);
           return el('option', { value: p.id, text: 'Add to: ' + (name === p.client ? name : p.client + ', ' + name) });
@@ -435,8 +435,8 @@ window.VDForm = function (kit) {
     var sure = el('input', { type: 'checkbox', onchange: function () { win.save.disabled = !this.checked; } });
     api('getDraft', Object.assign({ projectId: p.id, templateId: again ? 'revised_cut' : 'deliver_edit' }, d ? { deliverableId: d.id } : {})).then(function (draft) {
       body.replaceChildren(
-        el('p', { class: 'note', text: 'Nothing is sent from here. Open the email, send it from Gmail, then come back and confirm. The job only moves to waiting on the client when you do.' }),
-        el('p', { class: 'note', text: draft.from ? 'From ' + draft.from + (draft.to ? ' to ' + draft.to : '. No contact email saved yet.') : 'Set "Whose client" on the job and save to pick the account.' }),
+        el('p', { class: 'note', text: 'Nothing is sent from here. Open the email, send it from Gmail, then come back and confirm. The project only moves to waiting on the client when you do.' }),
+        el('p', { class: 'note', text: draft.from ? 'From ' + draft.from + (draft.to ? ' to ' + draft.to : '. No contact email saved yet.') : 'Set "Whose client" on the project and save to pick the account.' }),
         draft.noLink ? el('p', { class: 'problem', text: 'This video has no review link yet. Add it on the video first, or paste it into the email.' }) : null,
         el('div', { class: 'preview', text: 'Subject: ' + draft.subject + '\n\n' + draft.body }),
         el('div', { class: 'actions' }, draft.url ? kit.emailLink(draft) : null),
@@ -885,7 +885,7 @@ window.VDForm = function (kit) {
       .filter(function (c, i, all) { return c && all.indexOf(c) === i; }).sort();
     windowFor('Kickoff', 'Start kickoff', [
       el('label', {}, 'Client name', client),
-      el('label', {}, 'Job name (optional)', title),
+      el('label', {}, 'Project name (optional)', title),
       el('div', { class: 'who-pick wide-field', role: 'radiogroup', 'aria-label': 'Whose client' },
         el('label', {}, company[0], 'Video Dept.'), el('label', {}, company[1], 'Company 119')),
       lead.node,
@@ -921,7 +921,7 @@ window.VDForm = function (kit) {
     var client = field('client', 'Client name', { required: true, list: 'clients', autocomplete: 'off', maxlength: 120 });
     var fields = [
       client,
-      field('title', 'Job name (optional)', { autocomplete: 'off', maxlength: 160, placeholder: 'Such as Recruiting' }),
+      field('title', 'Project name (optional)', { autocomplete: 'off', maxlength: 160, placeholder: 'Such as Recruiting' }),
       el('div', { class: 'who-pick wide-field', role: 'radiogroup', 'aria-label': 'Whose client' },
         el('label', {}, company[0], 'Video Dept.'), el('label', {}, company[1], 'Company 119')),
       lead.node,

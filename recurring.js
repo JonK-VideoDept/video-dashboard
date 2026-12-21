@@ -351,7 +351,7 @@ window.VDRecurring = function (kit) {
     var win = kit.window('Add recurring client', 'Add client', [el('div', { class: 'wide-field rec-add' },
       el('label', {}, 'Client', pick), el('label', {}, 'Name', name), el('label', {}, 'What we do for them', what),
       el('p', { class: 'label', text: 'Runs on' }), el('div', { class: 'rec-chips' }, boxes.map(function (b) { return el('label', { class: 'tick' }, b[1], b[0]); })),
-      el('p', { class: 'note', text: 'Only Video Dept. clients can be recurring. A new name starts a Video Dept. job for them.' }))], function () {
+      el('p', { class: 'note', text: 'Only Video Dept. clients can be recurring. A new name starts a Video Dept. project for them.' }))], function () {
       var request = { what: what.value.trim(), platforms: boxes.filter(function (b) { return b[1].checked; }).map(function (b) { return b[0]; }) };
       if (pick.value) request.projectId = pick.value; else request.client = name.value.trim();
       return kit.api('saveRecurring', request).then(function (made) {
@@ -398,7 +398,7 @@ window.VDRecurring = function (kit) {
         el('b', { text: r.client }), el('small', { text: summary }));
     }), el('button', { type: 'button', class: 'primary', text: 'Add recurring client', onclick: addWindow }));
     var main = rec ? el('div', { class: 'rec-main' }, banner(),
-      el('div', { class: 'rec-head' }, el('h2', { text: rec.client }), el('i', { class: 'vd', text: 'Video Dept.' }), el('a', { class: 'button', href: '#p/' + rec.projectId, text: 'Open job' })),
+      el('div', { class: 'rec-head' }, el('h2', { text: rec.client }), el('i', { class: 'vd', text: 'Video Dept.' }), el('a', { class: 'button', href: '#p/' + rec.projectId, text: 'Open project' })),
       platformsPanel(rec), planPanel(rec), makePanel(rec), workPanel(rec), resultsPanel(rec))
       : el('div', { class: 'rec-main' }, el('p', { class: 'empty', text: 'No recurring clients yet. Add one, such as a client you broadcast for every month.' }));
     kit.page('Recurring', 'Clients whose work repeats every month', el('div', { class: 'rec-grid' }, side, main));
