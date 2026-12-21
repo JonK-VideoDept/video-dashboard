@@ -882,7 +882,7 @@ window.VDWall = function (kit) {
         which.disabled = who.disabled = true;
         whole('moveDeliverable', { id: d.id, projectId: which.value }, function () { return 'Moved to ' + (to ? kit.nameOf(to) : 'the project'); });
       };
-      return el('div', { class: 'where place' }, el('label', { class: 'with-kind' }, kind('client', project.company), who), el('label', { class: 'with-kind' }, kind('project'), which), el('a', { href: '#p/' + p.id, text: 'Open' }));
+      return el('div', { class: 'where place' }, el('label', { class: 'with-kind' }, kind('client', project.company), who), el('label', { class: 'with-kind' }, el('a', { class: 'kind-link', href: '#projects', title: 'See all projects', 'aria-label': 'See all projects' }, kind('project')), which), el('a', { href: '#p/' + p.id, text: 'Open' }));
     }
 
     function where(withGear) {
