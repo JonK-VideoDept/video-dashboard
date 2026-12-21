@@ -182,6 +182,10 @@ window.VDWall = function (kit) {
 
   // The steps before Edit happen once for the whole project, unless this one has its own schedule.
   function stepSave(p, d, stage) {
+    // A delivered one that goes back before Edit moves on its own. Moving the project would skip it, since it is delivered.
+    if (!d.own && stageIndex(stage) < stageIndex('Edit') && stageOf(p, d) === 'Delivered' && d.kind !== 'shoot') {
+      return { action: 'setDeliverable', payload: { id: d.id, own: true, stage: stage } };
+    }
     return !d.own && stageIndex(stage) < stageIndex('Edit')
       ? { action: 'saveProject', payload: { id: p.id, stage: stage } }
       : { action: 'setDeliverable', payload: { id: d.id, stage: stage } };
@@ -568,6 +572,10 @@ window.VDWall = function (kit) {
           : stageIndex(project.stage) >= stageIndex('Edit') ? !window.confirm('Move everything here back to ' + name + '?')
           : !confirmMove(project, stage)) return;
         return whole(step.action, step.payload, function () { return 'Moved to ' + name; });
+      }
+      if (step.payload.own) {
+        if (!window.confirm('Move ' + label(d) + ' back to ' + (stage === 'Shoot Booked' ? 'Shoot' : stage) + '? It will run on its own schedule.')) return;
+        return whole(step.action, step.payload, function () { return 'Moved to ' + (stage === 'Shoot Booked' ? 'Shoot' : stage); });
       }
       var rest = mine(p).filter(function (x) { return x.id !== d.id; });
       if (stage === 'Delivered' && project.stage !== 'Hold' && rest.every(function (x) { return x.at === 'Delivered'; })
