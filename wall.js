@@ -87,6 +87,7 @@ window.VDWall = function (kit) {
   function paint(node, image) {
     if (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/]+=*$/.test(image)) {
       node.style.setProperty('--photo', 'url("' + image + '")');
+      node.classList.add('photo-in');
     }
   }
 
@@ -392,7 +393,11 @@ window.VDWall = function (kit) {
       kit.change('setReview', { projectId: p.id, status: status }, 'Status saved');
     }, waiting: !!p.waiting, wait: function (on) { kit.change('saveProject', { id: p.id, waiting: on }, on ? 'Waiting on client' : 'No longer waiting'); }, mail: function () { kit.sendToClient(p, null, function () { kit.redraw(); }); } });
     if (menu) menu.hidden = true;
-    var toggle = function () { menu.hidden = !menu.hidden; };
+    var toggle = function () {
+      if (menu.hidden) { menu.hidden = false; return; }
+      menu.classList.add('leaving');
+      setTimeout(function () { menu.hidden = true; menu.classList.remove('leaving'); }, 260);
+    };
     return el('div', { class: 'progress' }, many ? projectSteps(p) : projectPhases(p, false, null, toggle),
       el('div', { class: 'stage' }, el('b', { text: stageName(p) }),
         many ? null : reviewChip(p, p.stage, toggle),
@@ -503,9 +508,15 @@ window.VDWall = function (kit) {
       });
     }
 
+    // Opening draws the card again and the new part grows in. Closing lets the old part shrink first.
     function pop(d, which) {
-      popped[d.id] = popped[d.id] === which ? '' : which;
-      draw();
+      var closing = popped[d.id] === which, from = window.event && window.event.target;
+      var card = from && from.closest ? from.closest('article, li') : null;
+      var open = closing && card ? card.querySelector('.review-menu:not([hidden]), .pop') : null;
+      var finish = function () { popped[d.id] = closing ? '' : which; draw(); };
+      if (!open || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return finish();
+      open.classList.add('leaving');
+      setTimeout(finish, 240);
     }
 
     function tap(d, stage) {

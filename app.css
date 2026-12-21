@@ -1328,3 +1328,28 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
   .entering :is(.card, .tile, .rows li):nth-child(n+6) { animation-delay: .2s; }
   .rstatus, .bars .seg .dot, .review-menu button, nav a { transition: background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .2s ease; }
 }
+
+/* Growing and shrinking: anything that opens or closes eases its height, and the cards around it follow. */
+:root { interpolate-size: allow-keywords; }
+@keyframes grow { from { height: 0; opacity: 0; padding-top: 0; padding-bottom: 0; margin-top: 0; margin-bottom: 0; overflow: hidden; } 99% { overflow: hidden; } }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  .pop, .editor.pop, .found, .sent-line, .found-booking { animation: grow .28s cubic-bezier(.2, .8, .2, 1); }
+  .review-menu, .review-menu:not([hidden]) { animation: none; overflow: hidden; transition: height .26s cubic-bezier(.2, .8, .2, 1), opacity .2s ease, margin-top .26s ease, border-width .26s ease, display .26s allow-discrete; }
+  .review-menu[hidden] { display: none; height: 0; opacity: 0; margin-top: 0; border-width: 0; }
+  @starting-style { .review-menu:not([hidden]) { height: 0; opacity: 0; margin-top: 0; border-width: 0; } }
+  .sheet-window[open] { animation: none; }
+  .sheet-window { transition: opacity .2s ease, transform .2s ease, overlay .2s allow-discrete, display .2s allow-discrete; }
+  .sheet-window:not([open]) { opacity: 0; transform: translateY(14px) scale(.98); }
+  @starting-style { .sheet-window[open] { opacity: 0; transform: translateY(14px) scale(.98); } }
+  .sheet-window[open]::backdrop { animation: none; }
+  .sheet-window::backdrop { transition: opacity .2s ease, overlay .2s allow-discrete, display .2s allow-discrete; }
+  .sheet-window:not([open])::backdrop { opacity: 0; }
+  @starting-style { .sheet-window[open]::backdrop { opacity: 0; } }
+  details::details-content { block-size: 0; overflow: clip; transition: block-size .25s ease, content-visibility .25s allow-discrete; }
+  details[open]::details-content { block-size: auto; }
+  .still.photo-in { animation: fade-in .5s ease-out; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pop.leaving, .editor.pop.leaving, .review-menu.leaving { animation: none; overflow: hidden; height: 0; opacity: 0; padding-top: 0; padding-bottom: 0; margin-top: 0; margin-bottom: 0; border-width: 0; transition: height .24s ease, opacity .2s ease, padding .24s ease, margin .24s ease, border-width .24s ease; }
+}
