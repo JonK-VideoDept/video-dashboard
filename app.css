@@ -1353,3 +1353,23 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 @media (prefers-reduced-motion: no-preference) {
   .pop.leaving, .editor.pop.leaving, .review-menu.leaving { animation: none; overflow: hidden; height: 0; opacity: 0; padding-top: 0; padding-bottom: 0; margin-top: 0; margin-bottom: 0; border-width: 0; transition: height .24s ease, opacity .2s ease, padding .24s ease, margin .24s ease, border-width .24s ease; }
 }
+
+/* The round counter at the top of a review menu, and the steps it opens. */
+.review-menu .rm-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 8px 7px 12px; border-bottom: 1px solid #DFE0E1; font-size: 12px; font-weight: 700; color: #5E676D; }
+.review-menu .rm-top .round-chip { display: inline-flex; width: auto; padding: 3px 10px; border: 1px solid #B9BEC2; border-radius: 999px; background: var(--white); color: var(--ink); font-size: 12px; font-weight: 700; }
+.review-menu .rm-top .round-chip::after { content: ""; width: 5px; height: 5px; margin: 3px 0 0 6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+.review-menu .rm-top .round-chip[aria-expanded="true"] { background: #EEF0F1; }
+.review-menu .rounds-box { padding: 8px 12px 6px; border-bottom: 1px solid #DFE0E1; background: #F6F7F8; }
+.review-menu .rounds-box[hidden], .review-menu .round-edit[hidden] { display: none; }
+.review-menu .rounds-box > b { font-size: 12px; }
+.review-menu .rounds-box ol { margin: 4px 0 6px; padding: 0; list-style: none; }
+.review-menu .rounds-box li { padding: 4px 0; border-top: 1px solid #DFE0E1; }
+.review-menu .rounds-box li:first-child { border-top: 0; }
+.review-menu .rounds-box .none { margin: 4px 0 6px; font-size: 12px; color: #5E676D; }
+.review-menu .rounds-box button.change { width: auto; padding: 4px 0; border: 0; background: none; font-size: 12px; font-weight: 700; text-decoration: underline; }
+.review-menu .round-edit { display: flex; align-items: center; gap: 6px; padding: 4px 0 6px; font-size: 12px; }
+.review-menu .round-edit input { width: 56px; }
+.review-menu .round-edit button { width: auto; padding: 5px 10px; border: 1px solid #B9BEC2; border-radius: 4px; font-size: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  .review-menu .rounds-box:not([hidden]) { animation: grow .28s cubic-bezier(.2, .8, .2, 1); }
+}

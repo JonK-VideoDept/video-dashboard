@@ -35,6 +35,7 @@
     SITE_UNREACHABLE: 'That website did not let the dashboard read it. Add a photo by hand instead.',
     PHOTO_TOO_BIG: 'That picture is too large. Pick another.',
     BAD_STAGE: 'That phase is not available for this one.',
+    BAD_ROUNDS: 'Rounds must be a whole number from 0 to 99.',
     BAD_DELIVERABLE: 'Each deliverable needs a name and a count from 1 to 999.',
     BAD_LINK: 'That is not a web address. Paste the full link, such as https://example.com/folder',
     CLICKUP_NO_TOKEN: 'ClickUp is not connected yet. Add your ClickUp token to the script settings.',
@@ -890,7 +891,9 @@
       var set = function (value) { details.inputs.stage.value = value; typed = true; drawTrack(); say('Press Save changes to keep the new stage'); };
       // Only for the saved phase: a phase picked but not saved has no review to mark yet.
       var reviewing = !many && stage === now.stage;
-      var menu = reviewing ? wall.reviewMenu(Object.assign({ review: now.review }, marked), stage, { mark: mark, mail: function () {
+      var menu = reviewing ? wall.reviewMenu(Object.assign({ review: now.review }, marked), stage, { mark: mark, rounds: { projectId: p.id, set: function (count) {
+        api('setRounds', { projectId: p.id, phase: stage, count: count }).then(refresh).then(function () { say('Rounds saved'); if (!typed) return render(); drawTrack(); }).catch(function (error) { say(error.message, true); });
+      } }, mail: function () {
         sheets.sendToClient(p, null, function () { menuOpen = false; if (!typed) return render(); details.inputs.waiting.checked = !!find(p.id).waiting; drawTrack(); });
       } }) : null;
       if (menu) menu.hidden = !menuOpen;

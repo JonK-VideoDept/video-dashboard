@@ -95,7 +95,7 @@
     DigestAlgorithm: { SHA_256: 1 },
     computeDigest: function (_, text) { return Array.from(text).map(function (c) { return c.charCodeAt(0) % 127; }); },
     getUuid: function () { return Math.random().toString(16).slice(2, 10) + Math.random().toString(16).slice(2, 10); },
-    formatDate: function (date, zone, pattern) { return (pattern === 'h:mm a' && date && date.time) || (date && date.iso) || day; }
+    formatDate: function (date, zone, pattern) { return (pattern === 'h:mm a' && date && date.time) || ((date && date.iso) || day) + (pattern === 'yyyy-MM-dd HH:mm' ? ' 14:05' : ''); }
   };
   window.LockService = { getScriptLock: function () { return { waitLock: function () {}, releaseLock: function () {} }; } };
   window.ContentService = { MimeType: { JSON: 'json' }, createTextOutput: function (text) {

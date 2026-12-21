@@ -321,57 +321,103 @@ window.VDWall = function (kit) {
     var now = reviewStatus(item), round = Number(stage === 'Internal Review' ? item.internalRounds : item.externalRounds);
     var text = now === 'edits' ? 'Needs edits' + (round ? ', round ' + round : '')
       : now === 'sent' ? (lead ? 'Sent to client lead' + (PEOPLE[lead] ? ', ' + PEOPLE[lead].name : '') : 'Sent for review')
+      : now === 'clientSent' ? 'Sent for review'
       : now === 'again' ? (stage === 'External Review' ? 'Ready to send again' : 'Ready for another review')
       : stage === 'External Review' ? 'Ready to send to client' : 'Ready for review';
     return el('div', { class: 'review-now' }, el('button', { type: 'button', class: 'rstatus ' + now, text: text,
       title: 'Change the review status', onclick: toggle }));
   }
 
-  // how: { clickup, send, newCut, mark(status) }. clickup: sending also goes to the client lead there.
+  // The steps of one review with their dates and times, oldest first. A project's own steps carry no deliverable.
+  function roundLog(how, stage) {
+    var ids = how.rounds || {};
+    return (data().rounds || []).filter(function (r) {
+      return r.phase === stage && r.projectId === ids.projectId && (r.deliverableId || '') === (ids.deliverableId || '');
+    });
+  }
+
+  function atText(at) {
+    var m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)$/.exec(at || '');
+    if (!m) return at || '';
+    var d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+    return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ', ' +
+      d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/[\s\u202f]*(AM|PM)/, function (m, x) { return ' ' + x.toLowerCase(); });
+  }
+
+  // The round counter at the top right of the menu. It opens the steps with their times, and a way to fix the count.
+  function roundBox(item, stage, how) {
+    var count = Number(stage === 'Internal Review' ? item.internalRounds : item.externalRounds) || 0;
+    var log = roundLog(how, stage);
+    var chip = el('button', { type: 'button', class: 'round-chip', 'aria-expanded': 'false', title: 'Rounds of edits' },
+      el('span', { text: count ? 'Round ' + count : 'No rounds' }));
+    var field = el('input', { type: 'number', min: '0', max: '99', step: '1', value: String(count), 'aria-label': 'Rounds of edits' });
+    var editor = el('div', { class: 'round-edit', hidden: true }, el('span', { text: 'Rounds' }), field,
+      el('button', { type: 'button', class: 'primary', text: 'Save', onclick: function () {
+        var n = Number(field.value);
+        if (!(n >= 0 && n <= 99) || n !== Math.floor(n)) return field.focus();
+        editor.hidden = true;
+        how.rounds.set(n);
+      } }),
+      el('button', { type: 'button', class: 'quiet', text: 'Cancel', onclick: function () { field.value = String(count); editor.hidden = true; } }));
+    var box = el('div', { class: 'rounds-box', hidden: true }, el('b', { text: 'Rounds of edits' }),
+      log.length ? el('ol', {}, log.map(function (r) {
+        return el('li', {}, el('b', { text: r.what + (r.round ? ', round ' + r.round : '') }), el('small', { text: atText(r.at) }));
+      })) : el('p', { class: 'none', text: count ? 'No dates were kept for ' + (count === 1 ? 'this round.' : 'these rounds.') : 'No rounds yet.' }),
+      el('button', { type: 'button', class: 'quiet change', text: 'Change the count manually', onclick: function () { editor.hidden = !editor.hidden; if (!editor.hidden) field.focus(); } }),
+      editor);
+    chip.onclick = function () { box.hidden = !box.hidden; chip.setAttribute('aria-expanded', String(!box.hidden)); };
+    return { chip: chip, box: box };
+  }
+
+  // how: { clickup, send, newCut, mark(status), mail, wait, rounds }. clickup: sending also goes to the client lead there.
+  // rounds: { projectId, deliverableId, set(count) } turns on the round counter.
   function reviewMenu(item, stage, how) {
     if (!inReview(stage)) return null;
-    var now = reviewStatus(item), inside = Number(item.internalRounds) || 0, client = Number(item.externalRounds) || 0;
+    var now = reviewStatus(item), external = stage === 'External Review';
+    var lead = !!how.clickup;
     var says = {
       ready: 'The cut is finished. Nothing is sent.',
       send: 'Opens a preview, then sends it to the client lead in ClickUp. It moves to Sent by itself.',
-      sent: 'Already sent to the client lead. Marks it only, nothing is sent.',
-      email: (client ? 'Opens a draft of the revised cut with the review link.' : 'Opens a draft with the review link.') + ' It waits on the client only after you confirm it was sent.',
+      sent: lead ? 'Already sent to the client lead. Marks it only, nothing is sent.' : 'Already sent. Marks it only, nothing is sent.',
+      clientSent: 'Already sent to the client. Marks it only, nothing is sent.',
+      email: (Number(item.externalRounds) ? 'Opens a draft of the revised cut with the review link.' : 'Opens a draft with the review link.') + ' It waits on the client only after you confirm it was sent.',
       edits: 'Back with you. Counts a revision round.',
-      again: now !== 'edits' && now !== 'again' ? 'Use after "Needs edits".'
-        : how.clickup ? 'Opens a preview, then sends the new cut to the client lead.' : 'Marks it only. Nothing is sent.'
+      again: 'Marks it only. Nothing is sent.',
+      sendAgain: 'Opens a preview, then sends the new cut to the client lead.'
     };
-    function choose(status) {
-      if (status === 'waiting') return how.wait(!how.waiting);
+    var needsEdits = now === 'edits' || now === 'again';
+    function choose(key) {
+      if (key === 'waiting') return how.wait(!how.waiting);
       // Sending again is allowed where there is something to send.
-      if (status === 'email') return how.mail();
-      var resend = how.clickup && status === 'send';
-      var again = how.clickup && status === 'again' && now === 'again';
-      if (status === now && !resend && !again) return;
-      if (how.clickup && (status === 'send' || status === 'again')) return item.revising || again ? how.newCut() : how.send();
-      how.mark(status);
+      if (key === 'email') return how.mail();
+      if (key === 'send') return item.revising ? how.newCut() : how.send();
+      if (key === 'sendAgain') return how.newCut();
+      if (key === now) return;
+      how.mark(key);
     }
-    // Video Dept. cuts going to the client have an email for the first review and for each revised cut.
-    // "Send for review" only has something to send where ClickUp does the sending.
-    var names = REVIEW_NAMES.filter(function (name) { return name[0] !== 'send' || how.clickup; });
-    // Company 119: the cut goes to the client lead in ClickUp, so the options say so.
-    if (how.clickup) {
-      var lead = { send: 'Send to client lead', sent: 'Sent to client lead', again: 'Edits are in, send new cut to client lead' };
-      names = names.map(function (name) { return lead[name[0]] ? [name[0], lead[name[0]]] : name; });
+    // The same names on both companies. Where ClickUp sends to the client lead, those steps come after.
+    var names = [['ready', 'Ready for review']];
+    if (how.mail && external) names.push(['email', Number(item.externalRounds) ? 'Email client the revised cut' : 'Email client for first review']);
+    if (lead && !external) names.push(['send', 'Send to client lead'], ['sent', 'Sent to client lead'], ['edits', 'Needs edits / revisions'], ['sendAgain', 'Edits are in, send new cut to client lead']);
+    else {
+      names.push([lead ? 'clientSent' : 'sent', 'Sent for review'], ['edits', 'Needs edits / revisions'], ['again', 'Edits are in, ready for another review']);
+      if (lead) names.push(['send', 'Send to client lead'], ['sent', 'Sent to client lead'], ['sendAgain', 'Edits are in, send new cut to client lead']);
     }
-    if (how.mail && stage === 'External Review') names.splice(1, 0, ['email', client ? 'Email client the revised cut' : 'Email client for first review']);
     if (how.wait) {
       names.push(['waiting', 'Waiting on client']);
       says.waiting = how.waiting ? 'On. Press to take it off the waiting list.' : 'Puts it on the waiting list. It stays in this phase.';
     }
+    var rounds = how.rounds ? roundBox(item, stage, how) : null;
     return el('div', { class: 'review-menu', role: 'group', 'aria-label': stage + ' status' },
+      rounds ? el('div', { class: 'rm-top' }, el('span', { text: stage }), rounds.chip) : null, rounds ? rounds.box : null,
       names.map(function (name, i) {
-        return el('button', { type: 'button', 'aria-pressed': String(name[0] === 'waiting' ? !!how.waiting : name[0] === now),
-          disabled: name[0] === 'again' && now !== 'edits' && now !== 'again' ? true : undefined,
-          onclick: function () { choose(name[0]); } },
-          el('i', { text: String(i + 1) }), el('span', {}, el('b', { text: name[1] }), el('small', { text: says[name[0]] })));
-      }),
-      el('p', { text: 'Revision rounds: ' + (inside + client) +
-        (inside + client ? ' (internal ' + inside + ', client ' + client + ')' : '') }));
+        var key = name[0];
+        return el('button', { type: 'button', 'aria-pressed': String(key === 'waiting' ? !!how.waiting : key === 'sendAgain' ? false : key === now),
+          disabled: (key === 'again' || key === 'sendAgain') && !needsEdits ? true : undefined,
+          onclick: function () { choose(key); } },
+          el('i', { text: String(i + 1) }), el('span', {}, el('b', { text: name[1] }),
+            el('small', { text: (key === 'again' || key === 'sendAgain') && !needsEdits ? 'Use after "Needs edits".' : says[key] })));
+      }));
   }
 
   // The mark by the project's name, which the list view shows too.
@@ -391,7 +437,7 @@ window.VDWall = function (kit) {
     var many = mine(p).length > 0;
     var menu = many ? null : reviewMenu(p, p.stage, { mark: function (status) {
       kit.change('setReview', { projectId: p.id, status: status }, 'Status saved');
-    }, waiting: !!p.waiting, wait: function (on) { kit.change('saveProject', { id: p.id, waiting: on }, on ? 'Waiting on client' : 'No longer waiting'); }, mail: function () { kit.sendToClient(p, null, function () { kit.redraw(); }); } });
+    }, waiting: !!p.waiting, rounds: { projectId: p.id, set: function (count) { kit.change('setRounds', { projectId: p.id, phase: p.stage, count: count }, 'Rounds saved'); } }, wait: function (on) { kit.change('saveProject', { id: p.id, waiting: on }, on ? 'Waiting on client' : 'No longer waiting'); }, mail: function () { kit.sendToClient(p, null, function () { kit.redraw(); }); } });
     if (menu) menu.hidden = true;
     var toggle = function () {
       if (menu.hidden) { menu.hidden = false; return; }
@@ -504,7 +550,10 @@ window.VDWall = function (kit) {
         newCut: function () { kit.sendNewCut(live(), d, done); },
         waiting: d.clientWait === true,
         wait: function (on) { save(d, null, function () { popped[d.id] = ''; kit.redraw(); }, 'setDeliverable', { id: d.id, clientWait: on }); },
-        mark: function (status) { setStatus(d, status); }
+        mark: function (status) { setStatus(d, status); },
+        rounds: { projectId: live().id, deliverableId: d.id, set: function (count) {
+          save(d, null, function () { popped[d.id] = ''; kit.redraw(); }, 'setRounds', { deliverableId: d.id, phase: stageOf(live(), d), count: count });
+        } }
       });
     }
 
@@ -1107,7 +1156,7 @@ window.VDWall = function (kit) {
   // With the client: sent for their review, so there is nothing for Jon to do until they answer.
   function onClientHold(x) {
     // Client review alone does not hold anything. A cut is held once it is marked sent, and anything can be marked waiting by hand.
-    if (x.d) return x.d.clientWait === true || (x.d.at === 'External Review' && x.d.review === 'sent');
+    if (x.d) return x.d.clientWait === true || (x.d.at === 'External Review' && (x.d.review === 'sent' || x.d.review === 'clientSent'));
     return !!x.p.waiting;
   }
 
