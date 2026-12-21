@@ -463,7 +463,7 @@
       away ? 'Archived. Find it under Past in Clients.' : 'Restored');
   }
 
-  function redraw() { priority(); footer(); }
+  function redraw() { motion.run(function () { priority(); footer(); }); }
 
   var ordering = Promise.resolve();
   function saveOrder(ids) {
@@ -938,7 +938,8 @@
   // ---------- Routing ----------
 
   var shownView = null, settle = 0;
-  function render() {
+  function render() { motion.run(renderNow); }
+  function renderNow() {
     typed = false;
     var parts = location.hash.replace('#', '').split('/'), view = parts[0] || 'home';
     // Cards slide in on the first drawing and when the page changes, not on every refresh.
@@ -1045,6 +1046,8 @@
       if (card) card.scrollIntoView({ block: 'center' });
     }
   };
+  var motion = window.VDMotion();
+  kit.motion = motion;
   var wall = window.VDWall(kit);
   kit.kind = wall.kind;
   var talk = window.VDComments({ el: el, api: api, icon: wall.icon, mock: mock, waitingChanged: function () { placeWaiting(); },

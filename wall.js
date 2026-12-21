@@ -699,7 +699,7 @@ window.VDWall = function (kit) {
       var tools = el('div', { class: 'tools' },
         scriptButton(d),
         openLink(d, 'button'));
-      return el('article', { class: d.kind === 'shoot' ? 'dcard shoot' : 'dcard' }, stillColumn(d),
+      return el('article', { class: d.kind === 'shoot' ? 'dcard shoot' : 'dcard', 'data-flip': 'd:' + d.id }, stillColumn(d),
         // In the priority list the client and project lead, with the deliverable under them.
         el('div', { class: 'body' }, place(d), heading(d), work(d), payBar(d),
           el('div', { class: 'tail' }, chips(live()), tools), popped[d.id] === 'scripts' ? scriptMenu(d) : null));
@@ -805,22 +805,22 @@ window.VDWall = function (kit) {
 
     function drawOne() {
       var one = mine(p).filter(function (d) { return d.id === only; })[0];
-      var card = only ? one && tile(one) : el('article', { class: 'dcard' }, stillColumn(),
+      var card = only ? one && tile(one) : el('article', { class: 'dcard', 'data-flip': 'p:' + live().id }, stillColumn(),
         el('div', { class: 'body' }, where(!mine(p).length), projectBox(), stageBlock(live()), el('div', { class: 'tail' }, chips(live()), el('div', { class: 'tools' }, fromClickup(), add()))));
-      box.replaceChildren.apply(box, card ? [card] : []);
+      kit.motion.run(function () { box.replaceChildren.apply(box, card ? [card] : []); });
       fetchPhotos();
     }
 
     function drawBoard() {
       var items = boardItems(p), none = !items.open.length && !items.done.length;
       // A project with nothing listed stands in as its own card.
-      var alone = none ? el('article', { class: 'dcard' }, stillColumn(),
+      var alone = none ? el('article', { class: 'dcard', 'data-flip': 'p:' + live().id }, stillColumn(),
         el('div', { class: 'body' }, el('div', { class: 'where project-gear' }, projectGear()), projectBox(), stageBlock(live()), el('div', { class: 'tail' }, chips(live())))) : null;
       var done = items.done.length ? el('button', { type: 'button', class: 'add', 'aria-expanded': String(!!shownDone[p.id]),
         text: (shownDone[p.id] ? 'Hide ' : 'Show ') + items.done.length + ' delivered',
         onclick: function () { shownDone[p.id] = !shownDone[p.id]; draw(); } }) : null;
       var parts = [alone].concat(items.open.map(tile), shownDone[p.id] ? items.done.map(tile) : [], [el('div', { class: 'under' }, add(), fromClickup(), done)]);
-      box.replaceChildren.apply(box, parts.filter(Boolean));
+      kit.motion.run(function () { box.replaceChildren.apply(box, parts.filter(Boolean)); });
       fetchPhotos();
     }
 
@@ -1075,7 +1075,7 @@ window.VDWall = function (kit) {
   function ranked(x, number, found) {
     var handle = el('button', { type: 'button', class: 'number', title: 'Drag to change priority', text: String(number),
       'data-name': priorityName(x), 'aria-label': rankLabel(number, priorityName(x)) });
-    var section = el('section', { class: 'card pri', id: 'card-' + x.key, 'data-project': x.p.id },
+    var section = el('section', { class: 'card pri', id: 'card-' + x.key, 'data-project': x.p.id, 'data-flip': 'c:' + x.key },
       el('div', { class: 'rank' }, handle),
       el('div', {}, found ? kit.foundBox(x.p) : null,
         deliverables(x.p, false, function () { kit.redraw(); }, true, x.d ? x.d.id : '')));
@@ -1142,7 +1142,7 @@ window.VDWall = function (kit) {
   // A thin line for one put aside. It opens the project, where it can be brought back.
   function snoozeRow(x) {
     var name = priorityName(x);
-    return el('a', { class: 'hold-row snooze', href: '#p/' + x.p.id, title: name + '. On hold. Open it.' },
+    return el('a', { class: 'hold-row snooze', href: '#p/' + x.p.id, 'data-flip': 'c:' + x.key, title: name + '. On hold. Open it.' },
       el('i', { 'aria-hidden': 'true' }),
       el('b', { text: x.p.client || kit.nameOf(x.p) }, el('em', { text: label(x.d) })),
       el('span', { class: 'chip', text: 'Back ' + shortDay(x.d.holdUntil) }));
@@ -1170,7 +1170,7 @@ window.VDWall = function (kit) {
     var days = waited > 0 ? waited + (waited === 1 ? ' day' : ' days') : 'Waiting';
     var what = x.d ? label(x.d) : '';
     var paid = kit.billing && x.d && x.p.company === 'VD' ? kit.billing.note(x.d) : '';
-    return el('a', { class: 'hold-row', href: '#p/' + x.p.id, title: name + '. Waiting on the client. Open it.' },
+    return el('a', { class: 'hold-row', href: '#p/' + x.p.id, 'data-flip': 'c:' + x.key, title: name + '. Waiting on the client. Open it.' },
       el('i', { 'aria-hidden': 'true' }),
       el('b', { text: x.d ? x.p.client || kit.nameOf(x.p) : kit.nameOf(x.p) }, what ? el('em', { text: what }) : null),
       paid ? el('small', { class: 'hold-paid', text: paid }) : null,
