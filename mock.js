@@ -175,11 +175,14 @@
     window.UrlFetchApp = { fetch: function (url, options) {
       if (url.indexOf('api.pandadoc.com') >= 0) {
         var stamp = function (n) { return window.addDays(day, -n) + 'T15:00:00Z'; };
-        var body = /\/details$/.test(url) ? { pricing: { tables: [{ items: [{ name: 'Welcome video, 60 sec, horizontal', qty: '1' }, { name: 'Vertical cutdowns, 15 sec', qty: '3' }, { name: 'Square social cut, 30 sec', qty: '2' }, { name: 'Travel', qty: '0' }] }] } }
+        var body = /\/details$/.test(url) ? { grand_total: { amount: '5400.00', currency: 'USD' }, recipients: [{ first_name: 'Dana', last_name: 'Reyes', email: 'dana@lakeview.example' }],
+          tokens: [{ name: 'Payment.Terms', value: '50% at signing, 50% at delivery' }],
+          pricing: { tables: [{ items: [{ name: 'Welcome video, 60 sec, horizontal', qty: '1', price: '3000' }, { name: 'Vertical cutdowns, 15 sec', qty: '3', price: '500' }, { name: 'Square social cut, 30 sec', qty: '2', price: '450' }, { name: 'Travel', qty: '0' }] }] } }
           : { results: [
             { id: 'demoLakeview1', name: 'Lakeview Dental Welcome Video Agreement', status: 'document.completed', date_sent: stamp(9), date_completed: stamp(1), date_modified: stamp(1) },
             { id: 'demoOrchard22', name: 'Orchard Homes Tour proposal', status: 'document.viewed', date_sent: stamp(8), date_completed: null, date_modified: stamp(2) },
-            { id: 'demoGranite33', name: 'Granite Gym Ads proposal', status: 'document.sent', date_sent: stamp(9), date_completed: null, date_modified: stamp(9) }] };
+            { id: 'demoGranite33', name: 'Granite Gym Ads proposal', status: 'document.sent', date_sent: stamp(9), date_completed: null, date_modified: stamp(9) },
+            { id: 'demoStray44', name: 'Riverbend Studio proposal', status: 'document.sent', date_sent: stamp(3), date_completed: null, date_modified: stamp(3) }] };
         return { getResponseCode: function () { return 200; }, getContentText: function () { return JSON.stringify(body); } };
       }
       if (url.indexOf('api.clickup.com') < 0) {

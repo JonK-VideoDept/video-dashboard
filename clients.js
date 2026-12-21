@@ -67,6 +67,7 @@ window.VDClients = function (kit, wall) {
     var rows = el('ul', {}, shown.map(function (c) { return row(c, chosen && c.key === chosen.key); }));
     return el('aside', {},
       kit.panda ? kit.panda.banner() : null,
+      kit.panda ? kit.panda.strip() : null,
       el('a', { class: 'button primary add-client', href: '#new', text: 'New client' }),
       el('div', { class: 'filters' }, FILTERS.map(function (f) {
         return el('button', { type: 'button', 'aria-pressed': String(filter === f[0]), text: f[1], onclick: function () { filter = f[0]; kit.redraw(); } });

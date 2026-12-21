@@ -2,7 +2,6 @@
 // It only reads. Nothing is sent to PandaDoc, and nothing moves until Jon presses the button.
 window.VDPandaDoc = function (kit) {
   var el = kit.el, data = kit.data;
-  var SNOOZE = 'vd.panda.snooze';
   var SHAPES = { wide: '16:9', tall: '9:16', square: '1:1', photo: '' };
   var KINDS = [['wide', 'Horizontal 16:9'], ['tall', 'Vertical 9:16'], ['square', 'Square 1:1'], ['photo', 'Photo']];
 
@@ -10,7 +9,6 @@ window.VDPandaDoc = function (kit) {
     return date ? new Date(date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
   }
   function ago(date) { return Math.round((Date.parse(data().today + 'T00:00:00Z') - Date.parse(date + 'T00:00:00Z')) / 86400000); }
-  function snoozed() { try { return JSON.parse(localStorage.getItem(SNOOZE) || '{}'); } catch (error) { return {}; } }
 
   function rowFor(jobId) { return (data().pandadocs || []).filter(function (r) { return r.projectId === jobId; })[0] || null; }
 
@@ -27,27 +25,64 @@ window.VDPandaDoc = function (kit) {
       r.link ? el('a', { href: r.link, target: '_blank', rel: 'noopener noreferrer', text: 'Open in PandaDoc' }) : null);
   }
 
+  // A signing stays on the page until it is closed. Older ones stop showing after 45 days.
   function waiting() {
-    var open = {};
-    (data().prospects || []).forEach(function (p) { open[p.id] = true; });
     return (data().pandadocs || []).filter(function (r) {
-      return r.status === 'signed' && !r.handled && open[r.projectId] && snoozed()[r.docId] !== data().today;
-    });
+      return r.status === 'signed' && !r.dismissed && r.client && r.completedOn && ago(r.completedOn) <= 45;
+    }).sort(function (a, b) { return a.completedOn < b.completedOn ? 1 : -1; });
+  }
+
+  function isProspect(r) { return (data().prospects || []).some(function (p) { return p.id === r.projectId; }); }
+  function money(n) { return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+
+  function close(r) {
+    return kit.api('pandadocDone', { docId: r.docId, what: 'dismissed' }).then(function () { return kit.refresh(); })
+      .then(function () { kit.redraw(); }).catch(function (error) { kit.say(error.message, true); });
   }
 
   function banner() {
     var mine = waiting();
     if (!mine.length) return null;
     return el('section', { class: 'rec-nudge panda-signed', role: 'status' }, mine.map(function (r) {
-      return el('div', {}, el('p', {}, el('b', { text: r.client + ' signed ' }), 'the agreement' + (r.completedOn ? ' on ' + day(r.completedOn) : '') + '. Move them to a Video Dept. project?'),
-        el('button', { type: 'button', class: 'primary', text: 'Review', 'aria-label': 'Review ' + r.client + ' signing', onclick: function () { startWindow(r); } }),
-        el('button', { type: 'button', text: 'Not now', 'aria-label': 'Ask again tomorrow about ' + r.client, onclick: function () {
-          var all = snoozed();
-          all[r.docId] = data().today;
-          try { localStorage.setItem(SNOOZE, JSON.stringify(all)); } catch (error) { /* it asks again next time */ }
-          kit.redraw();
-        } }));
+      var steps = [isProspect(r) && !r.handled ? 'Project not started' : 'Project started', r.billed ? 'Billing emailed' : 'Billing not emailed'];
+      return el('div', {}, el('p', {}, el('b', { text: r.client + ' signed ' }), (r.completedOn ? day(r.completedOn) : '') + (r.total !== '' && r.total !== undefined ? '. ' + money(r.total) : '') + '.',
+          el('small', { class: 'steps', text: steps.join('. ') + '.' })),
+        el('button', { type: 'button', class: 'primary', text: 'Review', 'aria-label': 'Review ' + r.client + ' signing', onclick: function () { signedWindow(r); } }),
+        el('button', { type: 'button', text: 'Close', 'aria-label': 'Close the ' + r.client + ' notice', onclick: function () { close(r); } }));
     }));
+  }
+
+  // Counts of the proposals out, and any PandaDoc document that matched no client.
+  var lost = [];
+  function strip() {
+    var open = {};
+    (data().prospects || []).forEach(function (p) { open[p.id] = true; });
+    var rows = (data().pandadocs || []).filter(function (r) { return open[r.projectId]; });
+    var count = function (s) { return rows.filter(function (r) { return r.status === s; }).length; };
+    if (!rows.length && !lost.length) return null;
+    return el('div', { class: 'panda-strip' },
+      rows.length ? el('p', { class: 'panda-counts' }, [['sent', 'Sent'], ['viewed', 'Viewed'], ['signed', 'Signed'], ['declined', 'Declined']].map(function (s) {
+        return el('span', { class: 'pc ' + s[0] }, el('b', { text: String(count(s[0])) }), s[1]);
+      })) : null,
+      lost.length ? el('details', { class: 'panda-lost' }, el('summary', { text: 'Not matched to a client (' + lost.length + ')' }),
+        lost.map(function (u) {
+          return el('a', { href: u.link, target: '_blank', rel: 'noopener noreferrer' }, el('b', { text: u.name }), el('em', { text: u.status }));
+        }), el('p', { class: 'note', text: 'The client name was not found in the document name. Rename the document in PandaDoc or the client here.' })) : null);
+  }
+
+  // Reads PandaDoc quietly when the page opens and when it is opened again later. It only reads.
+  var last = 0, busy = false;
+  function sync(force) {
+    if (busy || !data() || (!force && Date.now() - last < 30 * 60000)) return Promise.resolve();
+    busy = true;
+    return kit.api('syncPandadoc', {}).then(function (found) {
+      last = Date.now();
+      lost = found.unmatched || [];
+      return (found.changed ? kit.refresh() : Promise.resolve()).then(function () {
+        // Redrawing would wipe something being typed. It shows at the next redraw instead.
+        if (!document.querySelector('.editor, input:focus, textarea:focus, select:focus')) kit.redraw();
+      });
+    }).catch(function () { /* no key yet, or PandaDoc is not answering: the page works without it */ }).then(function () { busy = false; });
   }
 
   // One line of the agreement, with the guesses open to correction.
@@ -59,6 +94,55 @@ window.VDPandaDoc = function (kit) {
     var length = el('input', { value: item.length || '', maxlength: 20, placeholder: 'Length', 'aria-label': 'Length' });
     return { node: el('div', { class: 'panda-item' }, on, name, qty, kind, length),
       read: function () { return on.checked ? { name: name.value.trim(), quantity: Number(qty.value), kind: kind.value, shape: SHAPES[kind.value], length: length.value.trim() } : null; } };
+  }
+
+  // Everything about one signing, with the two things to do: start the project, and email billing.
+  function signedWindow(r) {
+    var started = !(isProspect(r) && !r.handled);
+    var lines = (r.items || []).map(function (i) {
+      return el('li', {}, i.quantity + ' x ' + i.name + (i.total !== undefined && i.total !== '' ? ': ' + money(i.total) : ''));
+    });
+    kit.window(r.client + ' signed', 'Close notice', [el('div', { class: 'wide-field' },
+      el('dl', { class: 'panda-facts' },
+        el('dt', { text: 'Signed on' }), el('dd', { text: r.completedOn ? day(r.completedOn) : 'Not known' }),
+        r.signer ? [el('dt', { text: 'Signed by' }), el('dd', { text: (r.signer.name ? r.signer.name + ', ' : '') + r.signer.email })] : null,
+        el('dt', { text: 'Total' }), el('dd', { text: r.total !== '' && r.total !== undefined ? money(r.total) : 'Not found in the agreement' }),
+        el('dt', { text: 'Agreement' }), el('dd', {}, el('a', { href: r.link, target: '_blank', rel: 'noopener noreferrer', text: r.name || 'Open in PandaDoc' }))),
+      lines.length ? [el('p', { class: 'label', text: 'Work and prices' }), el('ul', { class: 'panda-lines' }, lines)] : null,
+      (r.terms || []).length ? [el('p', { class: 'label', text: 'Payment details from the agreement' }),
+        el('ul', { class: 'panda-lines' }, r.terms.map(function (t) { return el('li', {}, el('b', { text: t.name + ': ' }), t.value); }))] : null,
+      el('div', { class: 'panda-steps' },
+        el('p', { class: 'label', text: '1. Client dashboard' }),
+        started ? el('p', { class: 'note', text: 'The project is started.' })
+          : el('button', { type: 'button', class: 'primary', text: 'Start project', onclick: function () { startWindow(r); } }),
+        el('p', { class: 'label', text: '2. Billing' }),
+        r.billed ? el('p', { class: 'note', text: 'Billing was emailed.' }) : null,
+        el('button', { type: 'button', class: r.billed ? '' : 'primary', text: r.billed ? 'Open the billing email again' : 'Email billing', onclick: function () { billWindow(r); } })),
+      el('p', { class: 'note', text: 'Close notice takes this off the page. Nothing is sent from here.' }))], function () {
+      return close(r).then(function () { kit.closeWindow(); });
+    });
+  }
+
+  // The email to billing@videodept.com. It opens in Gmail for Jon to send. Nothing goes out from here.
+  function billWindow(r) {
+    var body = el('div', { class: 'wide-field' }, el('p', { class: 'note', role: 'status', text: 'Getting the email' }));
+    var win = kit.window(r.client + ': email billing', 'I sent it', [body], function () {
+      return kit.api('pandadocDone', { docId: r.docId, what: 'billed' }).then(function () { return kit.refresh(); })
+        .then(function () { kit.closeWindow(); kit.redraw(); kit.say('Billing marked as emailed'); });
+    });
+    win.save.disabled = true;
+    var sure = el('input', { type: 'checkbox', onchange: function () { win.save.disabled = !this.checked; } });
+    kit.api('pandadocBillMail', { docId: r.docId }).then(function (mail) {
+      body.replaceChildren(
+        el('p', { class: 'note', text: 'Nothing is sent from here. Open the email, send it from Gmail, then come back and tick the box.' }),
+        el('p', { class: 'note', text: 'From ' + mail.from + ' to ' + mail.to }),
+        el('div', { class: 'preview', text: 'Subject: ' + mail.subject + '\n\n' + mail.body }),
+        el('div', { class: 'actions' }, el('a', { class: 'button primary', href: mail.url, target: '_blank', rel: 'noopener noreferrer', text: 'Open email to billing',
+          onclick: mail.copyBody ? function () { kit.copy(mail.body, 'Message copied. Paste it into the email.'); } : null })),
+        el('label', { class: 'tick' }, sure, 'I sent it. Billing has the details.'));
+    }).catch(function (error) {
+      body.replaceChildren(el('p', { class: 'problem', text: error.message }));
+    });
   }
 
   function startWindow(r) {
@@ -105,5 +189,5 @@ window.VDPandaDoc = function (kit) {
     }).catch(function (error) { kit.say(error.message, true); });
   }
 
-  return { status: status, banner: banner, check: check, waiting: waiting };
+  return { status: status, banner: banner, check: check, waiting: waiting, strip: strip, sync: sync };
 };

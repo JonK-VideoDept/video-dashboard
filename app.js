@@ -121,7 +121,7 @@
   // ---------- Talking to the script ----------
 
   // Photos arrive quietly behind the page. Everything else shows the loading icon if it drags.
-  var QUIET = ['getPhotos', 'saveKickoff', 'bookings', 'listMeetings', 'findTranscripts', 'clickupComments', 'clickupThread', 'clickupComment', 'clickupPeople', 'saveScriptAnswers']; // each shows its own waiting line, or none
+  var QUIET = ['getPhotos', 'saveKickoff', 'bookings', 'listMeetings', 'findTranscripts', 'clickupComments', 'clickupThread', 'clickupComment', 'clickupPeople', 'saveScriptAnswers', 'syncPandadoc', 'pandadocDone']; // each shows its own waiting line, or none
   var READS = ['getAll', 'listMeetings', 'getDraft', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView', 'clickupDeliverables', 'clickupNewTasks', 'clickupDraft', 'clickupTask', 'clickupPeople', 'getKickoff', 'getCosting', 'getWorkload', 'scriptBrief', 'saveScriptAnswers'];
 
   function api(action, payload) {
@@ -1019,7 +1019,7 @@
   function refresh() { return fetchAll(api); }
 
   var kit = {
-    el: el, say: say, api: api, change: change, archive: archive, refresh: refresh, mock: mock, data: function () { return data; },
+    el: el, say: say, api: api, copy: copy, change: change, archive: archive, refresh: refresh, mock: mock, data: function () { return data; },
     nameOf: nameOf, dayCount: dayCount, shortDate: shortDate, contactAge: contactAge, emailLink: emailLink,
     check: check, foundBox: foundBox, logoWindow: logoWindow, stages: ALL_STAGES,
     shrinkLogo: shrink, shrinkPhoto: shrinkPhoto,
@@ -1108,12 +1108,12 @@
   // Coming back from Gmail or ClickUp: pick up anything that changed.
   document.addEventListener('visibilitychange', function () {
     if (data) kickoffs.flushAll(); // leaving or coming back, send anything still waiting
-    if (!document.hidden && data && !/^#(c\/|p\/|k\/|new|cost)/.test(location.hash)) load();
+    if (!document.hidden && data && !/^#(c\/|p\/|k\/|new|cost)/.test(location.hash)) load().then(function () { kit.panda.sync(); });
   });
 
   // Earlier builds kept an app link and a PIN on the device.
   localStorage.removeItem('vd.url');
   localStorage.removeItem('vd.pin');
-  if (mock || localStorage.getItem('vd.session')) start();
+  if (mock || localStorage.getItem('vd.session')) { start(); setTimeout(function () { kit.panda.sync(true); }, 5000); }
   else connect();
 })();
