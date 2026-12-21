@@ -1289,3 +1289,20 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 .meet-line span { flex: 1 1 200px; }
 .meet-line em { font-style: normal; font-size: 12px; color: var(--slate); }
 @media (max-width: 700px) { .meet-row { grid-template-columns: 64px minmax(0, 1fr); } .meet-pick, .meet-do { grid-column: 2; } }
+
+/* Marks that name a thing: client (owner's color), project (gold), deliverable (charcoal). */
+.kind { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 5px; vertical-align: middle; color: var(--white); }
+.kind svg.i { width: 16px; height: 16px; }
+.kind.of-client.vd { background: var(--red); }
+.kind.of-client.c119 { background: var(--blue); }
+.kind.of-client.none { background: var(--slate); }
+.kind.of-project { background: var(--gold); color: var(--ink); }
+.kind.of-deliverable { background: var(--ink); box-shadow: inset 0 0 0 1px var(--slate); }
+.dhead .kind.of-deliverable { background: var(--white); color: var(--ink); box-shadow: none; width: 20px; height: 20px; }
+.dhead .kind svg.i { width: 13px; height: 13px; }
+.with-kind { display: inline-flex; align-items: center; gap: 6px; }
+.clients .jobs a { display: inline-flex; align-items: center; gap: 8px; }
+.clients .jobs a[aria-current="true"] .kind.of-project { box-shadow: 0 0 0 1px var(--ink); }
+.client-head .title .kind { width: 30px; height: 30px; }
+.meet-pick .with-kind { display: flex; }
+.meet-pick .with-kind select { flex: 1; min-width: 0; }

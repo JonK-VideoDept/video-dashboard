@@ -43,6 +43,13 @@ window.VDMeetings = function (kit) {
 
   function meetingRow(m, past, reload) {
     var pick = el('select', { 'aria-label': 'Client for ' + m.title }, choices(m));
+    var mark = kit.kind('client', '');
+    var tint = function () {
+      var all = window.VDClientList(data()), job = all.reduce(function (found, c) { return found || c.jobs.filter(function (j) { return j.id === pick.value; })[0]; }, null);
+      mark.className = 'kind of-client ' + (job ? (job.company === 'VD' ? 'vd' : job.company === 'C119' ? 'c119' : 'none') : 'none');
+    };
+    pick.addEventListener('change', tint);
+    tint();
     var name = el('input', { value: (m.guests[0] || {}).name || '', maxlength: 120, 'aria-label': 'New name', placeholder: 'Company or person', hidden: true });
     var why = m.suggest && m.suggest.why === 'the title' ? 'Suggested from the title' : m.suggest ? 'Suggested from ' + m.suggest.why : '';
     var note = m.transcript ? chip('Transcript on the client page', true)
@@ -83,7 +90,7 @@ window.VDMeetings = function (kit) {
       el('div', { class: 'meet-time', text: m.time }),
       el('div', { class: 'meet-what' }, el('b', { text: m.title }),
         el('span', { text: m.guests.map(function (g) { return g.name; }).concat(m.platform).join(', ') }), note),
-      el('div', { class: 'meet-pick' }, pick, name, why ? el('span', { class: 'hint', text: why }) : null),
+      el('div', { class: 'meet-pick' }, el('label', { class: 'with-kind' }, mark, pick), name, why ? el('span', { class: 'hint', text: why }) : null),
       el('div', { class: 'meet-do' }, m.projectId ? el('span', { class: 'meet-done', text: '✓ Connected' }) : null, kickoff, go, off));
   }
 

@@ -108,7 +108,7 @@ window.VDClients = function (kit, wall) {
     var contact = [job.contactName, job.emails, data().contact || !mine ? '' : wall.contactNote(mine)].filter(Boolean).join(', ');
     var prospect = client.state === 'prospect';
     return el('div', { class: 'client-head' },
-      el('div', { class: 'title' }, wall.mark(job), el('h2', { text: client.name }), wall.badge(job.company),
+      el('div', { class: 'title' }, wall.mark(job), wall.kind('client', job.company), el('h2', { text: client.name }), wall.badge(job.company),
         el('button', { type: 'button', class: 'gear', 'aria-label': 'Edit ' + client.name, title: 'Edit client', onclick: function () {
           kit.editClient(job, client.jobs.length === 1);
         } }, wall.icon('gear'))),
@@ -200,7 +200,7 @@ window.VDClients = function (kit, wall) {
     if (many) {
       main.append(el('h3', { text: 'Details for' }), el('div', { class: 'jobs' }, client.jobs.map(function (j) {
         return el('a', { class: 'button', href: '#c/' + encodeURIComponent(client.key) + '/' + j.id,
-          'aria-current': j.id === job.id ? 'true' : false, text: kit.nameOf(j) + (j.archivedOn ? ' (archived)' : '') });
+          'aria-current': j.id === job.id ? 'true' : false }, wall.kind('project'), kit.nameOf(j) + (j.archivedOn ? ' (archived)' : ''));
       })));
     } else main.append(el('h3', { text: 'Status and details' }));
     block.nodes.forEach(function (node) { if (node) main.append(node); });

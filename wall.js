@@ -44,6 +44,8 @@ window.VDWall = function (kit) {
     tall: 'M7 2h10v20H7zM10.5 9.5l4 2.5-4 2.5z',
     square: 'M4 4h16v16H4zM10 9l5 3-5 3z',
     photo: 'M3 7h4l2-3h6l2 3h4v13H3zM12 9a4 4 0 1 0 0 8a4 4 0 1 0 0-8',
+    project: 'M3 10h18v10H3zM3 10l17-5.500M7.500 8.800l2-3.400M12.500 7.300l2-3.400',
+    deliverable: 'M3 5h18v14H3zM7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4',
     library: 'M3 8h14v12H3zM7 8V4h14v12h-4M8.5 11.5l4.5 2.5-4.5 2.5z',
     shoot: 'M3 7h12v10H3zM15 11l6-4v10l-6-4',
     cost: 'M12 3v18M16.5 7.5C15.5 6 14 5.5 12 5.5c-2.5 0-4.3 1.2-4.3 3.2 0 4.6 8.8 2.2 8.8 6.8 0 2-2 3.2-4.5 3.2-2.2 0-3.8-.7-4.8-2.2'
@@ -768,7 +770,7 @@ window.VDWall = function (kit) {
         which.disabled = who.disabled = true;
         whole('moveDeliverable', { id: d.id, projectId: which.value }, function () { return 'Moved to ' + (to ? kit.nameOf(to) : 'the project'); });
       };
-      return el('div', { class: 'where place' }, who, which, el('a', { href: '#p/' + p.id, text: 'Open' }));
+      return el('div', { class: 'where place' }, el('label', { class: 'with-kind' }, kind('client', project.company), who), el('label', { class: 'with-kind' }, kind('project'), which), el('a', { href: '#p/' + p.id, text: 'Open' }));
     }
 
     function where(withGear) {
@@ -805,7 +807,7 @@ window.VDWall = function (kit) {
       var list = mine(p);
       var done = list.filter(function (d) { return d.at === 'Delivered'; }).length;
       var head = el('div', { class: 'dhead' },
-        el('span', { text: 'Deliverables' + (list.length ? ' ' + done + ' of ' + list.length + ' delivered' : '') }),
+        el('span', { class: 'with-kind' }, kind('deliverable'), 'Deliverables' + (list.length ? ' ' + done + ' of ' + list.length + ' delivered' : '')),
         el('span', { class: 'adds' }, fromClickup(), add()));
       box.replaceChildren(head, list.length ? el('ul', {}, list.map(row)) : el('p', { class: 'empty', text: 'No deliverables yet.' }));
     }
@@ -828,6 +830,13 @@ window.VDWall = function (kit) {
   }
 
   // ---------- One card ----------
+
+  // A small colored tile that names a thing: client (red for Video Dept., blue for Company 119, gray with no
+  // company), project (gold) or deliverable (charcoal).
+  function kind(what, company) {
+    var own = what === 'client' ? ' ' + (company === 'VD' ? 'vd' : company === 'C119' ? 'c119' : 'none') : '';
+    return el('span', { class: 'kind of-' + what + own, title: what.charAt(0).toUpperCase() + what.slice(1) }, icon(what));
+  }
 
   function badge(company) {
     if (company === 'VD') return el('span', { class: 'co vd' }, el('span', { class: 'dot' }), 'Video Dept.');
@@ -1262,7 +1271,7 @@ window.VDWall = function (kit) {
     return box;
   }
 
-  return { card: card, hero: hero, mark: mark, badge: badge, icon: icon, label: label, deliverables: deliverables, clickupState: clickupState,
+  return { card: card, hero: hero, mark: mark, kind: kind, badge: badge, icon: icon, label: label, deliverables: deliverables, clickupState: clickupState,
     board: board, boardItems: boardItems, priorityList: priorityList, mergeOrder: mergeOrder, ranked: ranked, renumber: renumber, splitWaiting: splitWaiting, onClientHold: onClientHold, splitClientHold: splitClientHold, snoozed: snoozed, splitSnoozed: splitSnoozed, snoozeRow: snoozeRow, holdRow: holdRow, theirsRow: theirsRow, waitingNames: waitingNames, contactNote: contactNote, showsContact: showsContact, contactTag: contactTag, contactChip: contactChip, clientContact: clientContact, dayOf: dayOf, projectStep: projectStep, projectSteps: projectSteps, stepSave: stepSave,
     shootSave: shootSave, calendarText: calendarText, deliverableBar: deliverableBar, reviewChip: reviewChip, reviewMenu: reviewMenu, moveProject: moveProject,
     tapToOpen: tapToOpen, viewChoice: viewChoice, viewSwitch: viewSwitch, leadChip: leadChip, leadPicker: leadPicker, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,

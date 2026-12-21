@@ -1038,6 +1038,7 @@
     }
   };
   var wall = window.VDWall(kit);
+  kit.kind = wall.kind;
   var talk = window.VDComments({ el: el, api: api, icon: wall.icon, mock: mock, waitingChanged: function () { placeWaiting(); },
     fixSpelling: function () { return sheets.fixSpelling.apply(null, arguments); } });
   var view = wall.viewChoice(sessionStorage);
