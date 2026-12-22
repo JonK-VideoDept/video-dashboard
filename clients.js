@@ -158,9 +158,21 @@ window.VDClients = function (kit, wall) {
   // The client's saved addresses, each one listed, with room to add more. A ticked address is kept; untick one to remove it.
   // Meetings with these people connect to the client by themselves.
   // Addresses the dashboard has seen for this client in your email and meetings that are not saved yet.
+  // Every address saved on any of this client's cards, once each.
+  function savedEmails(job) {
+    var key = String(job.client || '').trim().toLowerCase(), out = [];
+    (data().projects || []).concat(data().prospects || []).filter(function (p) { return String(p.client || '').trim().toLowerCase() === key; })
+      .concat([job]).forEach(function (p) {
+        String(p.emails || '').split(/[\s,;]+/).filter(Boolean).forEach(function (a) {
+          if (out.map(function (x) { return x.toLowerCase(); }).indexOf(a.toLowerCase()) < 0) out.push(a);
+        });
+      });
+    return out;
+  }
+
   function foundEmails(job) {
     var seen = (wall.clientContact(job) || {}).people || [];
-    var saved = String(job.emails || '').toLowerCase().split(/[\s,;]+/).filter(Boolean);
+    var saved = savedEmails(job).map(function (a) { return a.toLowerCase(); });
     return seen.filter(function (a) { return saved.indexOf(a.toLowerCase()) < 0; });
   }
 
@@ -171,7 +183,7 @@ window.VDClients = function (kit, wall) {
   }
 
   function addEmails(job) {
-    var have = String(job.emails || '').split(/[\s,;]+/).filter(Boolean);
+    var have = savedEmails(job);
     var found = foundEmails(job);
     var input = el('input', { type: 'text', autocomplete: 'off', placeholder: 'name@company.com, other@company.com', 'aria-label': 'Add email addresses' });
     var boxes = have.concat(found).map(function (email, i) {
@@ -183,6 +195,12 @@ window.VDClients = function (kit, wall) {
       el('p', { class: 'label', text: have.length || found.length ? 'Emails for this client' : 'No emails yet' }),
       boxes.length ? el('div', { class: 'email-list' }, boxes.map(function (b) { return b.node; })) : null,
       el('label', {}, 'Add more', input),
+      el('p', {}, el('button', { type: 'button', class: 'quiet', text: 'Look through my email and meetings now', onclick: function () {
+        kit.say('Looking. This can take a minute.');
+        kit.api('checkContactsNow', {}).then(function () { return kit.refresh(); }).then(function () {
+          kit.closeWindow(); kit.redraw(); addEmails(job); kit.say('Done');
+        }).catch(function (error) { kit.say(error.message, true); });
+      } })),
       el('p', { class: 'note', text: 'Separate several with commas. Untick an address to remove it. Meetings with these people connect to this client by themselves.' }))], function () {
       var add = input.value.split(/[\s,;]+/).map(function (e) { return e.trim(); }).filter(Boolean);
       var bad = add.filter(function (e) { return !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e); });
@@ -203,7 +221,7 @@ window.VDClients = function (kit, wall) {
     var press = function (text, run, kind) { return el('button', { type: 'button', class: kind || '', text: text, onclick: run }); };
     var site = /^https?:\/\//.test(job.website || '') ? job.website : job.website ? 'https://' + job.website : '';
     var mine = client.jobs.filter(wall.showsContact)[0];
-    var contact = [job.contactName, job.emails, data().contact || !mine ? '' : wall.contactNote(mine)].filter(Boolean).join(', ');
+    var contact = [job.contactName, savedEmails(job).join(', '), data().contact || !mine ? '' : wall.contactNote(mine)].filter(Boolean).join(', ');
     var prospect = client.state === 'prospect';
     return el('div', { class: 'client-head' },
       el('div', { class: 'title' }, wall.mark(job), wall.kind('client', job.company), el('h2', { text: client.name }), wall.badge(job.company),
@@ -213,8 +231,7 @@ window.VDClients = function (kit, wall) {
       el('p', { class: 'contact', text: contact }),
       foundEmails(job).length ? el('p', { class: 'contact found-emails' }, 'Seen in your email and meetings, not saved: ' + foundEmails(job).join(', ') + ' ',
         el('button', { type: 'button', class: 'quiet', text: 'Save them now', onclick: function () {
-          var have = String(job.emails || '').split(/[\s,;]+/).filter(Boolean);
-          saveEmails(job, have.concat(foundEmails(job)));
+          saveEmails(job, savedEmails(job).concat(foundEmails(job)));
         } })) : null,
       kit.panda ? kit.panda.status(job) : null,
       mine ? contactBox(client, mine) : null,
