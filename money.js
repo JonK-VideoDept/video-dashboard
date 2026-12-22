@@ -298,6 +298,55 @@ window.VDMoneyPage = function (kit) {
         : el('p', { class: 'empty', text: 'No invoices fall in this month.' })];
   }
 
+  // ---------- FreshBooks: connected once, then its invoices are read. ----------
+
+  var FB_SAID = { paid: ['inv-paid', 'Paid'], open: ['inv-sent', 'Invoiced'], over: ['inv-over', 'Overdue'], draft: ['', 'Draft'] };
+  var withPaid = false;
+  var fail = function (error) { kit.say(error.message, true); };
+
+  function connect(url) {
+    localStorage.setItem('vd.freshbooks', String(Date.now()));
+    location.href = url;
+  }
+
+  // FreshBooks sends the browser back with a code. It is used only if Connect was pressed here just before.
+  function returned() {
+    var code = new URLSearchParams(location.search).get('code'), asked = Number(localStorage.getItem('vd.freshbooks'));
+    if (!code || Date.now() - asked > 900000) return false;
+    localStorage.removeItem('vd.freshbooks');
+    history.replaceState(null, '', location.pathname + '#contracts');
+    kit.say('Connecting FreshBooks');
+    kit.api('freshbooksConnect', { code: code }).then(after('FreshBooks is connected')).catch(fail);
+    return true;
+  }
+
+  function freshbooksPart() {
+    var fb = data().freshbooks;
+    if (!fb) return null;
+    if (!fb.ready) return el('div', { class: 'money-card' }, el('b', { text: 'Not set up yet' }),
+      el('p', { text: 'Add FRESHBOOKS_CLIENT_ID and FRESHBOOKS_CLIENT_SECRET in the script settings, then refresh.' }));
+    if (!fb.connected) return el('div', { class: 'money-card' }, el('p', { text: 'Read your FreshBooks invoices here. Nothing is changed or sent in FreshBooks.' }),
+      button('Connect FreshBooks', function () { connect(fb.signInUrl); }, true));
+    var shown = fb.invoices.filter(function (i) { return withPaid || i.state !== 'paid'; })
+      .sort(function (a, b) { return String(a.due).localeCompare(String(b.due)); });
+    var paid = fb.invoices.filter(function (i) { return i.state === 'paid'; }).length;
+    var owed = fb.invoices.reduce(function (sum, i) { return sum + (i.state === 'open' || i.state === 'over' ? i.owed : 0); }, 0);
+    return el('div', { class: 'money-card' },
+      el('p', {}, el('b', { text: money(owed) + ' owed to ' + (fb.business || 'you') }), el('small', { text: ' Last checked ' + fb.checkedAt })),
+      el('div', { class: 'actions' },
+        button('Check FreshBooks', function () { kit.say('Checking FreshBooks'); kit.api('freshbooksCheck', {}).then(after('Up to date')).catch(fail); }, true),
+        button('Connect again', function () { connect(fb.signInUrl); }),
+        button('Disconnect', function () { if (window.confirm('Disconnect FreshBooks?')) kit.api('freshbooksDisconnect', {}).then(after('Disconnected')).catch(fail); }),
+        paid ? button(withPaid ? 'Hide paid' : 'Show ' + paid + ' paid', function () { withPaid = !withPaid; kit.redraw(); }) : null),
+      shown.length ? shown.map(function (i) {
+        var said = FB_SAID[i.state];
+        return el('div', { class: 'invoice' }, el('span', { class: 'inv ' + said[0], text: said[1] }),
+          el('span', { class: 'what' }, el('b', { text: i.client }),
+            el('small', { text: 'No. ' + i.number + (i.state === 'paid' && i.paidOn ? ', paid ' + day(i.paidOn) : i.due ? ', due ' + day(i.due) : '') })),
+          el('b', { class: 'amount', text: money(i.state === 'open' || i.state === 'over' ? i.owed : i.amount) }));
+      }) : el('p', { text: fb.invoices.length ? 'Nothing is unpaid.' : 'No invoices in FreshBooks yet.' }));
+  }
+
   function show() {
     var model = window.VDMoneyModel(data());
     at = Math.min(at, model.months.length - 1);
@@ -309,10 +358,11 @@ window.VDMoneyPage = function (kit) {
       model.extra.length ? [el('h2', { text: 'Payments on deliverables with no contract' }), el('div', { class: 'money-card' }, model.extra.map(function (b) {
         return b.invoices.map(function (i) { return invoiceRow(null, i, b.client + ', ' + i.name); });
       }))] : null,
+      data().freshbooks ? [el('h2', { text: 'FreshBooks' }), freshbooksPart()] : null,
       el('h2', { text: 'Cash ahead' }), cashPart(model),
       monthPart(model));
     kit.page('Invoices', 'What is owed, what has not been billed, and what is coming', body);
   }
 
-  return { show: show };
+  return { show: show, returned: returned };
 };

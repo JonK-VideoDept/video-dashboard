@@ -25,6 +25,10 @@
     PANDADOC_ERROR: 'PandaDoc did not answer. Try again in a minute.',
     UNKNOWN_CLIENT: 'That client is not on the dashboard yet.',
     BAD_PANDADOC: 'Those PandaDoc results could not be saved.',
+    FRESHBOOKS_NOT_SET: 'Add the two FreshBooks keys in the script settings first.',
+    FRESHBOOKS_REFUSED: 'FreshBooks did not accept the sign-in. Press Connect again.',
+    FRESHBOOKS_NOT_CONNECTED: 'FreshBooks is not connected yet.',
+    FRESHBOOKS_ERROR: 'FreshBooks did not answer as expected. Try again later.',
     BAD_TERMS: 'Give each payment its own name and an amount.',
     BILL_STARTED: 'A payment already marked invoiced or paid cannot be changed. Undo its mark first.',
     BAD_MONEY: 'Enter amounts as numbers that are not negative.',
@@ -1153,6 +1157,6 @@
   // Earlier builds kept an app link and a PIN on the device.
   localStorage.removeItem('vd.url');
   localStorage.removeItem('vd.pin');
-  if (mock || localStorage.getItem('vd.session')) { start(); setTimeout(function () { kit.panda.sync(true); }, 5000); }
+  if (mock || localStorage.getItem('vd.session')) { moneyPage.returned(); start(); setTimeout(function () { kit.panda.sync(true); }, 5000); }
   else connect();
 })();

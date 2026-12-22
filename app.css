@@ -1575,3 +1575,4 @@ svg.cash { display: block; width: 100%; min-width: 640px; font: 13px Poppins, sy
 .pager button { color: var(--paper); border-color: var(--paper); }
 .pager button:hover:not(:disabled) { background: var(--paper); color: var(--ink); }
 .pager button:disabled { opacity: .35; }
+@media (max-width: 700px) { .invoice { grid-template-columns: auto minmax(0, 1fr) auto; } }
