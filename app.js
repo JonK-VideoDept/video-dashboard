@@ -844,39 +844,29 @@
     var byHand = el('details', { class: 'by-hand' }, el('summary', { text: 'Add one by hand' }), box, el('div', { class: 'actions' }, add));
 
     // Meetings on the calendar that can be connected here. Ones with a guest whose address is saved on this client come first.
-    var meetList = el('div', { class: 'meet-pick' }), suggested = el('div', { class: 'meet-suggest' }), loaded = false;
-    var meetBox = el('details', { class: 'by-hand' }, el('summary', { text: 'Connect a meeting' }), meetList);
+    var suggested = el('div', { class: 'meet-suggest' });
+    var meetBox = el('div', { class: 'actions' }, el('button', { type: 'button', text: 'Connect a meeting', onclick: function () { kit.meetings.open(p); } }));
     function meetRow(m, match) {
       var go = el('button', { type: 'button', class: match ? 'primary' : '', text: m.ready || m.transcript ? 'Connect + pull transcript' : 'Connect', onclick: function () {
         go.disabled = true;
-        send('connectMeeting', { eventId: m.eventId, projectId: p.id }, 'Meeting connected', function () { loaded = false; meetBox.open = false; });
+        send('connectMeeting', { eventId: m.eventId, projectId: p.id }, 'Meeting connected');
       } });
       return el('div', { class: 'meeting' },
         el('strong', { text: m.title + ', ' + shortDate(m.date) + ' at ' + m.time }),
         el('span', { text: m.guests.map(function (g) { return g.name; }).concat(m.platform).join(', ') }),
-        match ? el('span', { class: 'said', text: 'A guest has an address saved on this client' }) : null,
+        el('span', { class: 'said', text: 'A guest has an address saved on this client' }),
         m.ready ? el('span', { class: 'said', text: 'Transcript ready' }) : null, go);
     }
     function meetings(then) {
       return api('listMeetings', {}).then(function (found) {
         var saved = String(p.emails || '').toLowerCase().split(/[\s,;<>]+/).filter(Boolean);
-        var all = found.past.concat(found.upcoming).filter(function (m) { return m.projectId !== p.id; });
-        var mine = function (m) { return m.guests.some(function (g) { return saved.indexOf(String(g.email).toLowerCase()) >= 0; }) || (m.suggest && m.suggest.projectId === p.id && m.suggest.exact); };
-        then(all.filter(function (m) { return !m.projectId; }), mine);
+        var all = found.past.concat(found.upcoming).filter(function (m) { return !m.projectId; });
+        then(all.filter(function (m) { return m.guests.some(function (g) { return saved.indexOf(String(g.email).toLowerCase()) >= 0; }) || (m.suggest && m.suggest.projectId === p.id && m.suggest.exact); }));
       });
     }
-    function drawMeetings(list, mine) {
-      var first = list.filter(mine), rest = list.filter(function (m) { return !mine(m); }).slice(0, 12);
+    function drawMeetings(first) {
       suggested.replaceChildren.apply(suggested, first.length ? [el('h3', { text: 'Meetings to connect' })].concat(first.map(function (m) { return meetRow(m, true); })) : []);
-      meetList.replaceChildren.apply(meetList, rest.length || first.length
-        ? first.concat(rest).map(function (m) { return meetRow(m, mine(m)); })
-        : [el('p', { class: 'note', text: 'No unconnected meetings in the last 30 days or coming up.' })]);
     }
-    meetBox.addEventListener('toggle', function () {
-      if (!meetBox.open || loaded) return;
-      meetList.replaceChildren(el('p', { class: 'note', text: 'Looking through your calendar' }));
-      meetings(drawMeetings).then(function () { loaded = true; }).catch(function (error) { meetList.replaceChildren(el('p', { class: 'problem', text: error.message })); });
-    });
     setTimeout(function () { meetings(drawMeetings).catch(function () {}); }, 0);
     function send(action, payload, done, then) {
       say('Saving');

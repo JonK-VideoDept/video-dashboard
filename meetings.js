@@ -30,8 +30,9 @@ window.VDMeetings = function (kit) {
   function kickoffLink(id) { return el('a', { class: 'button', href: '#k/' + id, text: 'Kickoff notes' }); }
 
   // One choice per client. A meeting already on one of their other jobs keeps that job.
+  var focus = ''; // the job the window was opened from, so its client is already picked
   function choices(m) {
-    var wanted = m.projectId || (m.suggest && m.suggest.projectId) || '';
+    var wanted = m.projectId || focus || (m.suggest && m.suggest.projectId) || '';
     var clients = window.VDClientList(data()).slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
     // The new ones sit on top, so a long list does not hide them.
     return [el('option', { value: '', text: 'Choose a client' }), el('option', { value: 'new-client', text: '+ New client' }),
@@ -94,8 +95,9 @@ window.VDMeetings = function (kit) {
       el('div', { class: 'meet-do' }, m.projectId ? el('span', { class: 'meet-done', text: '✓ Connected' }) : null, kickoff, go, off));
   }
 
-  function open() {
-    var tab = 'upcoming', found = null;
+  function open(job) {
+    focus = job && job.id ? job.id : '';
+    var tab = focus ? 'past' : 'upcoming', found = null;
     var body = el('div', { class: 'wide-field' }, el('p', { class: 'note', text: 'Reading your calendar' }));
     var tabs = [['upcoming', 'Upcoming'], ['past', 'Past 30 days']].map(function (t) {
       return el('button', { type: 'button', 'aria-pressed': String(t[0] === tab), text: t[1], onclick: function () {
@@ -124,7 +126,8 @@ window.VDMeetings = function (kit) {
     kit.closeWindow();
     var box = el('dialog', { class: 'sheet-window meet-window', 'aria-label': 'Virtual meetings', onclose: kit.closeWindow },
       el('h2', { text: 'Virtual meetings' }),
-      el('div', { class: 'sheet-form' }, el('div', { class: 'meet-tabs wide-field' }, tabs), body,
+      el('div', { class: 'sheet-form' }, el('div', { class: 'meet-tabs wide-field' }, tabs),
+        focus ? el('p', { class: 'note wide-field', text: 'Pick the meeting that belongs to ' + (job.client || kit.nameOf(job)) + ' and press Connect. Past ones pull their transcript.' }) : null, body,
         el('div', { class: 'foot wide-field' }, el('button', { type: 'button', text: 'Close', onclick: kit.closeWindow }))));
     document.body.appendChild(box);
     box.showModal();
@@ -151,5 +154,5 @@ window.VDMeetings = function (kit) {
     }));
   }
 
-  return { open: open, pending: pending, section: section };
+  return { open: function (job) { return open(job && job.id ? job : null); }, pending: pending, section: section };
 };

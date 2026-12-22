@@ -191,7 +191,9 @@ window.VDClients = function (kit, wall) {
       var seen = {};
       var next = kept.concat(add).filter(function (e) { var k = e.toLowerCase(); if (seen[k]) return false; seen[k] = true; return true; });
       if (next.join(', ') === have.join(', ')) { kit.closeWindow(); kit.say('No change'); return Promise.resolve(); }
-      return saveEmails(job, next);
+      // An address taken off stays off, even when it turns up in your email again.
+      var off = boxes.filter(function (b) { return !b.box.checked; }).map(function (b) { return b.email; });
+      return kit.api('skipEmails', { client: job.client, emails: off, back: next }).then(function () { return saveEmails(job, next); });
     });
     setTimeout(function () { input.focus(); }, 50);
   }
@@ -210,7 +212,7 @@ window.VDClients = function (kit, wall) {
         } }, wall.icon('gear'))),
       el('p', { class: 'contact', text: contact }),
       foundEmails(job).length ? el('p', { class: 'contact found-emails' }, 'Seen in your email and meetings, not saved: ' + foundEmails(job).join(', ') + ' ',
-        el('button', { type: 'button', class: 'quiet', text: 'Save them', onclick: function () {
+        el('button', { type: 'button', class: 'quiet', text: 'Save them now', onclick: function () {
           var have = String(job.emails || '').split(/[\s,;]+/).filter(Boolean);
           saveEmails(job, have.concat(foundEmails(job)));
         } })) : null,
