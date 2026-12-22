@@ -155,6 +155,27 @@ window.VDClients = function (kit, wall) {
       domains.length ? el('p', { class: 'matching', text: 'Also matching: anyone at ' + domains.join(', ') }) : null);
   }
 
+  // Saves more addresses on the client, whether or not they were on a kickoff call. Meetings with these guests then connect themselves.
+  function addEmails(job) {
+    var input = el('input', { type: 'text', autocomplete: 'off', placeholder: 'name@company.com, other@company.com', 'aria-label': 'Email addresses' });
+    var have = String(job.emails || '').split(/[\s,;]+/).filter(Boolean);
+    kit.window('Add emails for ' + (job.client || kit.nameOf(job)), 'Save', [el('div', { class: 'wide-field' },
+      el('label', {}, 'Email addresses', input),
+      have.length ? el('p', { class: 'note', text: 'Saved now: ' + have.join(', ') }) : null,
+      el('p', { class: 'note', text: 'Separate several with commas. Meetings with these people connect to this client by themselves.' }))], function () {
+      var add = input.value.split(/[\s,;]+/).map(function (e) { return e.trim(); }).filter(Boolean);
+      var bad = add.filter(function (e) { return !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e); });
+      if (bad.length) { kit.say('Not an email address: ' + bad[0]); return Promise.reject(new Error('bad')); }
+      var lower = have.map(function (e) { return e.toLowerCase(); });
+      var fresh = add.filter(function (e, i) { return lower.indexOf(e.toLowerCase()) < 0 && add.map(function (x) { return x.toLowerCase(); }).indexOf(e.toLowerCase()) === i; });
+      if (!fresh.length) { kit.closeWindow(); kit.say(add.length ? 'Already saved' : 'Nothing to add'); return Promise.resolve(); }
+      return kit.api('saveProject', { id: job.id, emails: have.concat(fresh).join(', ') }).then(function () {
+        return kit.refresh().then(function () { kit.closeWindow(); kit.redraw(); kit.say('Saved ' + fresh.length + (fresh.length === 1 ? ' email' : ' emails')); });
+      });
+    });
+    setTimeout(function () { input.focus(); }, 50);
+  }
+
   function head(client, job) {
     var email = (data().emails || {})[job.id];
     var press = function (text, run, kind) { return el('button', { type: 'button', class: kind || '', text: text, onclick: run }); };
@@ -177,6 +198,7 @@ window.VDClients = function (kit, wall) {
         prospect ? press('Add deliverable', function () { kit.addDeliverable(job, kit.redraw); }) : press('Schedule a shoot', function () { kit.shootLink(job); }),
         prospect ? null : press('Kickoff link', function () { kit.kickoffLink(job); }),
         el('a', { class: 'button', href: '#k/' + job.id, text: 'Kickoff notes' }),
+        press('Add emails', function () { addEmails(job); }),
         email ? kit.emailLink(email) : null));
   }
 
