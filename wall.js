@@ -1,5 +1,15 @@
 // The poster wall: banner, one card per project, deliverables and project photos.
 // app.js passes in its helpers. All text is put on screen with textContent, never as HTML.
+// What a click on one step of a color bar would do, for the bubble over it.
+window.VDBarTip = function (step) {
+  if (step.open) return 'Close this box';
+  if (step.opens === 'date') return 'Set the shoot date';
+  if (step.opens === 'script') return 'Open the script box';
+  if (step.here) return step.menu ? 'Change the status' : 'You are here';
+  if (step.name === 'Delivered') return 'Mark delivered';
+  return (step.all ? 'Move the whole project to ' : 'Move to ') + step.name + ' stage';
+};
+
 window.VDWall = function (kit) {
   var el = kit.el, say = kit.say, api = kit.api, data = kit.data;
   // Stage, the word under its icon, the icon. The first SHARED happen once for the whole project.
@@ -222,7 +232,8 @@ window.VDWall = function (kit) {
     return el('div', { class: 'bars', role: 'group', 'aria-label': label(d) + ': ' + (here >= 0 ? SHOOT_STEPS[here][1] : 'not started') },
       SHOOT_STEPS.map(function (step, i) {
         var state = 'seg ' + step[3] + (i <= here ? ' on' : '') + (i === here ? ' now' : '');
-        return el('button', { type: 'button', class: state, title: step[1], 'aria-pressed': String(i === here),
+        return el('button', { type: 'button', class: state, 'data-tip': window.VDBarTip({ name: step[1], here: i === here,
+          opens: step[0] === 'Shoot Booked' ? 'date' : '', open: open === step[0] }), 'aria-pressed': String(i === here),
           'aria-expanded': open === step[0] ? 'true' : undefined, 'aria-label': label(d) + ': ' + step[1],
           onclick: function () { pick(step[0]); } },
           el('i', { class: 'bar' }), el('span', { class: 'dot' }, icon(step[2])), el('span', { class: 'name', text: step[1] }));
@@ -251,7 +262,10 @@ window.VDWall = function (kit) {
         var text = dated ? 'Shoot ' + kit.shortDate(shoot) : phase[1];
         var state = 'seg ' + BAR_COLORS[i] + (here >= 0 && i <= here ? ' on' : '') +
           (i === here ? ' now' + (d.revising && inReview(at) ? ' revising' : '') + (hasMenu(at) ? ' menu' : '') : '') + (dated ? ' dated' : '');
-        return el('button', { type: 'button', class: state, title: phase[0], 'aria-pressed': String(i === here),
+        var opens = phase[0] === 'Shoot Booked' ? 'date' : phase[0] === 'Script Writing' && hasScript(d) ? 'script' : '';
+        var tip = window.VDBarTip({ name: phase[0], here: i === here, menu: hasMenu(phase[0]), opens: opens, open: open === phase[0],
+          all: !d.own && i < stageIndex('Edit') && at !== 'Delivered' && mine(p).length > 1 });
+        return el('button', { type: 'button', class: state, 'data-tip': tip, 'aria-pressed': String(i === here),
           'aria-expanded': open === phase[0] ? 'true' : undefined, 'aria-label': label(d) + ': ' + (dated ? text : phase[0]),
           onclick: function () { pick(phase[0]); } },
           el('i', { class: 'bar' }), el('span', { class: 'dot' }, icon(phase[2])), el('span', { class: 'name', text: text }));
@@ -285,8 +299,8 @@ window.VDWall = function (kit) {
         var state = 'seg ' + BAR_COLORS[i] + (i <= here ? ' on' : '') + (i === here ? ' now' + (p.revising && inReview(p.stage) ? ' revising' : '') + (current && hasMenu(p.stage) ? ' menu' : '') : '');
         var inside = [el('i', { class: 'bar' }), el('span', { class: 'dot' }, icon(phase[2])), el('span', { class: 'name', text: phase[1] })];
         if (readonly) return el('span', { class: state, title: phase[0] }, inside);
-        return el('button', { type: 'button', class: state, title: phase[0], 'aria-pressed': String(i === here),
-          'aria-label': 'Stage: ' + phase[0], onclick: function () {
+        return el('button', { type: 'button', class: state, 'data-tip': window.VDBarTip({ name: phase[0], here: i === here, menu: !!current && hasMenu(phase[0]) }),
+          'aria-pressed': String(i === here), 'aria-label': 'Stage: ' + phase[0], onclick: function () {
             if (i === here) { if (current && hasMenu(p.stage)) current(); return; }
             if (pick) pick(phase[0]); else moveProject(p, phase[0]);
           } }, inside);
