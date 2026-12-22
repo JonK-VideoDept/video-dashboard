@@ -225,6 +225,7 @@ window.VDClients = function (kit, wall) {
     var prospect = client.state === 'prospect';
     return el('div', { class: 'client-head' },
       el('div', { class: 'title' }, wall.mark(job), wall.kind('client', job.company), el('h2', { text: client.name }), wall.badge(job.company),
+        kit.calendarColor ? kit.calendarColor(client.name) : null,
         el('button', { type: 'button', class: 'gear', 'aria-label': 'Edit ' + client.name, title: 'Edit client', onclick: function () {
           kit.editClient(job, client.jobs.length === 1);
         } }, wall.icon('gear'))),

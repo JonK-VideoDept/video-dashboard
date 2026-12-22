@@ -1110,6 +1110,7 @@
   kit.clientHash = clients.hashOf;
   var costing = window.VDCost(kit);
   var workload = window.VDWork(kit);
+  kit.calendarColor = workload.control;
   window.addEventListener('online', function () { kickoffs.flushAll(); });
 
   // The icon at the top right brings in new data and any new version of the page.
