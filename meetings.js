@@ -6,6 +6,8 @@ window.VDMeetings = function (kit) {
   var listed = null; // the last answer from the calendar, kept for this visit
 
   function load(fresh) {
+    // A client's window reads further back, and is not kept for the tile's count.
+    if (focus) return kit.api('listMeetings', { back: 120 });
     if (fresh || !listed) {
       listed = kit.api('listMeetings', {});
       listed.catch(function () { listed = null; });
@@ -114,7 +116,7 @@ window.VDMeetings = function (kit) {
     focus = job && job.id ? job.id : '';
     var tab = focus ? 'suggested' : 'upcoming', found = null;
     var body = el('div', { class: 'wide-field' }, el('p', { class: 'note', text: 'Reading your calendar' }));
-    var tabs = (focus ? [['suggested', 'Suggested']] : []).concat([['upcoming', 'Upcoming'], ['past', 'Past 30 days']]).map(function (t) {
+    var tabs = (focus ? [['suggested', 'Suggested']] : []).concat([['upcoming', 'Upcoming'], ['past', focus ? 'Past 4 months' : 'Past 30 days']]).map(function (t) {
       return el('button', { type: 'button', 'aria-pressed': String(t[0] === tab), text: t[1], onclick: function () {
         tab = t[0];
         tabs.forEach(function (b) { b.setAttribute('aria-pressed', String(b === this)); }, this);
@@ -132,7 +134,7 @@ window.VDMeetings = function (kit) {
       });
       body.replaceChildren.apply(body, nodes.length ? nodes
         : [el('p', { class: 'note', text: tab === 'suggested' ? 'No meetings with this client\'s email addresses. Look in Past 30 days or Upcoming.'
-          : tab === 'past' ? 'No virtual meetings in the past 30 days.' : 'No virtual meetings coming up.' })]);
+          : tab === 'past' ? (focus ? 'No virtual meetings in the past 4 months.' : 'No virtual meetings in the past 30 days.') : 'No virtual meetings coming up.' })]);
     }
     function reload(fresh) {
       return load(fresh !== false).then(function (answer) { found = answer; draw(); }, function (error) {
