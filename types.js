@@ -23,7 +23,7 @@ window.VDTypeTally = function (data, company) {
 
 window.VDTypes = function (kit, wall) {
   var el = kit.el, company = '';
-  var NAMES = { wide: 'Widescreen video', tall: 'Vertical video', square: 'Square video', photo: 'Photos', clips: 'Clip library' };
+  var NAMES = { wide: 'Widescreen video', tall: 'Vertical video', square: 'Square video', photo: 'Photos', library: 'Clip library' };
 
   function show() {
     var list = window.VDTypeTally(kit.data(), company);
