@@ -78,7 +78,7 @@ window.VDPandaDoc = function (kit) {
       lost.length ? el('details', { class: 'panda-lost' }, el('summary', { text: 'Not matched to a client (' + lost.length + ')' }),
         lost.map(function (u) {
           return el('a', { href: u.link, target: '_blank', rel: 'noopener noreferrer' }, el('b', { text: u.name }), el('em', { text: u.status }));
-        }), el('p', { class: 'note', text: 'The client name was not found in the document name. Rename the document in PandaDoc or the client here.' })) : null);
+        }), el('p', { class: 'note', text: 'No client or project name was found in the document name. Rename the document in PandaDoc or the project here.' })) : null);
   }
 
   // Reads PandaDoc quietly when the page opens and when it is opened again later. It only reads.
@@ -208,7 +208,7 @@ window.VDPandaDoc = function (kit) {
         return { row: r, on: on, node: el('label', { class: 'panda-found' }, on, el('b', { text: r.client }), el('span', { text: r.name }), el('em', { text: said + (changed ? '' : ', no change') })) };
       });
       kit.window('PandaDoc found ' + rows.length, 'Save', [el('div', { class: 'wide-field' }, picks.map(function (p) { return p.node; }),
-        el('p', { class: 'note', text: 'Matched by the client name in the document name. Only ticked ones are saved.' }))], function () {
+        el('p', { class: 'note', text: 'Matched by the client or project name in the document name. Only ticked ones are saved.' }))], function () {
         var chosen = picks.filter(function (p) { return p.on.checked; }).map(function (p) { return p.row; });
         return kit.api('savePandadocs', { rows: chosen }).then(function () {
           return kit.refresh().then(function () { kit.closeWindow(); kit.redraw(); kit.say('Saved'); });

@@ -890,43 +890,57 @@ window.VDWall = function (kit) {
 
     // The client and project this deliverable belongs to. The names open their pages. The pencil
     // turns them into lists, to move it, and the client narrows the projects.
-    var moving = {};
+    var moving = {}; // by deliverable and which name: that one is showing as a list
     function place(d) {
       var project = live();
-      var pencil = el('button', { type: 'button', class: 'place-edit', 'aria-pressed': String(!!moving[d.id]),
-        'aria-label': (moving[d.id] ? 'Stop moving ' : 'Move to another client or project: ') + label(d), title: moving[d.id] ? 'Done' : 'Change client or project',
-        onclick: function () { moving[d.id] = !moving[d.id]; draw(); } }, icon('pencil'));
-      var all = el('a', { class: 'kind-link', href: '#projects', title: 'See all projects', 'aria-label': 'See all projects' }, kind('project'));
-      if (!moving[d.id]) {
-        return el('div', { class: 'where place' },
-          el('span', { class: 'with-kind' }, kind('client', project.company), el('a', { class: 'place-name', href: kit.clientHash(project), text: project.client })),
-          el('span', { class: 'with-kind' }, all, el('a', { class: 'place-name', href: '#p/' + p.id, text: kit.nameOf(project) })),
-          pencil);
-      }
       var same = (data().projects || []).filter(function (x) { return x.company === project.company; });
-      var clients = [];
-      same.forEach(function (x) { if (clients.indexOf(x.client) < 0) clients.push(x.client); });
-      clients.sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
       var option = function (value, text, on) { return el('option', { value: value, text: text, selected: on ? true : null }); };
-      var who = el('select', { class: 'place-pick', 'aria-label': 'Client for ' + label(d) },
-        clients.map(function (c) { return option(c, c, c === project.client); }));
-      var which = el('select', { class: 'place-pick', 'aria-label': 'Project for ' + label(d) });
-      function fill(client, chosen) {
-        var list = same.filter(function (x) { return x.client === client; });
-        which.replaceChildren.apply(which, (chosen ? [] : [option('', 'Choose a project', true)]).concat(list.map(function (x) {
-          return option(x.id, kit.nameOf(x), chosen && x.id === project.id);
-        })));
-      }
-      fill(project.client, true);
-      who.onchange = function () { fill(who.value, false); which.focus(); };
-      which.onchange = function () {
-        if (!which.value || which.value === project.id) return;
-        moving[d.id] = false;
-        var to = same.filter(function (x) { return x.id === which.value; })[0];
-        which.disabled = who.disabled = true;
-        whole('moveDeliverable', { id: d.id, projectId: which.value }, function () { return 'Moved to ' + (to ? kit.nameOf(to) : 'the project'); });
+      var open = function (which) { return !!moving[d.id + which]; };
+      var pencil = function (which, what) {
+        return el('button', { type: 'button', class: 'place-edit', 'aria-pressed': String(open(which)),
+          'aria-label': (open(which) ? 'Stop changing the ' : 'Change the ') + what + ' for ' + label(d), title: open(which) ? 'Done' : 'Change the ' + what,
+          onclick: function () { moving[d.id + which] = !open(which); draw(); } }, icon('pencil'));
       };
-      return el('div', { class: 'where place' }, el('label', { class: 'with-kind' }, kind('client', project.company), who), el('label', { class: 'with-kind' }, all, which), pencil);
+      var move = function (to, list) {
+        moving = {};
+        list.disabled = true;
+        var there = same.filter(function (x) { return x.id === to; })[0];
+        whole('moveDeliverable', { id: d.id, projectId: to }, function () { return 'Moved to ' + (there ? kit.nameOf(there) : 'the project'); });
+      };
+      var projectsOf = function (client) { return same.filter(function (x) { return x.client === client; }); };
+
+      var who = el('a', { class: 'place-name', href: kit.clientHash(project), text: project.client });
+      if (open('client')) {
+        var clients = [];
+        same.forEach(function (x) { if (clients.indexOf(x.client) < 0) clients.push(x.client); });
+        clients.sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
+        who = el('select', { class: 'place-pick', 'aria-label': 'Client for ' + label(d) },
+          clients.map(function (c) { return option(c, c, c === project.client); }));
+        // A client with one project takes it straight away. With more, the project list asks which.
+        who.onchange = function () {
+          if (who.value === project.client) return;
+          var theirs = projectsOf(who.value);
+          if (theirs.length === 1) return move(theirs[0].id, who);
+          moving[d.id + 'project'] = who.value;
+          draw();
+        };
+      }
+
+      var which = el('a', { class: 'place-name', href: '#p/' + p.id, text: kit.nameOf(project) });
+      if (open('project')) {
+        var client = typeof moving[d.id + 'project'] === 'string' ? moving[d.id + 'project'] : project.client;
+        var here = client === project.client;
+        which = el('select', { class: 'place-pick', 'aria-label': 'Project for ' + label(d) },
+          (here ? [] : [option('', 'Choose a ' + client + ' project', true)]).concat(projectsOf(client).map(function (x) {
+            return option(x.id, kit.nameOf(x), here && x.id === project.id);
+          })));
+        which.onchange = function () { if (which.value && which.value !== project.id) move(which.value, which); };
+      }
+
+      return el('div', { class: 'where place' },
+        el('span', { class: 'with-kind' }, kind('client', project.company), who, pencil('client', 'client')),
+        el('span', { class: 'with-kind' }, el('a', { class: 'kind-link', href: '#projects', title: 'See all projects', 'aria-label': 'See all projects' }, kind('project')),
+          which, pencil('project', 'project')));
     }
 
     function where(withGear) {
