@@ -65,7 +65,7 @@ window.VDWork = function (kit) {
     d.shoots.forEach(function (s) { blocks.push(block('shoot', s.hours, 'Shoot: ' + s.client, hours(s.hours))); });
     if (d.busy) blocks.push(block('busy', d.busy, 'Meetings', hours(d.busy)));
     d.work.forEach(function (w) {
-      blocks.push(el('a', { class: 'wk-link', href: '#p/' + w.projectId }, block('plan ' + tone(w.projectId), w.hours, w.client, w.name + ', ' + hours(w.hours))));
+      blocks.push(el('a', { class: 'wk-link', href: '#p/' + w.projectId }, block('plan ' + tone(w.projectId), w.hours, w.name, w.client + ', ' + hours(w.hours))));
     });
     if (!d.off && d.free) blocks.push(block('open', d.free, hours(d.free) + ' free', ''));
     var column = el('div', { class: 'wk-day' }, el('h3', { text: weekday(d.date) + ' ' + kit.shortDate(d.date) }), blocks);
@@ -97,16 +97,16 @@ window.VDWork = function (kit) {
     var line = function (p) {
       var note = NOTES[p.note] || '';
       return el('li', { class: tone(p.projectId) + (p.late ? ' late' : '') },
-        el('a', { href: '#p/' + p.projectId }, el('strong', { text: p.client }), p.title ? el('em', { text: p.title }) : null),
+        el('a', { href: '#p/' + p.projectId }, el('strong', { text: p.title || p.client }), p.title ? el('em', { text: p.client }) : null),
         el('span', { 'data-label': 'Work left', text: p.hours ? hours(p.hours) : '' }),
         el('span', { 'data-label': 'First cut ready', text: p.ready ? when(p.ready) : note }),
         el('b', { 'data-label': 'Likely delivered', text: p.delivered ? when(p.delivered) + (p.late ? ', past deadline ' + kit.shortDate(p.deadline) : '') : '' }));
     };
     return el('section', { class: 'wk-projects' }, el('h2', { text: 'When each one will be done' }),
-      plan.projects.length ? [
-        el('div', { class: 'wk-titles', 'aria-hidden': 'true' }, el('span', { text: 'Client' }), el('span', { text: 'Work left' }),
+      (plan.items || []).length ? [
+        el('div', { class: 'wk-titles', 'aria-hidden': 'true' }, el('span', { text: 'Deliverable' }), el('span', { text: 'Work left' }),
           el('span', { text: 'First cut ready' }), el('span', { text: 'Likely delivered' })),
-        el('ul', {}, plan.projects.map(line))
+        el('ul', {}, plan.items.map(line))
       ] : el('p', { text: 'Nothing running right now.' }));
   }
 
