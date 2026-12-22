@@ -95,11 +95,26 @@ window.VDMeetings = function (kit) {
       el('div', { class: 'meet-do' }, m.projectId ? el('span', { class: 'meet-done', text: '✓ Connected' }) : null, kickoff, go, off));
   }
 
+  // Meetings not yet connected whose guests are on this client's saved emails, or that the dashboard matched to them.
+  function suggestedFor(job, found) {
+    var key = String(job.client || '').trim().toLowerCase(), ids = [job.id], saved = [];
+    (data().projects || []).concat(data().prospects || []).concat([job]).forEach(function (p) {
+      if (String(p.client || '').trim().toLowerCase() !== key) return;
+      if (ids.indexOf(p.id) < 0) ids.push(p.id);
+      String(p.emails || '').toLowerCase().split(/[\s,;<>]+/).filter(Boolean).forEach(function (a) { if (saved.indexOf(a) < 0) saved.push(a); });
+    });
+    return found.past.concat(found.upcoming).filter(function (m) {
+      if (m.projectId) return false;
+      return (m.guests || []).some(function (g) { return saved.indexOf(String(g.email || '').toLowerCase()) >= 0; })
+        || (m.suggest && ids.indexOf(m.suggest.projectId) >= 0);
+    }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+  }
+
   function open(job) {
     focus = job && job.id ? job.id : '';
-    var tab = focus ? 'past' : 'upcoming', found = null;
+    var tab = focus ? 'suggested' : 'upcoming', found = null;
     var body = el('div', { class: 'wide-field' }, el('p', { class: 'note', text: 'Reading your calendar' }));
-    var tabs = [['upcoming', 'Upcoming'], ['past', 'Past 30 days']].map(function (t) {
+    var tabs = (focus ? [['suggested', 'Suggested']] : []).concat([['upcoming', 'Upcoming'], ['past', 'Past 30 days']]).map(function (t) {
       return el('button', { type: 'button', 'aria-pressed': String(t[0] === tab), text: t[1], onclick: function () {
         tab = t[0];
         tabs.forEach(function (b) { b.setAttribute('aria-pressed', String(b === this)); }, this);
@@ -108,7 +123,7 @@ window.VDMeetings = function (kit) {
     });
     function draw() {
       if (!found) return;
-      var list = found[tab], last = '';
+      var list = tab === 'suggested' ? suggestedFor(job, found) : found[tab], last = '';
       var nodes = [];
       list.forEach(function (m) {
         if (m.date !== last) nodes.push(el('h3', { class: 'meet-day', text: m.date === data().today ? 'Today, ' + day(m.date) : day(m.date) }));
@@ -116,7 +131,8 @@ window.VDMeetings = function (kit) {
         nodes.push(meetingRow(m, tab === 'past', reload));
       });
       body.replaceChildren.apply(body, nodes.length ? nodes
-        : [el('p', { class: 'note', text: tab === 'past' ? 'No virtual meetings in the past 30 days.' : 'No virtual meetings coming up.' })]);
+        : [el('p', { class: 'note', text: tab === 'suggested' ? 'No meetings with this client\'s email addresses. Look in Past 30 days or Upcoming.'
+          : tab === 'past' ? 'No virtual meetings in the past 30 days.' : 'No virtual meetings coming up.' })]);
     }
     function reload(fresh) {
       return load(fresh !== false).then(function (answer) { found = answer; draw(); }, function (error) {
