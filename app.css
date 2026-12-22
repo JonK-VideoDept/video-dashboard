@@ -1471,3 +1471,7 @@ nav a[data-view="clients1x"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='htt
 .meet-suggest h3 { margin: 0 0 6px; font-size: 14px; }
 .meet-suggest .meeting, .meet-pick .meeting { display: grid; gap: 3px; padding: 8px 0; border-top: 1px solid rgba(128,128,128,.25); }
 .meet-suggest .meeting button, .meet-pick .meeting button { justify-self: start; margin-top: 4px; }
+.email-list { display: grid; gap: 4px; margin: 4px 0 12px; }
+.email-keep { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
+.email-keep input { width: 18px; height: 18px; flex: none; }
+.email-keep span { overflow-wrap: anywhere; }

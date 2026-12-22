@@ -155,22 +155,29 @@ window.VDClients = function (kit, wall) {
       domains.length ? el('p', { class: 'matching', text: 'Also matching: anyone at ' + domains.join(', ') }) : null);
   }
 
-  // Saves more addresses on the client, whether or not they were on a kickoff call. Meetings with these guests then connect themselves.
+  // The client's saved addresses, each one listed, with room to add more. A ticked address is kept; untick one to remove it.
+  // Meetings with these people connect to the client by themselves.
   function addEmails(job) {
-    var input = el('input', { type: 'text', autocomplete: 'off', placeholder: 'name@company.com, other@company.com', 'aria-label': 'Email addresses' });
     var have = String(job.emails || '').split(/[\s,;]+/).filter(Boolean);
-    kit.window('Add emails for ' + (job.client || kit.nameOf(job)), 'Save', [el('div', { class: 'wide-field' },
-      el('label', {}, 'Email addresses', input),
-      have.length ? el('p', { class: 'note', text: 'Saved now: ' + have.join(', ') }) : null,
-      el('p', { class: 'note', text: 'Separate several with commas. Meetings with these people connect to this client by themselves.' }))], function () {
+    var input = el('input', { type: 'text', autocomplete: 'off', placeholder: 'name@company.com, other@company.com', 'aria-label': 'Add email addresses' });
+    var boxes = have.map(function (email) {
+      var box = el('input', { type: 'checkbox', checked: true, 'aria-label': 'Keep ' + email });
+      return { email: email, box: box, node: el('label', { class: 'email-keep' }, box, el('span', { text: email })) };
+    });
+    kit.window('Emails for ' + (job.client || kit.nameOf(job)), 'Save', [el('div', { class: 'wide-field' },
+      el('p', { class: 'label', text: have.length ? 'Saved on this client' : 'No emails saved yet' }),
+      have.length ? el('div', { class: 'email-list' }, boxes.map(function (b) { return b.node; })) : null,
+      el('label', {}, 'Add more', input),
+      el('p', { class: 'note', text: 'Separate several with commas. Untick an address to remove it. Meetings with these people connect to this client by themselves.' }))], function () {
       var add = input.value.split(/[\s,;]+/).map(function (e) { return e.trim(); }).filter(Boolean);
       var bad = add.filter(function (e) { return !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e); });
       if (bad.length) { kit.say('Not an email address: ' + bad[0]); return Promise.reject(new Error('bad')); }
-      var lower = have.map(function (e) { return e.toLowerCase(); });
-      var fresh = add.filter(function (e, i) { return lower.indexOf(e.toLowerCase()) < 0 && add.map(function (x) { return x.toLowerCase(); }).indexOf(e.toLowerCase()) === i; });
-      if (!fresh.length) { kit.closeWindow(); kit.say(add.length ? 'Already saved' : 'Nothing to add'); return Promise.resolve(); }
-      return kit.api('saveProject', { id: job.id, emails: have.concat(fresh).join(', ') }).then(function () {
-        return kit.refresh().then(function () { kit.closeWindow(); kit.redraw(); kit.say('Saved ' + fresh.length + (fresh.length === 1 ? ' email' : ' emails')); });
+      var kept = boxes.filter(function (b) { return b.box.checked; }).map(function (b) { return b.email; });
+      var seen = {};
+      var next = kept.concat(add).filter(function (e) { var k = e.toLowerCase(); if (seen[k]) return false; seen[k] = true; return true; });
+      if (next.join(', ') === have.join(', ')) { kit.closeWindow(); kit.say('No change'); return Promise.resolve(); }
+      return kit.api('saveProject', { id: job.id, emails: next.join(', ') }).then(function () {
+        return kit.refresh().then(function () { kit.closeWindow(); kit.redraw(); kit.say('Emails saved'); });
       });
     });
     setTimeout(function () { input.focus(); }, 50);
@@ -198,7 +205,7 @@ window.VDClients = function (kit, wall) {
         prospect ? press('Add deliverable', function () { kit.addDeliverable(job, kit.redraw); }) : press('Schedule a shoot', function () { kit.shootLink(job); }),
         prospect ? null : press('Kickoff link', function () { kit.kickoffLink(job); }),
         el('a', { class: 'button', href: '#k/' + job.id, text: 'Kickoff notes' }),
-        press('Add emails', function () { addEmails(job); }),
+        press('Emails', function () { addEmails(job); }),
         email ? kit.emailLink(email) : null));
   }
 
