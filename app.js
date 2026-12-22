@@ -312,7 +312,7 @@
 
   // The list a project was opened from, and how far down it was scrolled.
   var from = null;
-  var LISTS = { '': 'home', '#home': 'home', '#workload': 'workload calendar', '#priority': 'priority', '#clients': 'clients', '#completed': 'completed', '#recurring': 'recurring', '#contracts': 'contracts', '#projects': 'projects' };
+  var LISTS = { '': 'home', '#home': 'home', '#workload': 'workload calendar', '#priority': 'priority', '#clients': 'clients', '#completed': 'completed', '#recurring': 'recurring', '#contracts': 'contracts', '#projects': 'projects', '#types': 'deliverable types' };
 
   function backTo(kind) {
     var hash = from ? from.hash : '#clients';
@@ -587,6 +587,7 @@
         onclick: function () { filter.company = company; redraw(); } });
     };
     app.replaceChildren(wall.hero(shown, [
+      el('button', { type: 'button', class: 'primary', text: '+ Add a deliverable', onclick: function () { sheets.addAnywhere(redraw); } }),
       el('button', { type: 'button', text: 'Check ClickUp for new videos', onclick: function () { sheets.newFromClickup(); } })
     ], 'Priority'), el('main', { class: 'wall' },
       el('div', { class: 'filters' }, choose('', 'All'), choose('VD', 'Video Dept.'), choose('C119', 'Company 119'),
@@ -1011,6 +1012,7 @@
     else if (view === 'completed') completed.show();
     else if (view === 'recurring') recurring.show();
     else if (view === 'contracts') kit.panda.contracts();
+    else if (view === 'types') types.show();
     else if (view === 'projects') clients.projects();
     // The job form saves every field, so it is never filled from an old list.
     else if ((view === 'c' || view === 'p') && stale) return holding();
@@ -1098,6 +1100,7 @@
   kit.deliverables = function (p, onMoved) { return wall.deliverables(p, true, onMoved); };
   var kickoffs = window.VDKickoff(kit);
   var completed = window.VDCompleted(kit, wall);
+  var types = window.VDTypes(kit, wall);
   kit.window = sheets.window;
   kit.closeWindow = sheets.close;
   var recurring = window.VDRecurring(kit);

@@ -1430,6 +1430,18 @@ button.chip.clear-wait, .chips button.chip { cursor: pointer; font: inherit; }
 .panda-line.signed i { background: var(--green); }
 
 /* Contracts: one row per signed agreement. */
+.types { max-width: 900px; margin: 0 auto; }
+.type-list { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 10px; }
+.type-list li { display: grid; grid-template-columns: minmax(150px, 1fr) 2.4fr 80px; gap: 4px 14px; align-items: center; padding: 14px 16px; background: var(--white); color: var(--ink); border-radius: 10px; }
+.type-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.type-name svg.i { width: 20px; height: 20px; color: var(--slate); }
+.type-track { height: 14px; }
+.type-bar { display: block; height: 100%; background: var(--red); border-radius: 0 4px 4px 0; }
+.type-count { display: flex; justify-content: flex-end; align-items: baseline; gap: 8px; }
+.type-count b { font-size: 20px; font-weight: 800; }
+.type-count span { font-size: 12px; color: var(--slate); }
+.type-note { grid-column: 2 / -1; margin: 0; font-size: 12px; color: var(--slate); }
+@media (max-width: 560px) { .type-list li { grid-template-columns: 1fr auto; } .type-track { grid-column: 1 / -1; order: 3; } .type-note { grid-column: 1 / -1; order: 4; } }
 .contracts { display: grid; gap: 10px; }
 .contract { display: grid; grid-template-columns: minmax(180px, 1.2fr) 2fr auto; gap: 8px 18px; align-items: center; padding: 12px 16px; background: var(--white); border: 1px solid var(--line); border-radius: 10px; }
 .contract .who { display: grid; min-width: 0; }

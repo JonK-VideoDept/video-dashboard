@@ -178,6 +178,7 @@ window.VDHome = function (kit, wall, sheets) {
         tile('Cost a deliverable', 'Build it, then export the sheet', 'cost', function () { location.hash = '#cost'; }),
         tile('Start a script', 'Pick a video', 'script', scriptWindow),
         tile('Workload Calendar', 'When your list will get done', 'schedule', function () { location.hash = '#workload'; }),
+        tile('Deliverable types', 'What gets asked for most', 'deliverable', function () { location.hash = '#types'; }),
         meetingsTile()),
       list.length ? el('section', { class: 'next-up' }, el('h2', { text: 'Top of your list' }),
         el('ol', { class: 'rows' }, list.slice(0, 3).map(function (x, i) {

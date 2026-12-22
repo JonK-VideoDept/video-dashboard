@@ -218,6 +218,24 @@ window.VDForm = function (kit) {
     });
   }
 
+  // From the deliverables page, where no project is open: say whose it is first, then the usual window.
+  function addAnywhere(after) {
+    var open = kit.data().projects.slice().sort(function (a, b) {
+      return (a.client + ' ' + kit.nameOf(a)).toLowerCase() < (b.client + ' ' + kit.nameOf(b)).toLowerCase() ? -1 : 1;
+    });
+    var list = el('select', { 'aria-label': 'Client and project' }, [el('option', { value: '', text: 'Choose a client and project' })].concat(open.map(function (p) {
+      var name = kit.nameOf(p);
+      return el('option', { value: p.id, text: name === p.client ? p.client : p.client + ': ' + name });
+    })));
+    windowFor('Add a deliverable', 'Next', [el('label', { class: 'wide-field' }, 'Client and project', list),
+      el('p', { class: 'note wide-field' }, 'Not listed? ', el('a', { href: '#new', text: 'Add a new client', onclick: function () { close(); } }))], function () {
+      var p = open.filter(function (x) { return x.id === list.value; })[0];
+      if (!p) return Promise.reject(new Error('Choose a client and project first.'));
+      addDeliverable(p, after);
+      return Promise.resolve();
+    });
+  }
+
   function tickRow(t) {
     var d = t.item;
     var details = [d.quantity > 1 ? 'x' + d.quantity : '', d.length, d.shape].filter(Boolean).join(', ');
@@ -1139,5 +1157,5 @@ window.VDForm = function (kit) {
       .catch(function (error) { body.replaceChildren(el('p', { class: 'problem', role: 'alert', text: error.message })); });
   }
 
-  return { startScript: startScript, chooseNew: chooseNew, newProject: newProject, addDeliverable: addDeliverable, fromClickup: fromClickup, updateClickup: updateClickup, sendNewCut: sendNewCut, sendToClient: sendToClient, fixSpelling: fixSpelling, window: windowFor, connectClickup: connectClickup, editDeliverable: editDeliverable, newFromClickup: newFromClickup, findPhoto: findPhoto, editClient: editClient, close: close };
+  return { startScript: startScript, chooseNew: chooseNew, newProject: newProject, addDeliverable: addDeliverable, addAnywhere: addAnywhere, fromClickup: fromClickup, updateClickup: updateClickup, sendNewCut: sendNewCut, sendToClient: sendToClient, fixSpelling: fixSpelling, window: windowFor, connectClickup: connectClickup, editDeliverable: editDeliverable, newFromClickup: newFromClickup, findPhoto: findPhoto, editClient: editClient, close: close };
 };
