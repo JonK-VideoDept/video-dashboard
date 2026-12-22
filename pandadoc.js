@@ -217,22 +217,23 @@ window.VDPandaDoc = function (kit) {
     }).catch(function (error) { kit.say(error.message, true); });
   }
 
-  // A monthly agreement signed outside PandaDoc, typed in by hand.
+  // An agreement signed outside PandaDoc, monthly or one time, typed in by hand. 'monthly' holds the amount either way.
   function contractWindow(old) {
     var c = old || {};
     var box = function (label, type, value) {
       var input = el('input', { type: type, value: value || '', 'aria-label': label });
       return { input: input, node: el('label', { class: 'wide-field' }, label, input) };
     };
-    var name = box('Who it is with and what for', 'text', c.name), monthly = box('Amount each month', 'text', c.monthly ? String(c.monthly) : '');
+    var name = box('Who it is with and what for', 'text', c.name), monthly = box('Amount', 'text', c.monthly ? String(c.monthly) : '');
+    var often = el('select', { 'aria-label': 'How often' }, el('option', { value: 'month', text: 'Every month' }), el('option', { value: 'once', text: 'One time', selected: c.once ? true : null }));
     var starts = box('Starts', 'date', c.starts), ends = box('Ends', 'date', c.ends), signed = box('Signed', 'date', c.signedOn);
     var link = box('Link to the agreement', 'url', c.link);
     var done = function () { return kit.refresh().then(function () { kit.closeWindow(); kit.redraw(); kit.say('Saved'); }); };
     var remove = old ? el('button', { type: 'button', text: 'Remove contract', onclick: function () {
       if (window.confirm('Remove ' + c.name + ' from Contracts?')) kit.api('saveContract', { id: c.id, remove: true }).then(done).catch(function (error) { kit.say(error.message, true); });
     } }) : null;
-    kit.window(old ? 'Monthly contract' : 'Add a monthly contract', 'Save', [name.node, monthly.node, starts.node, ends.node, signed.node, link.node, remove].filter(Boolean), function () {
-      return kit.api('saveContract', { id: c.id, name: name.input.value, monthly: monthly.input.value, starts: starts.input.value, ends: ends.input.value,
+    kit.window(old ? 'Contract' : 'Add a contract', 'Save', [name.node, monthly.node, el('label', { class: 'wide-field' }, 'How often', often), starts.node, ends.node, signed.node, link.node, remove].filter(Boolean), function () {
+      return kit.api('saveContract', { id: c.id, name: name.input.value, monthly: monthly.input.value, once: often.value === 'once', starts: starts.input.value, ends: ends.input.value,
         signedOn: signed.input.value, link: link.input.value }).then(done);
     });
   }
@@ -241,8 +242,8 @@ window.VDPandaDoc = function (kit) {
     var span = [c.starts ? day(c.starts) : '', c.ends ? day(c.ends) : ''];
     var year = function (date) { return date ? ', ' + date.slice(0, 4) : ''; };
     return el('div', { class: 'contract' },
-      el('div', { class: 'who' }, el('b', { text: c.name }), el('small', { text: 'Monthly contract' })),
-      el('div', { class: 'meta' }, el('span', { class: 'tag ok', text: '$' + Number(c.monthly).toLocaleString('en-US') + ' a month' }),
+      el('div', { class: 'who' }, el('b', { text: c.name }), el('small', { text: c.once ? 'One-time contract' : 'Monthly contract' })),
+      el('div', { class: 'meta' }, el('span', { class: 'tag ok', text: '$' + Number(c.monthly).toLocaleString('en-US') + (c.once ? ' one time' : ' a month') }),
         span[0] || span[1] ? el('span', { text: (span[0] ? span[0] + year(c.starts) : '') + ' to ' + (span[1] ? span[1] + year(c.ends) : 'no end date') }) : null,
         c.signedOn ? el('span', { text: 'Signed ' + day(c.signedOn) }) : null),
       el('div', { class: 'links' }, c.link ? el('a', { class: 'button', href: c.link, target: '_blank', rel: 'noopener noreferrer', text: 'Open agreement' }) : null,
@@ -267,9 +268,9 @@ window.VDPandaDoc = function (kit) {
           !r.billed ? el('button', { type: 'button', text: 'Email billing', onclick: function () { billWindow(r); } }) : null));
     })) : el('p', { class: 'empty', text: 'No signed agreements yet. They appear here when a client signs in PandaDoc, with the PDF saved in the Signed Contracts folder in Drive.' });
     var body = el('div', { class: 'contracts' },
-      el('div', {}, el('button', { type: 'button', class: 'primary', text: 'Add a monthly contract', onclick: function () { contractWindow(); } })),
+      el('div', {}, el('button', { type: 'button', class: 'primary', text: '+ Add a contract', onclick: function () { contractWindow(); } })),
       monthly.map(monthlyRow), signedRows);
-    kit.page('Contracts', 'Monthly contracts and signed PandaDoc agreements', body);
+    kit.page('Contracts', 'Contracts added by hand and signed PandaDoc agreements', body);
   }
 
   return { status: status, banner: banner, check: check, waiting: waiting, strip: strip, sync: sync, contracts: contracts };

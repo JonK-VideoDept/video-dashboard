@@ -1273,6 +1273,14 @@ a.cu-mark.on:hover { background: #0C4C87; color: #fff; }
 .where.place a { font-size: 12px; font-weight: 600; color: var(--slate); }
 .card.pri .where.place { font-size: 13px; }
 .card.pri .where.place a { font-size: 12px; }
+.also-list { display: contents; }
+.also, .project-clients { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.project-clients { display: flex; margin-bottom: 14px; }
+.project-clients .note { flex-basis: 100%; margin: 0; color: #c9ced2; }
+.project-clients select.add-client { width: auto; min-width: 200px; color: var(--ink); background: var(--white); }
+.project-clients a.place-name { color: #fff; }
+.project-clients a.place-name { font-weight: 700; }
+.project-clients button.take-off { min-height: 0; width: 28px; height: 28px; padding: 0; margin: 0; }
 .where.place a.place-name, .card.pri .where.place a.place-name { font-size: 14px; font-weight: 700; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
 .where.place a.place-name:hover, .where.place a.place-name:focus-visible { color: var(--red); text-decoration: underline; }
 .where.place button.place-edit { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; min-height: 0; margin: 0; padding: 0; border: 2px solid transparent; background: none; box-shadow: none; color: var(--slate); cursor: pointer; }

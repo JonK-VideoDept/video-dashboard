@@ -910,6 +910,7 @@ window.VDWall = function (kit) {
       var projectsOf = function (client) { return same.filter(function (x) { return x.client === client; }); };
 
       var who = el('a', { class: 'place-name', href: kit.clientHash(project), text: project.client });
+      var extras = otherClients(project, d, open('client'));
       if (open('client')) {
         var clients = [];
         same.forEach(function (x) { if (clients.indexOf(x.client) < 0) clients.push(x.client); });
@@ -938,9 +939,24 @@ window.VDWall = function (kit) {
       }
 
       return el('div', { class: 'where place' },
-        el('span', { class: 'with-kind' }, kind('client', project.company), who, pencil('client', 'client')),
+        el('span', { class: 'with-kind' }, kind('client', project.company), who, extras, pencil('client', 'client')),
         el('span', { class: 'with-kind' }, el('a', { class: 'kind-link', href: '#projects', title: 'See all projects', 'aria-label': 'See all projects' }, kind('project')),
           which, pencil('project', 'project')));
+    }
+
+    // The clients added to this card: the project's, then this deliverable's own. With the pencil, add or take off.
+    function otherClients(project, d, editing) {
+      var fromProject = namesOf(project), own = namesOf(d).filter(function (n) { return fromProject.indexOf(n) < 0; });
+      var set = function (names) { return whole('setAlsoClients', { id: d.id, clients: names }, function () { return 'Saved'; }); };
+      var out = fromProject.concat(own).map(function (name) {
+        var mine = own.indexOf(name) >= 0;
+        return el('span', { class: 'also' }, el('span', { text: '&' }),
+          el('a', { class: 'place-name', href: kit.clientHash({ client: name }), text: name }),
+          editing && mine ? el('button', { type: 'button', class: 'place-edit', text: '×', title: 'Take ' + name + ' off', 'aria-label': 'Take ' + name + ' off ' + label(d),
+            onclick: function () { set(own.filter(function (n) { return n !== name; })); } }) : null);
+      });
+      if (editing) out.push(addClient([project.client].concat(fromProject, own), 'Add a client to ' + label(d), function (name) { set(own.concat(name)); }));
+      return el('span', { class: 'also-list' }, out);
     }
 
     function where(withGear) {
@@ -1451,7 +1467,37 @@ window.VDWall = function (kit) {
     return box;
   }
 
-  return { card: card, hero: hero, mark: mark, kind: kind, badge: badge, icon: icon, label: label, deliverables: deliverables, clickupState: clickupState,
+  function namesOf(x) { return String((x && x.alsoClients) || '').split('\n').filter(Boolean); }
+
+  // A list of the clients not on it yet. Picking one adds it.
+  function addClient(taken, name, onPick) {
+    var have = taken.map(function (n) { return String(n).trim().toLowerCase(); }), found = [];
+    data().projects.concat(data().prospects).forEach(function (x) {
+      var key = String(x.client || '').trim().toLowerCase();
+      if (key && have.indexOf(key) < 0) { have.push(key); found.push(x.client); }
+    });
+    found.sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
+    var list = el('select', { class: 'place-pick add-client', 'aria-label': name },
+      [el('option', { value: '', text: 'Add a client' })].concat(found.map(function (c) { return el('option', { value: c, text: c }); })));
+    list.onchange = function () { if (list.value) { list.disabled = true; onPick(list.value); } };
+    return list;
+  }
+
+  // The other clients on a whole project, on the client and project pages.
+  function projectClients(job) {
+    var names = namesOf(job);
+    var set = function (next) { kit.change('setAlsoClients', { projectId: job.id, clients: next }, 'Saved', kit.redraw); };
+    return el('div', { class: 'project-clients' },
+      names.map(function (name) {
+        return el('span', { class: 'also' }, el('a', { class: 'place-name', href: kit.clientHash({ client: name }), text: name }),
+          el('button', { type: 'button', class: 'take-off', text: '×', title: 'Take ' + name + ' off', 'aria-label': 'Take ' + name + ' off this project',
+            onclick: function () { set(names.filter(function (n) { return n !== name; })); } }));
+      }),
+      addClient([job.client].concat(names), 'Add a client to this project', function (name) { set(names.concat(name)); }),
+      el('p', { class: 'note', text: 'They see this project on their page. It stays billed to ' + job.client + '.' }));
+  }
+
+  return { projectClients: projectClients, card: card, hero: hero, mark: mark, kind: kind, badge: badge, icon: icon, label: label, deliverables: deliverables, clickupState: clickupState,
     board: board, boardItems: boardItems, priorityList: priorityList, mergeOrder: mergeOrder, ranked: ranked, renumber: renumber, splitWaiting: splitWaiting, onClientHold: onClientHold, splitClientHold: splitClientHold, snoozed: snoozed, splitSnoozed: splitSnoozed, snoozeRow: snoozeRow, holdRow: holdRow, theirsRow: theirsRow, waitingNames: waitingNames, contactNote: contactNote, showsContact: showsContact, contactTag: contactTag, contactChip: contactChip, clientContact: clientContact, dayOf: dayOf, projectStep: projectStep, projectSteps: projectSteps, stepSave: stepSave,
     shootSave: shootSave, calendarText: calendarText, deliverableBar: deliverableBar, reviewChip: reviewChip, reviewMenu: reviewMenu, moveProject: moveProject,
     tapToOpen: tapToOpen, viewChoice: viewChoice, viewSwitch: viewSwitch, leadChip: leadChip, leadPicker: leadPicker, photoButton: photoButton, showPhoto: showPhoto, fetchPhotos: fetchPhotos,

@@ -10,18 +10,29 @@ window.VDClientList = function (data) {
     found[key].jobs.push(job);
   });
   var day = function (date) { return new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }); };
+  // Work they were added to: a whole project, or some of its deliverables. It stays billed to its main client.
+  var has = function (row, key) { return String(row.alsoClients || '').split('\n').some(function (n) { return n.trim().toLowerCase() === key; }); };
+  var every = data.projects.concat(data.prospects);
   return order.map(function (key) {
     var client = found[key];
+    client.shared = [];
+    every.forEach(function (job) {
+      if (has(job, key)) { client.shared.push({ id: job.id, job: job, only: null }); return; }
+      var only = data.deliverables.filter(function (d) { return d.projectId === job.id && has(d, key); }).map(function (d) { return d.id; });
+      if (only.length) client.shared.push({ id: job.id, job: job, only: only });
+    });
     var here = client.jobs.filter(function (j) { return !j.archivedOn; });
     var running = here.filter(function (j) { return j.kind !== 'prospect' && j.stage !== 'Delivered'; });
     var maybe = here.filter(function (j) { return j.kind === 'prospect'; });
     client.state = running.length ? 'active' : maybe.length ? 'prospect' : 'past';
+    if (client.shared.some(function (s) { return s.job.stage !== 'Delivered' && s.job.kind !== 'prospect'; })) client.state = 'active';
     client.alert = false;
     // The job to show first: one being worked on, else a possible one, else the newest.
     var first = running[0] || maybe[0] || here[0] || client.jobs[0];
     client.jobs = [first].concat(client.jobs.filter(function (j) { return j !== first; }));
     if (client.state === 'prospect') client.line = 'Prospect';
     else if (client.state === 'past') client.line = here.length ? 'Delivered' : 'Archived';
+    else if (!running.length) client.line = 'Shared work with ' + client.shared[0].job.client;
     else {
       var waiting = running.filter(function (j) { return j.waiting; })[0];
       var ids = running.map(function (j) { return j.id; });
@@ -312,6 +323,15 @@ window.VDClients = function (kit, wall) {
       if (many) main.append(el('h4', { text: kit.nameOf(j) }));
       main.append(wall.deliverables(j, true, j.id === job.id ? block.moved : null, true));
     });
+    if (client.shared.length) {
+      main.append(el('h3', { text: 'Shared with other clients' }));
+      client.shared.forEach(function (s) {
+        main.append(el('h4', {}, el('a', { href: '#p/' + s.id, text: kit.nameOf(s.job) }), ' · billed to ' + s.job.client));
+        if (s.only) s.only.forEach(function (id) { main.append(wall.deliverables(s.job, false, null, true, id)); });
+        else main.append(wall.deliverables(s.job, false, null, true));
+      });
+    }
+    main.append(el('h3', { text: 'Clients on ' + kit.nameOf(job) }), wall.projectClients(job));
     var meetings = kit.meetings.section(client.jobs);
     if (meetings) main.append(meetings);
     var past = history(client.jobs);
