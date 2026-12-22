@@ -157,16 +157,31 @@ window.VDClients = function (kit, wall) {
 
   // The client's saved addresses, each one listed, with room to add more. A ticked address is kept; untick one to remove it.
   // Meetings with these people connect to the client by themselves.
+  // Addresses the dashboard has seen for this client in your email and meetings that are not saved yet.
+  function foundEmails(job) {
+    var seen = (wall.clientContact(job) || {}).people || [];
+    var saved = String(job.emails || '').toLowerCase().split(/[\s,;]+/).filter(Boolean);
+    return seen.filter(function (a) { return saved.indexOf(a.toLowerCase()) < 0; });
+  }
+
+  function saveEmails(job, list) {
+    return kit.api('saveProject', { id: job.id, emails: list.join(', ') }).then(function () {
+      return kit.refresh().then(function () { kit.closeWindow(); kit.redraw(); kit.say('Emails saved'); });
+    });
+  }
+
   function addEmails(job) {
     var have = String(job.emails || '').split(/[\s,;]+/).filter(Boolean);
+    var found = foundEmails(job);
     var input = el('input', { type: 'text', autocomplete: 'off', placeholder: 'name@company.com, other@company.com', 'aria-label': 'Add email addresses' });
-    var boxes = have.map(function (email) {
+    var boxes = have.concat(found).map(function (email, i) {
       var box = el('input', { type: 'checkbox', checked: true, 'aria-label': 'Keep ' + email });
-      return { email: email, box: box, node: el('label', { class: 'email-keep' }, box, el('span', { text: email })) };
+      return { email: email, box: box, node: el('label', { class: 'email-keep' }, box, el('span', { text: email }),
+        i >= have.length ? el('small', { text: 'found in your email and meetings' }) : null) };
     });
     kit.window('Emails for ' + (job.client || kit.nameOf(job)), 'Save', [el('div', { class: 'wide-field' },
-      el('p', { class: 'label', text: have.length ? 'Saved on this client' : 'No emails saved yet' }),
-      have.length ? el('div', { class: 'email-list' }, boxes.map(function (b) { return b.node; })) : null,
+      el('p', { class: 'label', text: have.length || found.length ? 'Emails for this client' : 'No emails yet' }),
+      boxes.length ? el('div', { class: 'email-list' }, boxes.map(function (b) { return b.node; })) : null,
       el('label', {}, 'Add more', input),
       el('p', { class: 'note', text: 'Separate several with commas. Untick an address to remove it. Meetings with these people connect to this client by themselves.' }))], function () {
       var add = input.value.split(/[\s,;]+/).map(function (e) { return e.trim(); }).filter(Boolean);
@@ -176,9 +191,7 @@ window.VDClients = function (kit, wall) {
       var seen = {};
       var next = kept.concat(add).filter(function (e) { var k = e.toLowerCase(); if (seen[k]) return false; seen[k] = true; return true; });
       if (next.join(', ') === have.join(', ')) { kit.closeWindow(); kit.say('No change'); return Promise.resolve(); }
-      return kit.api('saveProject', { id: job.id, emails: next.join(', ') }).then(function () {
-        return kit.refresh().then(function () { kit.closeWindow(); kit.redraw(); kit.say('Emails saved'); });
-      });
+      return saveEmails(job, next);
     });
     setTimeout(function () { input.focus(); }, 50);
   }
@@ -196,6 +209,11 @@ window.VDClients = function (kit, wall) {
           kit.editClient(job, client.jobs.length === 1);
         } }, wall.icon('gear'))),
       el('p', { class: 'contact', text: contact }),
+      foundEmails(job).length ? el('p', { class: 'contact found-emails' }, 'Seen in your email and meetings, not saved: ' + foundEmails(job).join(', ') + ' ',
+        el('button', { type: 'button', class: 'quiet', text: 'Save them', onclick: function () {
+          var have = String(job.emails || '').split(/[\s,;]+/).filter(Boolean);
+          saveEmails(job, have.concat(foundEmails(job)));
+        } })) : null,
       kit.panda ? kit.panda.status(job) : null,
       mine ? contactBox(client, mine) : null,
       site ? el('p', { class: 'contact' }, el('a', { href: site, target: '_blank', rel: 'noopener noreferrer', text: job.website })) : null,
