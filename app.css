@@ -1520,7 +1520,7 @@ nav a[data-view="clients1x"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='htt
 .email-keep span { overflow-wrap: anywhere; }
 
 /* Invoices: contracts first, then the cash ahead and one month at a time. */
-.money-page { display: grid; gap: 10px; max-width: 1000px; }
+.money-page { display: grid; gap: 10px; max-width: 980px; margin: 0 auto; }
 .money-page h2 { margin: 18px 0 0; }
 .money-page h2:first-child { margin-top: 0; }
 .money-page .contract { grid-template-columns: minmax(180px, 1fr) 2.2fr; }

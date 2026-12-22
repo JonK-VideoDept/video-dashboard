@@ -48,6 +48,51 @@
     });
   }
 
+  // ---------- FreshBooks invoices matched to payment lines. Worked out on the page; nothing is changed in either place. ----------
+
+  // An unmarked line only takes an invoice made near or after the signing, or recently when there is no contract.
+  var BEFORE_SIGNING = 30, NO_CONTRACT = 120, MARKED = 400;
+
+  function words(name) {
+    return String(name || '').toLowerCase().replace(/&/g, ' and ').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
+      .replace(/^the /, '').replace(/( (llc|inc|co|ltd))+$/, '');
+  }
+  // The same name, or one is the start of the other: at least two words, so "Geauga" alone matches nobody.
+  function sameClient(a, b) {
+    a = words(a); b = words(b);
+    var short = a.length < b.length ? a : b, long = a.length < b.length ? b : a;
+    return !!short && (short === long || (short.indexOf(' ') > 0 && long.indexOf(short + ' ') === 0));
+  }
+
+  // Lines marked paid choose first, then lines marked invoiced, then the rest by date. Each takes the oldest that fits.
+  function match(targets, books, unlinked, today) {
+    var left = books.slice().sort(function (a, b) { return String(a.created).localeCompare(String(b.created)); });
+    var rank = function (t) { return t.raw === 'paid' ? 0 : t.raw === 'invoiced' ? 1 : 2; };
+    targets.slice().sort(function (a, b) { return rank(a) - rank(b) || String(a.invoice.date || '9').localeCompare(String(b.invoice.date || '9')); }).forEach(function (t) {
+      var i = t.invoice, month = /^\d{4}-\d{2}$/.test(i.key) ? i.key : '';
+      var fits = left.filter(function (f) {
+        if (Math.abs(f.amount - i.amount) > 0.005 || !sameClient(f.client, t.client)) return false;
+        if (unlinked.indexOf(t.ref + '|' + f.number) >= 0) return false;
+        if (month) return f.created.slice(0, 7) === month;
+        var from = t.raw ? MARKED : t.signed ? days(t.signed, today) + BEFORE_SIGNING : NO_CONTRACT;
+        return days(f.created, today) <= from;
+      });
+      var real = fits.filter(function (f) { return t.raw === 'paid' ? f.state === 'paid' : f.state !== 'draft'; })[0];
+      var draft = fits.filter(function (f) { return f.state === 'draft'; })[0];
+      if (!real) {
+        if (draft && !t.raw) { i.draft = draft.number; left.splice(left.indexOf(draft), 1); }
+        return;
+      }
+      left.splice(left.indexOf(real), 1);
+      i.fb = real.number;
+      i.ref = t.ref;
+      i.state = real.state === 'paid' ? 'paid' : real.state === 'over' ? 'over' : 'sent';
+      i.on = real.state === 'paid' ? real.paidOn || real.created : real.created;
+      i.date = i.date || i.on;
+    });
+    return left;
+  }
+
   function summed(card) {
     var list = card.invoices;
     card.paid = total(list.filter(function (i) { return i.state === 'paid'; }));
@@ -71,7 +116,7 @@
 
     var hand = (data.contracts || []).map(function (c) {
       var lines = terms[c.id] || [];
-      return summed({ id: c.id, kind: 'hand', row: c, name: c.name, sub: c.once ? 'One-time contract' : 'Monthly contract',
+      return ({ id: c.id, kind: 'hand', row: c, name: c.name, sub: c.once ? 'One-time contract' : 'Monthly contract',
         monthly: c.once ? 0 : c.monthly, value: c.once ? c.monthly : 0, link: c.link || '', needsTerms: c.once && !lines.length,
         invoices: c.once ? lineInvoices(lines, today) : monthlyInvoices(c, lines, today) });
     });
@@ -85,7 +130,7 @@
         used = used.concat(mine);
         var invoices = lines.length ? lineInvoices(lines, today)
           : mine.reduce(function (all, b) { return all.concat(billInvoices(b.bill, today)); }, []);
-        return summed({ id: r.docId, kind: 'panda', row: r, name: r.client || r.name, sub: r.name, monthly: 0, value: Number(r.total) || 0,
+        return ({ id: r.docId, kind: 'panda', row: r, name: r.client || r.name, sub: r.name, monthly: 0, value: Number(r.total) || 0,
           link: r.link, needsTerms: !lines.length && !mine.length, usesPhases: !lines.length && !!mine.length, invoices: invoices });
       });
 
@@ -95,8 +140,32 @@
     });
 
     var cards = hand.concat(signed), rows = [];
+    var books = (data.freshbooks || {}).invoices || [], unlinked = [];
+    try { unlinked = JSON.parse(settings.moneyUnlinked || '[]'); } catch (error) { unlinked = []; }
+    var rawOf = function (owner, i) {
+      if (i.by === 'phase') {
+        var phase = (data.billing || []).filter(function (b) { return b.id === i.billId; })[0].phases[i.index];
+        return phase.state === 'paid' || phase.state === 'invoiced' ? phase.state : '';
+      }
+      var line = (terms[owner] || []).filter(function (l) { return l.name === i.key; })[0];
+      return line && line.state || '';
+    };
+    var targets = [];
+    var aim = function (owner, client, signedOn, i) {
+      targets.push({ invoice: i, client: client, signed: signedOn, raw: rawOf(owner, i), ref: (i.by === 'phase' ? i.billId : owner) + ':' + i.key });
+    };
+    cards.forEach(function (c) { c.invoices.forEach(function (i) { aim(c.id, c.name, c.row.completedOn || c.row.signedOn || '', i); }); });
+    extra.forEach(function (b) { b.invoices.forEach(function (i) { aim(b.id, b.client, '', i); }); });
+    var unmatched = match(targets, books, unlinked, today);
+    cards.forEach(summed);
     cards.forEach(function (c) { c.invoices.forEach(function (i) { rows.push({ card: c, client: c.name, invoice: i }); }); });
     extra.forEach(function (b) { b.invoices.forEach(function (i) { rows.push({ card: null, client: b.client, invoice: i }); }); });
+    // Still owed in FreshBooks but on no payment line: it is money expected all the same.
+    unmatched.forEach(function (f) {
+      if (f.state !== 'open' && f.state !== 'over') return;
+      rows.push({ card: null, client: f.client, invoice: { key: 'fb' + f.number, name: f.client, amount: f.owed, date: f.due || f.created, on: f.created,
+        state: f.state === 'over' ? 'over' : 'sent', by: 'freshbooks', fb: f.number } });
+    });
 
     var costs = { payroll: Number(settings.moneyPayroll) || 0, overhead: Number(settings.moneyOverhead) || 0, work: Number(settings.moneyWork) || 0, bank: Number(settings.moneyBank) || 0 };
     var spend = costs.payroll + costs.overhead + costs.work, now = today.slice(0, 7);
@@ -143,7 +212,12 @@ window.VDMoneyPage = function (kit) {
     call.then(after('Saved')).catch(function (error) { kit.say(error.message, true); });
   }
 
+  // A matched payment follows FreshBooks, so the only thing to do here is to say the match is wrong.
   function actions(card, i) {
+    if (i.by === 'freshbooks') return [];
+    if (i.fb) return [button('Not this invoice', function () {
+      kit.api('saveMoney', { unlink: i.ref + '|' + i.fb }).then(after('Unlinked')).catch(function (error) { kit.say(error.message, true); });
+    })];
     if (i.state === 'paid') return [button('Undo', function () { set(card, i, 'invoiced'); })];
     if (i.state === 'sent' || i.state === 'over') return [button('Mark paid', function () { set(card, i, 'paid'); }, true), button('Undo', function () { set(card, i, ''); })];
     return [button('Mark invoiced', function () { set(card, i, 'invoiced'); })];
@@ -151,6 +225,8 @@ window.VDMoneyPage = function (kit) {
 
   function invoiceRow(card, i, who) {
     var when = i.state === 'paid' && i.on ? 'Paid ' + day(i.on) : i.state === 'sent' || i.state === 'over' ? 'Invoiced ' + day(i.on) : day(i.date);
+    if (i.fb) when += (when ? ', ' : '') + 'FreshBooks No. ' + i.fb;
+    if (i.draft) when += (when ? ', ' : '') + 'draft in FreshBooks, No. ' + i.draft;
     return el('div', { class: 'invoice' }, mark(i.state),
       el('span', { class: 'what' }, el('b', { text: who || (i.key.length === 7 && i.key.charAt(4) === '-' ? monthName(i.key, true) : i.name) }), el('small', { text: when })),
       el('b', { class: 'amount', text: i.amount ? money(i.amount) : 'Amount not set' }),
