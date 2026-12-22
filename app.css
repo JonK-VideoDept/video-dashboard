@@ -1518,3 +1518,60 @@ nav a[data-view="clients1x"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='htt
 .email-keep { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
 .email-keep input { width: 18px; height: 18px; flex: none; }
 .email-keep span { overflow-wrap: anywhere; }
+
+/* Invoices: contracts first, then the cash ahead and one month at a time. */
+.money-page { display: grid; gap: 10px; max-width: 1000px; }
+.money-page h2 { margin: 18px 0 0; }
+.money-page h2:first-child { margin-top: 0; }
+.money-page .contract { grid-template-columns: minmax(180px, 1fr) 2.2fr; }
+.money-page .contract .links, .money-page .contract .invoices { grid-column: 1 / -1; }
+.money-page .contract .who small { white-space: normal; }
+.money-card { padding: 14px 16px; background: var(--white); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; }
+.money-card button, .money-card a.button, .invoices button { color: var(--ink); }
+.money-card button.primary, .invoices button.primary { color: var(--white); }
+.inv { justify-self: start; padding: 2px 10px; border: 1px solid currentColor; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; color: var(--slate); }
+.inv-paid { color: var(--green); }
+.inv-sent { color: var(--blue); }
+.inv-over, .inv-miss { color: var(--red); }
+.invoice { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto auto; gap: 6px 14px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.money-card > .invoice:first-child { border-top: 0; }
+.invoice .what { display: grid; }
+.invoice small { color: var(--slate); font-size: 12px; }
+.invoice .amount { text-align: right; font-variant-numeric: tabular-nums; }
+.invoice .links { justify-content: flex-end; min-width: 190px; }
+@media (max-width: 700px) { .invoice { grid-template-columns: 1fr auto; } .invoice .links { grid-column: 1 / -1; justify-content: flex-start; min-width: 0; } }
+.costs { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; }
+.costs label { display: block; font-size: 12px; font-weight: 500; color: var(--slate); }
+.costs input { display: block; width: 100%; margin-top: 3px; color: var(--ink); font-size: 16px; }
+.costs button { justify-self: start; }
+.money-page .maybe { color: var(--paper); }
+.verdict b.short { color: var(--red); }
+.verdict > span, .verdict > small { display: block; }
+.verdict > b { display: block; font-size: clamp(26px, 5vw, 40px); font-weight: 800; line-height: 1.2; }
+.verdict small { margin-top: 6px; color: var(--slate); }
+.money-card.scroll { overflow-x: auto; }
+svg.cash { display: block; width: 100%; min-width: 640px; font: 13px Poppins, system-ui, sans-serif; }
+.cash .picked { fill: var(--paper); }
+.cash .axis { stroke: var(--line); }
+.cash .floor { stroke: var(--red); stroke-dasharray: 2 4; }
+.cash .run { fill: none; stroke: var(--blue); stroke-width: 3; }
+.cash .dot { fill: var(--blue); stroke: var(--white); stroke-width: 2; }
+.cash .dot.low { fill: var(--red); }
+.cash .value { fill: var(--ink); font-weight: 600; }
+.cash .faint { fill: var(--slate); }
+.cash .hit { fill: transparent; cursor: pointer; }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; }
+.pager h2 { margin: 0; }
+.money-bar { display: grid; grid-template-columns: 130px minmax(0, 1fr) 90px; gap: 10px; align-items: center; margin-top: 8px; font-size: 13px; }
+.money-bar i { display: block; height: 16px; background: var(--slate); border-radius: 0 4px 4px 0; }
+.money-bar i.in { background: var(--green); }
+.money-bar span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .money-bar { grid-template-columns: 90px minmax(0, 1fr) 72px; } }
+.term-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 8px; }
+.term-row input { width: 100%; min-width: 0; color: var(--ink); }
+.money-page { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 800px) { .money-page .contract { grid-template-columns: minmax(0, 1fr); } .money-page .contract .links { justify-content: flex-start; } }
+.money-page .contract button.primary { color: var(--white); }
+.pager button { color: var(--paper); border-color: var(--paper); }
+.pager button:hover:not(:disabled) { background: var(--paper); color: var(--ink); }
+.pager button:disabled { opacity: .35; }

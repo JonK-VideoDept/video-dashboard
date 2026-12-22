@@ -25,6 +25,9 @@
     PANDADOC_ERROR: 'PandaDoc did not answer. Try again in a minute.',
     UNKNOWN_CLIENT: 'That client is not on the dashboard yet.',
     BAD_PANDADOC: 'Those PandaDoc results could not be saved.',
+    BAD_TERMS: 'Give each payment its own name and an amount.',
+    BILL_STARTED: 'A payment already marked invoiced or paid cannot be changed. Undo its mark first.',
+    BAD_MONEY: 'Enter amounts as numbers that are not negative.',
     BAD_CONTRACT: 'Give the contract a name and an amount. A link must start with https://.',
     PANDADOC_TOO_BIG: 'That agreement is too large to download here. Open it in PandaDoc instead.',
     ALREADY_STARTED: 'That client was already set up.',
@@ -312,7 +315,7 @@
 
   // The list a project was opened from, and how far down it was scrolled.
   var from = null;
-  var LISTS = { '': 'home', '#home': 'home', '#workload': 'workload calendar', '#priority': 'priority', '#clients': 'clients', '#completed': 'completed', '#recurring': 'recurring', '#contracts': 'contracts', '#projects': 'projects', '#types': 'deliverable types' };
+  var LISTS = { '': 'home', '#home': 'home', '#workload': 'workload calendar', '#priority': 'priority', '#clients': 'clients', '#completed': 'completed', '#recurring': 'recurring', '#contracts': 'invoices', '#projects': 'projects', '#types': 'deliverable types' };
 
   function backTo(kind) {
     var hash = from ? from.hash : '#clients';
@@ -1011,7 +1014,7 @@
     else if (view === 'workload') workload.show();
     else if (view === 'completed') completed.show();
     else if (view === 'recurring') recurring.show();
-    else if (view === 'contracts') kit.panda.contracts();
+    else if (view === 'contracts') moneyPage.show();
     else if (view === 'types') types.show();
     else if (view === 'projects') clients.projects();
     // The job form saves every field, so it is never filled from an old list.
@@ -1106,6 +1109,7 @@
   var recurring = window.VDRecurring(kit);
   kit.panda = window.VDPandaDoc(kit);
   kit.meetings = window.VDMeetings(kit);
+  var moneyPage = window.VDMoneyPage(kit);
   kit.showPriority = function () { filter.company = ''; view.set('priority'); };
   var home = window.VDHome(kit, wall, sheets);
   kit.shootLink = function (p) { home.shootWindow(p); };
