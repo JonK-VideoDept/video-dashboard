@@ -24,6 +24,7 @@
     PANDADOC_BAD_KEY: 'PandaDoc did not accept the key. Check PANDADOC_KEY in the script settings.',
     PANDADOC_ERROR: 'PandaDoc did not answer. Try again in a minute.',
     BAD_PANDADOC: 'Those PandaDoc results could not be saved.',
+    BAD_CONTRACT: 'Give the contract a name and a monthly amount. A link must start with https://.',
     PANDADOC_TOO_BIG: 'That agreement is too large to download here. Open it in PandaDoc instead.',
     ALREADY_STARTED: 'That client was already set up.',
     NOT_SIGNED: 'That agreement is not signed yet.',
