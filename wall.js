@@ -23,6 +23,7 @@ window.VDWall = function (kit) {
     gear: 'M10.3 4.3c.4-1.7 2.9-1.7 3.4 0a1.7 1.7 0 0 0 2.5 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1.1 2.5c1.7.4 1.7 2.9 0 3.4a1.7 1.7 0 0 0-1.1 2.5c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 0 0-2.5 1.1c-.4 1.7-2.9 1.7-3.4 0a1.7 1.7 0 0 0-2.5-1.1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 0 0-1.1-2.5c-1.7-.4-1.7-2.9 0-3.4a1.7 1.7 0 0 0 1.1-2.5c-.9-1.5.8-3.3 2.4-2.4 1 .6 2.3.1 2.5-1.1zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
     client: 'M4 21V5l8-2v18M12 8h8v13H4M7 8h2M7 12h2M7 16h2M15 12h2M15 16h2',
     camera: 'M3 7h12v10H3zM15 11l6-4v10l-6-4',
+    pause: 'M9 5v14M15 5v14',
     mail: 'M3 6h18v12H3zM3 7l9 7 9-7',
     wait: 'M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9',
     due: 'M5 21V4h12l-2 4 2 4H5',
@@ -670,23 +671,24 @@ window.VDWall = function (kit) {
     }
 
     // How long to put it aside for: a number, then days, weeks or months.
+    function afterHold(project) { if (removable || board) { if (onMoved) onMoved(project); } else kit.redraw(); }
+
     function holdBox(d) {
       var held = d.holdUntil && d.holdUntil > data().today;
       var amount = el('input', { type: 'number', min: 1, step: 1, value: '1', inputmode: 'numeric', 'aria-label': 'How long to hold ' + label(d) });
       var unit = el('select', { 'aria-label': 'Days, weeks or months' },
         ['days', 'weeks', 'months'].map(function (u) { return el('option', { value: u, text: u.charAt(0).toUpperCase() + u.slice(1) }); }));
-      var after = function (project) { if (removable || board) { if (onMoved) onMoved(project); } else kit.redraw(); };
       var put = el('button', { type: 'button', class: 'primary', text: 'Put on hold', onclick: function () {
         var n = Number(amount.value);
         if (!(n >= 1) || Math.floor(n) !== n) { say('Enter a whole number, 1 or more.', true); return; }
         popped[d.id] = '';
-        save(d, null, after, 'setDeliverable', { id: d.id, hold: { amount: n, unit: unit.value } });
+        save(d, null, afterHold, 'setDeliverable', { id: d.id, hold: { amount: n, unit: unit.value } });
       } });
       return el('div', { class: 'editor pop' },
         el('span', { text: held ? 'On hold until ' + shortDay(d.holdUntil) + '. Change it' : 'Hold for' }), amount, unit, put,
         held ? el('button', { type: 'button', text: 'Back to work now', onclick: function () {
           popped[d.id] = '';
-          save(d, null, after, 'setDeliverable', { id: d.id, hold: null });
+          save(d, null, afterHold, 'setDeliverable', { id: d.id, hold: null });
         } }) : null,
         el('button', { type: 'button', class: 'quiet', text: 'Close', onclick: function () { pop(d, 'hold'); } }));
     }
@@ -712,20 +714,40 @@ window.VDWall = function (kit) {
       });
     }
 
+    function onHold(d) { return !!(d.holdUntil && d.holdUntil > data().today && d.at !== 'Delivered'); }
+
+    // The card's top: what it is, then the two things you can do to it. Only a held one says so.
     function heading(d) {
-      return el('div', { class: 'what' }, icon(d.kind), el('span', { text: label(d) }),
-        d.own && d.kind !== 'shoot' ? el('em', { text: 'Own schedule' }) : null,
-        dueTag(d),
-        d.holdUntil && d.holdUntil > data().today && d.at !== 'Delivered' ? el('em', { class: 'due held', text: 'On hold until ' + shortDay(d.holdUntil) }) : null,
+      var held = onHold(d);
+      return [
+        held ? el('div', { class: 'held-bar' }, icon('pause'), el('span', { text: 'On hold until ' + shortDay(d.holdUntil) }),
+          el('button', { type: 'button', text: 'Resume', onclick: function () {
+            popped[d.id] = '';
+            save(d, null, afterHold, 'setDeliverable', { id: d.id, hold: null });
+          } })) : null,
+        el('div', { class: 'what' }, icon(d.kind), el('span', { text: label(d) }),
+          d.own && d.kind !== 'shoot' ? el('em', { text: 'Own schedule' }) : null,
+          dueTag(d),
+          d.at !== 'Delivered' && d.kind !== 'shoot' ? el('button', { type: 'button', class: 'snooze-btn',
+            'aria-label': (held ? 'Change the hold on ' : 'Put on hold, ') + label(d), title: held ? 'Change the hold' : 'Put on hold',
+            onclick: function () { pop(d, 'hold'); } }, icon('pause')) : null,
+          el('button', { type: 'button', class: 'gear', 'aria-label': 'Edit ' + label(d), title: 'Edit', onclick: function () { edit(d); } },
+            icon('gear')))
+      ];
+    }
+
+    // The bottom of the card, to the right of the status: ClickUp, comments, script.
+    function tags(d) {
+      var inside = [
         kit.waitingOn && d.clickupTaskId && !d.clickupOff && d.kind !== 'shoot' && d.at !== 'Delivered' && live().company === 'C119' ? kit.waitingOn(d) : null,
         clickupMarks(d),
         kit.commentPill && d.clickupTaskId && !d.clickupOff && d.kind !== 'shoot' && live().company === 'C119' ? kit.commentPill(d) : null,
         board ? null : scriptLink(d, 'open-link'),
         board ? null : openLink(d),
-        d.at !== 'Delivered' && d.kind !== 'shoot' ? el('button', { type: 'button', class: 'snooze-btn', 'aria-label': (d.holdUntil ? 'On hold, ' : 'Put on hold, ') + label(d),
-          title: 'Put it aside for a while', text: d.holdUntil && d.holdUntil > data().today ? 'On hold' : 'Hold', onclick: function () { pop(d, 'hold'); } }) : null,
-        el('button', { type: 'button', class: 'gear', 'aria-label': 'Edit ' + label(d), title: 'Edit', onclick: function () { edit(d); } },
-          icon('gear')));
+        d.clickupDue && d.kind !== 'shoot' && live().company === 'C119' ? el('div', { class: 'cu-due' },
+          el('button', { type: 'button', text: 'Update ClickUp', onclick: function () { tellClickup(d); } })) : null
+      ];
+      return el('div', { class: 'what tags' }, inside);
     }
 
     function moveShoot(d, stage) {
@@ -760,7 +782,7 @@ window.VDWall = function (kit) {
 
     // Bar, then whatever is open under it.
     function work(d) {
-      if (d.kind === 'shoot') return shootWork(d);
+      if (d.kind === 'shoot') return shootWork(d).concat(el('div', { class: 'foot' }, tags(d)));
       var which = popped[d.id];
       var waiting = !d.own && !d.at && mine(p).some(function (x) { return x.kind === 'shoot' && x.at !== 'Delivered'; });
       return [
@@ -768,11 +790,11 @@ window.VDWall = function (kit) {
         deliverableBar(live(), d, function (stage) { tap(d, stage); }, which),
         which === 'hold' ? holdBox(d) : null,
         which === 'Shoot Booked' ? shootBox(d) : which === 'Script Writing' ? scriptBox(d) : null,
-        which && ((which === stageOf(live(), d) && inReview(which)) || which === 'status') ? reviewBox(d)
-          : reviewChip(d, stageOf(live(), d), function () { pop(d, inReview(stageOf(live(), d)) ? stageOf(live(), d) : 'status'); },
-            live().company === 'C119' && !d.clickupOff ? live().lead : ''),
-        d.clickupDue && live().company === 'C119' ? el('div', { class: 'cu-due' },
-          el('button', { type: 'button', text: 'Update ClickUp', onclick: function () { tellClickup(d); } })) : null
+        el('div', { class: 'foot' },
+          which && ((which === stageOf(live(), d) && inReview(which)) || which === 'status') ? reviewBox(d)
+            : reviewChip(d, stageOf(live(), d), function () { pop(d, inReview(stageOf(live(), d)) ? stageOf(live(), d) : 'status'); },
+              live().company === 'C119' && !d.clickupOff ? live().lead : ''),
+          tags(d))
       ];
     }
 
