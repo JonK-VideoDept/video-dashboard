@@ -24,6 +24,7 @@ window.VDWall = function (kit) {
     client: 'M4 21V5l8-2v18M12 8h8v13H4M7 8h2M7 12h2M7 16h2M15 12h2M15 16h2',
     camera: 'M3 7h12v10H3zM15 11l6-4v10l-6-4',
     pause: 'M9 5v14M15 5v14',
+    pencil: 'M4 20l4-1L19 8l-3-3L5 16l-1 4zM14 7l3 3',
     mail: 'M3 6h18v12H3zM3 7l9 7 9-7',
     wait: 'M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9',
     due: 'M5 21V4h12l-2 4 2 4H5',
@@ -887,9 +888,21 @@ window.VDWall = function (kit) {
         el('button', { type: 'button', class: 'quiet', text: 'Close', onclick: function () { projectMenu = false; draw(); } }));
     }
 
-    // The client and project this deliverable belongs to. Each is a list. The client narrows the projects.
+    // The client and project this deliverable belongs to. The names open their pages. The pencil
+    // turns them into lists, to move it, and the client narrows the projects.
+    var moving = {};
     function place(d) {
       var project = live();
+      var pencil = el('button', { type: 'button', class: 'place-edit', 'aria-pressed': String(!!moving[d.id]),
+        'aria-label': (moving[d.id] ? 'Stop moving ' : 'Move to another client or project: ') + label(d), title: moving[d.id] ? 'Done' : 'Change client or project',
+        onclick: function () { moving[d.id] = !moving[d.id]; draw(); } }, icon('pencil'));
+      var all = el('a', { class: 'kind-link', href: '#projects', title: 'See all projects', 'aria-label': 'See all projects' }, kind('project'));
+      if (!moving[d.id]) {
+        return el('div', { class: 'where place' },
+          el('span', { class: 'with-kind' }, kind('client', project.company), el('a', { class: 'place-name', href: kit.clientHash(project), text: project.client })),
+          el('span', { class: 'with-kind' }, all, el('a', { class: 'place-name', href: '#p/' + p.id, text: kit.nameOf(project) })),
+          pencil);
+      }
       var same = (data().projects || []).filter(function (x) { return x.company === project.company; });
       var clients = [];
       same.forEach(function (x) { if (clients.indexOf(x.client) < 0) clients.push(x.client); });
@@ -908,11 +921,12 @@ window.VDWall = function (kit) {
       who.onchange = function () { fill(who.value, false); which.focus(); };
       which.onchange = function () {
         if (!which.value || which.value === project.id) return;
+        moving[d.id] = false;
         var to = same.filter(function (x) { return x.id === which.value; })[0];
         which.disabled = who.disabled = true;
         whole('moveDeliverable', { id: d.id, projectId: which.value }, function () { return 'Moved to ' + (to ? kit.nameOf(to) : 'the project'); });
       };
-      return el('div', { class: 'where place' }, el('label', { class: 'with-kind' }, kind('client', project.company), who), el('label', { class: 'with-kind' }, el('a', { class: 'kind-link', href: '#projects', title: 'See all projects', 'aria-label': 'See all projects' }, kind('project')), which), el('a', { href: '#p/' + p.id, text: 'Open' }));
+      return el('div', { class: 'where place' }, el('label', { class: 'with-kind' }, kind('client', project.company), who), el('label', { class: 'with-kind' }, all, which), pencil);
     }
 
     function where(withGear) {
