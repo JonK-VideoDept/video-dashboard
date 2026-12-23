@@ -444,7 +444,7 @@ window.VDWall = function (kit) {
       email: (Number(item.externalRounds) ? 'Opens a draft of the revised cut with the review link.' : 'Opens a draft with the review link.') + ' It waits on the client only after you confirm it was sent.',
       edits: 'Back with you. Counts a revision round.',
       again: 'Marks it only. Nothing is sent.',
-      sendAgain: 'Opens a preview, then sends the new cut to the client lead.'
+      sendAgain: 'Opens a preview, then sends the new version to the client lead.'
     };
     var needsEdits = now === 'edits' || now === 'again';
     function choose(key) {
@@ -459,10 +459,10 @@ window.VDWall = function (kit) {
     // The same names on both companies. Where ClickUp sends to the client lead, those steps come after.
     var names = [['ready', 'Ready for review']];
     if (how.mail && external) names.push(['email', Number(item.externalRounds) ? 'Email client the revised cut' : 'Email client for first review']);
-    if (lead && !external) names.push(['send', 'Send to client lead'], ['sent', 'Sent to client lead'], ['edits', 'Needs edits / revisions'], ['sendAgain', 'Edits are in, send new cut to client lead']);
+    if (lead && !external) names.push(['send', 'Send to client lead'], ['sent', 'Sent to client lead'], ['edits', 'Needs edits / revisions'], ['sendAgain', 'Send updated version to client lead']);
     else {
       names.push([lead ? 'clientSent' : 'sent', 'Sent for review'], ['edits', 'Needs edits / revisions'], ['again', 'Edits are in, ready for another review']);
-      if (lead) names.push(['send', 'Send to client lead'], ['sent', 'Sent to client lead'], ['sendAgain', 'Edits are in, send new cut to client lead']);
+      if (lead) names.push(['send', 'Send to client lead'], ['sent', 'Sent to client lead'], ['sendAgain', 'Send updated version to client lead']);
     }
     names.push(['approved', 'Approved by client'], ['waitCo', 'Waiting on Company 119']);
     says.approved = 'The client signed off. Marks it only.';
@@ -477,10 +477,10 @@ window.VDWall = function (kit) {
       names.map(function (name, i) {
         var key = name[0];
         return el('button', { type: 'button', 'aria-pressed': String(key === 'waiting' ? !!how.waiting : key === 'sendAgain' ? false : key === now),
-          disabled: (key === 'again' || key === 'sendAgain') && !needsEdits ? true : undefined,
+          disabled: key === 'again' && !needsEdits ? true : undefined,
           onclick: function () { choose(key); } },
           el('i', { text: String(i + 1) }), el('span', {}, el('b', { text: name[1] }),
-            el('small', { text: (key === 'again' || key === 'sendAgain') && !needsEdits ? 'Use after "Needs edits".' : says[key] })));
+            el('small', { text: key === 'again' && !needsEdits ? 'Use after "Needs edits".' : says[key] })));
       }));
   }
 

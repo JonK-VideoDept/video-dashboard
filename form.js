@@ -465,20 +465,20 @@ window.VDForm = function (kit) {
     });
   }
 
-  // Internal review asked for changes: check the link, see the comment, send it back to the account lead.
+  // A new version for the account lead, after changes or not: check the link, see the comment, send it.
   function sendNewCut(p, d, after) {
     var body = el('div', { class: 'wide-field cu-form' });
     var draft, picker, words, who, link, checked;
     function chosen() { return draft.tasks.filter(function (t) { return t.id === picker.value; })[0]; }
     function name() { return who.value ? who.options[who.selectedIndex].text : ''; }
-    var win = windowFor('Send new cut: ' + d.name, 'Send new cut', [body], function () {
+    var win = windowFor('Send updated version: ' + d.name, 'Send updated version', [body], function () {
       var task = chosen(), to = name();
       if (!task) return Promise.reject(new Error('Pick the ClickUp task first.'));
       if (!checked.checked) return Promise.reject(new Error('Open the link and tick the box first.'));
       return api('clickupSend', { deliverableId: d.id, taskId: task.id, from: task.status, phase: draft.phase, comment: words.value,
         newCut: true, handoff: { to: who.value, link: link.value.trim(), was: task.people || [] } })
         .then(function () { kit.sendingOff(d.id); kit.commentsChanged(task.id); return kit.refresh(); })
-        .then(function () { close(); after(); kit.placeWaiting(); say('New cut sent to ' + to); });
+        .then(function () { close(); after(); kit.placeWaiting(); say('Updated version sent to ' + to); });
     });
     var send = win.save;
     send.disabled = true;
@@ -517,7 +517,7 @@ window.VDForm = function (kit) {
           under.textContent = url ? 'Review it here: ' + url : '';
           var off = ((task && task.people) || []).filter(function (x) { return x !== to; });
           will.textContent = 'Posts to the ClickUp task, moves it to ' + (to || 'them') + (off.length ? ' (off ' + off.join(', ') + ')' : '') +
-            ', takes off the "edits" tag, adds "' + offer.tag + '" and marks the new cut sent.';
+            ', takes off the "edits" tag, adds "' + offer.tag + '" and marks it sent.';
           send.disabled = !(checked.checked && to && url && task);
         };
         var pick = taskPicker(p, draft, function () { show(); });
@@ -526,8 +526,8 @@ window.VDForm = function (kit) {
         link.oninput = function () { checked.checked = false; show(); };
         who.onchange = checked.onchange = show;
         body.replaceChildren.apply(body, pick.nodes.concat([
-          el('label', {}, 'Link to the new cut', link), open,
-          el('label', { class: 'tick' }, checked, 'I checked it. This link opens the new cut.'),
+          el('label', {}, 'Link to the new version', link), open,
+          el('label', { class: 'tick' }, checked, 'I checked it. This link opens the new version.'),
           el('label', {}, 'Send it to', who),
           el('div', { class: 'cu-preview' }, heading, at, words, under),
           will
