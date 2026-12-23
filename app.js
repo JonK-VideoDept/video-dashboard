@@ -131,7 +131,7 @@
   // ---------- Talking to the script ----------
 
   // Photos arrive quietly behind the page. Everything else shows the loading icon if it drags.
-  var QUIET = ['getPhotos', 'saveKickoff', 'bookings', 'listMeetings', 'findTranscripts', 'clickupComments', 'clickupThread', 'clickupComment', 'clickupPeople', 'saveScriptAnswers', 'syncPandadoc', 'pandadocDone', 'pandadocFile']; // each shows its own waiting line, or none
+  var QUIET = ['getPhotos', 'saveKickoff', 'bookings', 'listMeetings', 'findTranscripts', 'clickupComments', 'clickupThread', 'clickupComment', 'clickupPeople', 'saveScriptAnswers', 'syncPandadoc', 'pandadocDone', 'pandadocFile', 'pullShoots']; // each shows its own waiting line, or none
   var READS = ['getAll', 'listMeetings', 'getDraft', 'checkUpdates', 'websitePhotos', 'websitePhoto', 'clickupMatches', 'clickupView', 'clickupDeliverables', 'clickupNewTasks', 'clickupDraft', 'clickupTask', 'clickupPeople', 'getKickoff', 'getCosting', 'getWorkload', 'scriptBrief', 'saveScriptAnswers'];
 
   function api(action, payload) {
@@ -191,6 +191,7 @@
       data = complete(logos.fill(result));
       stale = failed = false;
       lookForTranscripts();
+      pullShoots();
       return last.keep(data);
     });
   }
@@ -208,6 +209,21 @@
     api('findTranscripts').then(function (result) {
       // Found ones show on the next redraw, without wiping anything being typed.
       if (result.found) return refresh().then(function () { say('Meeting transcript added'); if (redrawTranscripts) redrawTranscripts(); });
+    }).catch(function () {});
+  }
+
+  // Once a visit: shoots booked through Calendly go onto their cards, without waiting for the timer.
+  var pulled = false;
+  function pullShoots() {
+    if (pulled || mock) return;
+    pulled = true;
+    api('pullShoots').then(function (result) {
+      if (!result.filed.length && result.asks === (data.shootAsks || []).length) return;
+      var added = result.filed.map(function (b) { return b.client + ' shoot added for ' + shortDate(b.date); }).join(', ');
+      return refresh().then(function () {
+        if (!typed && !document.querySelector('dialog[open]')) render();
+        say(added || 'A shoot booking needs a client. See the home page.');
+      });
     }).catch(function () {});
   }
 
@@ -438,20 +454,14 @@
 
   function check(p) {
     say('Checking your calendar');
-    var booked = [];
-    // Calendly shoot bookings go on their cards first. A failure there must not stop the check.
-    return api('pullShoots').then(function (pulled) {
-      booked = pulled.filed;
-      return pulled.filed.length || pulled.asks ? load() : null;
-    }).catch(function () {}).then(function () { return api('checkUpdates', p ? { projectId: p.id } : {}); }).then(function (result) {
+    return api('checkUpdates', p ? { projectId: p.id } : {}).then(function (result) {
       var missing = result.missing.length ? ' Your ' + result.missing.join(', ') + ' calendar is not connected yet.' : '';
       if (p) delete findings[p.id]; else findings = {};
       result.findings.forEach(function (f) { findings[f.projectId] = f; });
       if (p && !findings[p.id]) findings[p.id] = { none: true, text: 'Checked your calendar: nothing new.' + missing };
       var n = result.findings.length;
       render();
-      var added = booked.map(function (b) { return b.client + ' shoot on ' + shortDate(b.date); }).join(', ');
-      say((added ? 'Added ' + added + '. ' : '') + (n ? n + (n === 1 ? ' update' : ' updates') + ' to confirm.' : added ? '' : 'Nothing new on the calendar.') + missing);
+      say((n ? n + (n === 1 ? ' update' : ' updates') + ' to confirm.' : 'Nothing new on the calendar.') + missing);
     }).catch(function (error) { say(error.message, true); });
   }
 
