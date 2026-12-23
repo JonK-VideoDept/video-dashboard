@@ -161,12 +161,35 @@ window.VDHome = function (kit, wall, sheets) {
     return button;
   }
 
+  // Calendly shoots that could not be matched to a client. Jon points each at a project.
+  function shootAsks() {
+    var asks = data().shootAsks || [];
+    if (!asks.length) return null;
+    var row = function (ask) {
+      var pick = projectPicker('Pick the client');
+      var send = function (projectId, done) {
+        kit.change('assignShoot', { eventId: ask.eventId, projectId: projectId }, done, kit.redraw);
+      };
+      return el('li', {},
+        el('div', {}, el('b', { text: ask.guest + ', ' + kit.shortDate(ask.date) + ' at ' + ask.time }),
+          el('span', { text: ask.email }), ask.note ? el('span', { text: 'They wrote: ' + ask.note }) : null),
+        el('div', { class: 'actions' }, pick,
+          el('button', { type: 'button', class: 'primary', text: 'Add shoot', onclick: function () {
+            if (!pick.value) return say('Pick the client first', true);
+            send(pick.value, 'Shoot added');
+          } }),
+          el('button', { type: 'button', class: 'quiet', text: 'Not a shoot', onclick: function () { send('', 'Left off'); } })));
+    };
+    return el('section', { class: 'shoot-asks' }, el('h2', { text: 'Who booked this shoot?' }), el('ul', {}, asks.map(row)));
+  }
+
   function show(app) {
     var running = data().projects.filter(function (p) { return p.stage !== 'Delivered' && p.stage !== 'Hold'; });
     var list = wall.priorityList(running, data().priority);
     var count = list.filter(function (x) { return x.d && x.d.kind !== 'shoot'; }).length;
     app.replaceChildren(wall.hero(running, null, 'Video Dept.'), el('main', { class: 'wall home' },
       data().schedulerTrouble ? el('p', { class: 'trouble', role: 'alert', text: data().schedulerTrouble }) : null,
+      shootAsks(),
       el('div', { class: 'tiles' },
         tile('Priority', count ? count + ' to deliver, in priority order' : 'Your priority list', 'rows', openList, true),
         tile('Clients', 'Search every client', 'client', function () { location.hash = '#clients'; }),

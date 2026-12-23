@@ -302,6 +302,8 @@
     call('addShootCards');
     // A shoot link for the booking page demo: book.html?shoot=demo&mock=1
     window.writeTab_('ShootLinks', [{ token: 'demo', projectId: idOf('Harbor Dental'), hours: 4, madeOn: day, bookedOn: '' }]);
+    // A Calendly shoot nobody could be matched to.
+    window.writeTab_('ShootPulls', [{ eventId: 'demo', date: window.addDays(day, 28), time: '10:00 AM', guest: 'Jo Ray', email: 'jo@example.com', note: 'We have fewer samples than we quoted.', state: 'ask', madeOn: day }]);
     // Pfabes broadcasts every month. Invented numbers, and a pretend confirmation email waiting in the inbox.
     var thisMonth = day.slice(0, 7), lastMonth = window.addDays(thisMonth + '-01', -1).slice(0, 7), monthBefore = window.addDays(lastMonth + '-01', -1).slice(0, 7);
     call('saveRecurring', { client: 'Pfabes', what: 'Broadcasting', platforms: ['Meta'],
@@ -317,7 +319,7 @@
     window.writeTab_('Review', [{ row: 8, projectId: willow.id, client: willow.client, reason: 'No company (Video Dept. or Company 119)' }]);
   }
 
-  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Billing', 'Website', 'Kickoff', 'Calendar', 'Scheduler', 'Transcripts', 'Meetings', 'Shoots', 'Scripts', 'Costing', 'ShootBooking', 'DaysOff', 'ShootItems', 'Workload', 'ClickUpUpdate', 'ClickUpComments', 'MailScan', 'Contact', 'Tidy', 'Recurring', 'PandaDoc', 'Money', 'FreshBooks'].reduce(function (chain, name) {
+  var ready = ['Dates', 'Model', 'Import', 'Rules', 'Drafts', 'Updates', 'Auth', 'Api', 'ClickUp', 'Assets', 'Billing', 'Website', 'Kickoff', 'Calendar', 'Scheduler', 'Transcripts', 'Meetings', 'Shoots', 'Scripts', 'Costing', 'ShootBooking', 'DaysOff', 'ShootItems', 'ShootPull', 'Workload', 'ClickUpUpdate', 'ClickUpComments', 'MailScan', 'Contact', 'Tidy', 'Recurring', 'PandaDoc', 'Money', 'FreshBooks'].reduce(function (chain, name) {
     return chain.then(function () {
       return fetch('../src/' + name + '.gs').then(function (r) {
         if (!r.ok) throw new Error('Demo mode only works in the local preview.');

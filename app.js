@@ -438,14 +438,20 @@
 
   function check(p) {
     say('Checking your calendar');
-    return api('checkUpdates', p ? { projectId: p.id } : {}).then(function (result) {
+    var booked = [];
+    // Calendly shoot bookings go on their cards first. A failure there must not stop the check.
+    return api('pullShoots').then(function (pulled) {
+      booked = pulled.filed;
+      return pulled.filed.length || pulled.asks ? load() : null;
+    }).catch(function () {}).then(function () { return api('checkUpdates', p ? { projectId: p.id } : {}); }).then(function (result) {
       var missing = result.missing.length ? ' Your ' + result.missing.join(', ') + ' calendar is not connected yet.' : '';
       if (p) delete findings[p.id]; else findings = {};
       result.findings.forEach(function (f) { findings[f.projectId] = f; });
       if (p && !findings[p.id]) findings[p.id] = { none: true, text: 'Checked your calendar: nothing new.' + missing };
       var n = result.findings.length;
       render();
-      say((n ? n + (n === 1 ? ' update' : ' updates') + ' to confirm.' : 'Nothing new on the calendar.') + missing);
+      var added = booked.map(function (b) { return b.client + ' shoot on ' + shortDate(b.date); }).join(', ');
+      say((added ? 'Added ' + added + '. ' : '') + (n ? n + (n === 1 ? ' update' : ' updates') + ' to confirm.' : added ? '' : 'Nothing new on the calendar.') + missing);
     }).catch(function (error) { say(error.message, true); });
   }
 
